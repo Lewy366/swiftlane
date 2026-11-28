@@ -825,7 +825,7 @@ body.on-home #page-home { max-width: none; margin: 0; height: 100%; flex: 1; dis
 body.on-home .toast { left: 50%; }
 
 .home-shell {
-  flex: 1; min-height: 0; width: 100%; max-width: 1440px; margin: 0 auto;
+  flex: 1; min-height: 0; width: 100%;
   display: flex; flex-direction: column; gap: 16px;
 }
 .home-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
@@ -843,9 +843,9 @@ body.on-home .toast { left: 50%; }
   grid-template-columns: minmax(276px, 316px) minmax(280px, 1fr) minmax(276px, 316px);
   gap: 22px; align-items: stretch;
 }
-.home-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: hidden; padding: 18px; }
+.home-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; max-height: 100%; align-self: start; overflow: hidden; padding: 18px; }
 .home-sec { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.home-sec-files { flex: 1; padding-top: 14px; border-top: 1px solid var(--line); overflow: hidden; }
+.home-sec-files { flex: 0 1 auto; padding-top: 14px; border-top: 1px solid var(--line); overflow: hidden; }
 .home-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .home-recent-tools, .home-recent-files { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; }
 
@@ -957,7 +957,7 @@ body.light .home-logo {
 .home-upd-notes {
   margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 7px;
   font-size: 12.5px; color: var(--muted); line-height: 1.48;
-  max-height: clamp(260px, calc(100vh - 300px), 460px); overflow-y: auto;
+  max-height: clamp(220px, calc(100vh - 240px), 720px); overflow-y: auto;
 }
 .home-upd-notes li::marker { color: var(--accent-ink); }
 

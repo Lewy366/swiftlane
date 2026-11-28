@@ -2,6 +2,11 @@
 
 What's new in each version of Swiftlane.
 
+## 2.4.1 (2026-11-28)
+
+- Fixed the Home screen pinching toward the centre on wide and fullscreen displays — the menu button, Recent card, status pill and Updates card now dock cleanly to the screen edges.
+- Sized the Recent tools & files card to fit its items instead of stretching down empty on tall screens, and gave patch notes more room so nothing gets cut off in fullscreen.
+
 ## 2.4.0 (2026-11-28)
 
 - Refreshed design across the entire app with sharper contrast, cleaner cards, and a polished Home screen in both Dark and Light themes (plus full custom wallpaper and accent colour support).
