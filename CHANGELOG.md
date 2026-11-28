@@ -2,6 +2,14 @@
 
 What's new in each version of Swiftlane.
 
+## 2.4.0 (2026-11-28)
+
+- Refreshed design across the entire app with sharper contrast, cleaner cards, and a polished Home screen in both Dark and Light themes (plus full custom wallpaper and accent colour support).
+- Redesigned Storage & Cleanup for clarity: single-row tabs, a live before/after free-space bar, sortable tables for Quick clean, Downloads and Steam games, a visible Remove bar at the bottom, and a collapsible activity log.
+- Resizable Drive map with bottom-right corner clipping fixed: the map and tables grow smoothly when you resize the window, smaller folders group cleanly instead of getting cut off, and hovering any block shows instant details.
+- Faster table selection: tick an entire safety section or full table in one click, use Shift+click for ranges, Ctrl+click to toggle individual items, and Ctrl+A inside the table.
+- Safer Steam leftover cleanup: uninstalled leftover folders in the default Steam library now move cleanly to the Recycle Bin, while folders containing save files are flagged for review instead of auto-selected.
+
 ## 2.3.3 (2026-11-27)
 
 - Faster AirPlay mirroring: smoother 60 fps video, GPU-accelerated rendering, and much lower audio and video delay (no extra download needed if AirPlay is already installed).

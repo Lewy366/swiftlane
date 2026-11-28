@@ -15,7 +15,7 @@ use std::time::UNIX_EPOCH;
 use tauri::AppHandle;
 
 use super::arg;
-use super::diskmap::{drives, to_recycle_bin};
+use super::diskmap::{drives, to_recycle_bin, to_recycle_bin_steam_leftover};
 use crate::{config, winapi};
 
 const STEAM_LEFTOVER_MIN_BYTES: u64 = 50 * 1024 * 1024;
@@ -705,11 +705,13 @@ struct DownloadEntry {
     size: u64,
     kind: &'static str,
     modified: u64,
+    drive: String,
 }
 
 fn scan_downloads() -> Vec<DownloadEntry> {
     let Some(dl_dir) = dirs::download_dir() else { return Vec::new() };
     let Ok(rd) = std::fs::read_dir(&dl_dir) else { return Vec::new() };
+    let dl_drive = drive_of(&dl_dir);
 
     let mut raw: Vec<(String, PathBuf, bool, u64)> = Vec::new();
     for entry in rd.flatten() {
@@ -733,7 +735,7 @@ fn scan_downloads() -> Vec<DownloadEntry> {
         .map(|((name, path, is_dir, modified), size)| {
             let kind = classify_download(&name, is_dir);
             let id = format!("dl-{name}");
-            DownloadEntry { id, name, path, size, kind, modified }
+            DownloadEntry { id, name, path, size, kind, modified, drive: dl_drive.clone() }
         })
         .collect();
 
@@ -801,8 +803,29 @@ enum OpenAction {
 enum StoredKind {
     EmptyCache,
     Recycle,
+    RecycleSteamLeftover,
     Open(OpenAction),
     Game { appid: String },
+}
+
+/// Steam leftovers containing a `UserData` folder (saves/setups) go to `"consider"` so
+/// one-click "Tick all Safe to clear" never auto-selects them without explicit review.
+fn leftover_group(has_userdata: bool) -> &'static str {
+    if has_userdata { "consider" } else { "safe" }
+}
+
+fn sort_quick_cleanables(items: &mut [Value]) {
+    items.sort_by(|a, b| {
+        let sa = a["size"].as_u64().unwrap_or(0);
+        let sb = b["size"].as_u64().unwrap_or(0);
+        sb.cmp(&sa).then_with(|| {
+            a["name"]
+                .as_str()
+                .unwrap_or("")
+                .to_ascii_lowercase()
+                .cmp(&b["name"].as_str().unwrap_or("").to_ascii_lowercase())
+        })
+    });
 }
 
 #[derive(Clone)]
@@ -848,27 +871,30 @@ fn clean_scan() -> Value {
     });
 
     let mut stored: HashMap<String, StoredItem> = HashMap::new();
-    let mut quick_json: Vec<Value> = Vec::new();
+    let mut safe_json: Vec<Value> = Vec::new();
+    let mut consider_json: Vec<Value> = Vec::new();
 
-    // Safe cache items first
-    let mut consider_caches: Vec<(CacheSpec, u64)> = Vec::new();
+    // Cache items split into safe vs consider
     for (spec, size) in active_caches.into_iter().zip(cache_sizes) {
-        if spec.group == "consider" {
-            consider_caches.push((spec, size));
-            continue;
-        }
         let first_path = spec.paths.first().cloned();
+        let item_drive = first_path.as_deref().map(drive_of).unwrap_or_default();
         let path_strs: Vec<String> = spec.paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
-        quick_json.push(json!({
+        let entry = json!({
             "id": spec.id,
             "group": spec.group,
             "name": spec.name,
             "kind": "empty_cache",
             "size": size,
             "detail": spec.detail,
+            "drive": item_drive,
             "path": first_path.as_ref().map(|p| p.to_string_lossy().to_string()),
             "paths": path_strs,
-        }));
+        });
+        if spec.group == "consider" {
+            consider_json.push(entry);
+        } else {
+            safe_json.push(entry);
+        }
         stored.insert(
             spec.id.to_string(),
             StoredItem {
@@ -880,7 +906,7 @@ fn clean_scan() -> Value {
         );
     }
 
-    // Leftover Steam game folders in "safe" group (sent to Recycle Bin)
+    // Leftover Steam game folders (sent to Recycle Bin; folders with UserData require review)
     let mut leftover_ids: HashSet<String> = HashSet::new();
     for (idx, lf) in leftovers.into_iter().enumerate() {
         let mut id = format!("steamleft-{}", lf.name);
@@ -895,51 +921,41 @@ fn clean_scan() -> Value {
         }
         let display_name = format!("Leftover game folder: {}", lf.name);
         let p_str = lf.path.to_string_lossy().to_string();
-        quick_json.push(json!({
+        let group = leftover_group(lf.has_userdata);
+        let entry = json!({
             "id": id,
-            "group": "safe",
+            "group": group,
             "name": display_name,
             "kind": "recycle",
             "size": lf.size,
             "detail": detail,
+            "drive": lf.drive,
+            "has_userdata": lf.has_userdata,
             "path": p_str,
             "paths": [p_str],
-        }));
+        });
+        if group == "consider" {
+            consider_json.push(entry);
+        } else {
+            safe_json.push(entry);
+        }
         stored.insert(
             id,
             StoredItem {
                 name: display_name,
-                kind: StoredKind::Recycle,
+                kind: StoredKind::RecycleSteamLeftover,
                 paths: vec![lf.path.clone()],
                 reveal_path: Some(lf.path),
             },
         );
     }
 
-    // "Consider clearing" cache items
-    for (spec, size) in consider_caches {
-        let first_path = spec.paths.first().cloned();
-        let path_strs: Vec<String> = spec.paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
-        quick_json.push(json!({
-            "id": spec.id,
-            "group": spec.group,
-            "name": spec.name,
-            "kind": "empty_cache",
-            "size": size,
-            "detail": spec.detail,
-            "path": first_path.as_ref().map(|p| p.to_string_lossy().to_string()),
-            "paths": path_strs,
-        }));
-        stored.insert(
-            spec.id.to_string(),
-            StoredItem {
-                name: spec.name.to_string(),
-                kind: StoredKind::EmptyCache,
-                paths: spec.paths,
-                reveal_path: first_path,
-            },
-        );
-    }
+    sort_quick_cleanables(&mut safe_json);
+    sort_quick_cleanables(&mut consider_json);
+
+    let mut quick_json: Vec<Value> = Vec::with_capacity(safe_json.len() + consider_json.len() + 3);
+    quick_json.extend(safe_json);
+    quick_json.extend(consider_json);
 
     // "Consider clearing" built-in Windows open actions
     let open_items: &[(&str, &str, &str, &str, &str, OpenAction)] = &[
@@ -1003,6 +1019,7 @@ fn clean_scan() -> Value {
             "size": dl.size,
             "kind": dl.kind,
             "modified": dl.modified,
+            "drive": dl.drive,
         }));
         stored.insert(
             dl.id,
@@ -1050,6 +1067,87 @@ fn clean_scan() -> Value {
     })
 }
 
+fn execute_clean_work(work: Vec<(String, StoredItem)>) -> (u64, u64, Option<String>, Vec<Value>) {
+    let mut freed = 0u64;
+    let mut failed = 0u64;
+    let mut first_error: Option<String> = None;
+    let mut results: Vec<Value> = Vec::with_capacity(work.len());
+
+    for (id, item) in work {
+        let mut item_freed = 0u64;
+        let mut item_failed = 0u64;
+        let mut item_error: Option<String> = None;
+        match item.kind {
+            StoredKind::Recycle | StoredKind::RecycleSteamLeftover => {
+                let is_steam = matches!(item.kind, StoredKind::RecycleSteamLeftover);
+                for p in &item.paths {
+                    let before = measure_path(p);
+                    let res = if is_steam {
+                        to_recycle_bin_steam_leftover(p)
+                    } else {
+                        to_recycle_bin(p)
+                    };
+                    match res {
+                        Ok(()) => {
+                            item_freed = item_freed.saturating_add(before);
+                            config::log(&format!("Cleaner: moved to Recycle Bin ({id}): {}", p.display()));
+                        }
+                        Err(e) => {
+                            item_failed += 1;
+                            if item_error.is_none() {
+                                item_error = Some(e.clone());
+                            }
+                            config::log(&format!("Cleaner: failed to recycle ({id}) {}: {e}", p.display()));
+                        }
+                    }
+                }
+            }
+            StoredKind::EmptyCache => {
+                for p in &item.paths {
+                    match empty_cache_dir(p) {
+                        Ok(stats) => {
+                            item_freed = item_freed.saturating_add(stats.freed);
+                            item_failed = item_failed.saturating_add(stats.failed);
+                            if item_error.is_none() {
+                                item_error = stats.first_error;
+                            }
+                            config::log(&format!(
+                                "Cleaner: emptied cache ({id} · {}): {} freed {} B, {} skipped",
+                                item.name,
+                                p.display(),
+                                stats.freed,
+                                stats.failed
+                            ));
+                        }
+                        Err(e) => {
+                            item_failed += 1;
+                            if item_error.is_none() {
+                                item_error = Some(e.clone());
+                            }
+                            config::log(&format!("Cleaner: refused/failed cache ({id}) {}: {e}", p.display()));
+                        }
+                    }
+                }
+            }
+            StoredKind::Open(_) | StoredKind::Game { .. } => {}
+        }
+        freed = freed.saturating_add(item_freed);
+        failed = failed.saturating_add(item_failed);
+        if first_error.is_none() {
+            first_error = item_error.clone();
+        }
+        results.push(json!({
+            "id": id,
+            "name": item.name,
+            "freed": item_freed,
+            "failed": item_failed,
+            "error": item_error,
+        }));
+    }
+
+    (freed, failed, first_error, results)
+}
+
 fn clean_run(ids: &[String]) -> Value {
     if ids.is_empty() {
         return json!({ "error": "Nothing selected." });
@@ -1071,7 +1169,9 @@ fn clean_run(ids: &[String]) -> Value {
                 return json!({ "error": format!("Unknown item id: {id}") });
             };
             match item.kind {
-                StoredKind::Recycle | StoredKind::EmptyCache => selected.push((id.clone(), item.clone())),
+                StoredKind::Recycle | StoredKind::RecycleSteamLeftover | StoredKind::EmptyCache => {
+                    selected.push((id.clone(), item.clone()));
+                }
                 StoredKind::Open(_) | StoredKind::Game { .. } => {
                     return json!({ "error": format!("Item cannot be cleaned directly: {id}") });
                 }
@@ -1080,66 +1180,13 @@ fn clean_run(ids: &[String]) -> Value {
         selected
     };
 
-    let mut freed = 0u64;
-    let mut failed = 0u64;
-    let mut first_error: Option<String> = None;
-
-    for (id, item) in work {
-        match item.kind {
-            StoredKind::Recycle => {
-                for p in &item.paths {
-                    let before = measure_path(p);
-                    match to_recycle_bin(p) {
-                        Ok(()) => {
-                            freed = freed.saturating_add(before);
-                            config::log(&format!("Cleaner: moved to Recycle Bin ({id}): {}", p.display()));
-                        }
-                        Err(e) => {
-                            failed += 1;
-                            if first_error.is_none() {
-                                first_error = Some(e.clone());
-                            }
-                            config::log(&format!("Cleaner: failed to recycle ({id}) {}: {e}", p.display()));
-                        }
-                    }
-                }
-            }
-            StoredKind::EmptyCache => {
-                for p in &item.paths {
-                    match empty_cache_dir(p) {
-                        Ok(stats) => {
-                            freed = freed.saturating_add(stats.freed);
-                            failed = failed.saturating_add(stats.failed);
-                            if first_error.is_none() {
-                                first_error = stats.first_error;
-                            }
-                            config::log(&format!(
-                                "Cleaner: emptied cache ({id} · {}): {} freed {} B, {} skipped",
-                                item.name,
-                                p.display(),
-                                stats.freed,
-                                stats.failed
-                            ));
-                        }
-                        Err(e) => {
-                            failed += 1;
-                            if first_error.is_none() {
-                                first_error = Some(e.clone());
-                            }
-                            config::log(&format!("Cleaner: refused/failed cache ({id}) {}: {e}", p.display()));
-                        }
-                    }
-                }
-            }
-            StoredKind::Open(_) | StoredKind::Game { .. } => {}
-        }
-    }
-
+    let (freed, failed, first_error, results) = execute_clean_work(work);
     let scan = clean_scan();
     json!({
         "freed": freed,
         "failed": failed,
         "first_error": first_error,
+        "results": results,
         "scan": scan,
     })
 }
@@ -1435,5 +1482,52 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&outside);
+    }
+
+    #[test]
+    fn routes_userdata_leftovers_to_consider_and_sorts_quick_largest_first() {
+        assert_eq!(leftover_group(false), "safe");
+        assert_eq!(leftover_group(true), "consider");
+
+        let mut items = vec![
+            json!({ "id": "a", "name": "Temporary files", "size": 500 }),
+            json!({ "id": "b", "name": "GPU shader caches", "size": 2000 }),
+            json!({ "id": "c", "name": "Crash dumps", "size": 500 }),
+        ];
+        sort_quick_cleanables(&mut items);
+        assert_eq!(items[0]["id"], "b");
+        assert_eq!(items[1]["id"], "c"); // "Crash dumps" before "Temporary files" on equal size
+        assert_eq!(items[2]["id"], "a");
+    }
+
+    #[test]
+    fn clean_run_returns_per_item_results_and_guards_steam_leftovers() {
+        let dir = fresh_dir("run-results");
+        let not_steam = dir.join("random_folder");
+        std::fs::create_dir(&not_steam).unwrap();
+
+        let work = vec![(
+            "steamleft-bad".to_string(),
+            StoredItem {
+                name: "Leftover game folder: bad".to_string(),
+                kind: StoredKind::RecycleSteamLeftover,
+                paths: vec![not_steam.clone()],
+                reveal_path: Some(not_steam.clone()),
+            },
+        )];
+
+        let (freed, failed, first_error, results) = execute_clean_work(work);
+        assert_eq!(freed, 0);
+        assert_eq!(failed, 1);
+        assert!(first_error.is_some());
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0]["id"], "steamleft-bad");
+        assert_eq!(results[0]["name"], "Leftover game folder: bad");
+        assert_eq!(results[0]["freed"], 0);
+        assert_eq!(results[0]["failed"], 1);
+        assert!(results[0]["error"].as_str().is_some());
+        assert!(not_steam.exists(), "refused directory must remain untouched");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

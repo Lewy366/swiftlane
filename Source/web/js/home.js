@@ -14,10 +14,10 @@
     pdf: 'PDF tools',
   };
   const CURRENT_NOTES = [
-    'Refreshed native icons, crisp solid buttons, neutral file badges, and clean selection states without glowing borders',
-    'New offline Geist & Geist Mono fonts for sharper UI text and tabular numbers across every tool',
-    'Updated Setup wizard and Uninstaller with the Interlocked SL logo, Topographic backdrop, Dark / Light / Auto picker, and all 23 tools',
-    'Fixed the Home screen shifting upwards when opening the slide-out menu, plus Light-mode and Vault polish',
+    'Fresh Dark and Light look with cleaner cards, sharper contrast, and a polished Home screen',
+    'Redesigned Storage & Cleanup with sortable tables, one-click section selection, and a live space preview',
+    'Resizable Drive map with instant hover details, cleaner corners, and grouped smaller items',
+    'Faster cleanup selection with Shift+click ranges, Ctrl+click toggling, and Ctrl+A shortcuts',
   ];
 
   let receivedLive = [];

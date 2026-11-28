@@ -111,13 +111,19 @@ impl Tree {
             .collect();
         items.extend(node.big.iter().map(|(n, s)| json!({ "name": n, "path": base.join(n).to_string_lossy(), "size": s, "kind": "file" })));
         if node.small_count > 0 {
-            items.push(json!({ "name": "Smaller files", "path": null, "size": node.small_size, "kind": "small", "count": node.small_count }));
+            items.push(json!({ "name": "Smaller files", "path": null, "size": node.small_size, "kind": "small", "bucket": "small_files", "count": node.small_count }));
         }
         let size = |v: &Value| v["size"].as_u64().unwrap_or(0);
-        items.sort_by_key(|v| Reverse(size(v)));
+        items.sort_by(|a, b| {
+            size(b)
+                .cmp(&size(a))
+                .then_with(|| a["name"].as_str().unwrap_or("").cmp(b["name"].as_str().unwrap_or("")))
+        });
         if items.len() > limit {
-            let rest = items.split_off(limit);
-            items.push(json!({ "name": format!("{} more", rest.len()), "path": null, "size": rest.iter().map(size).sum::<u64>(), "kind": "small", "count": rest.len() }));
+            let keep = limit.saturating_sub(1);
+            let rest = items.split_off(keep);
+            let rest_count = rest.len();
+            items.push(json!({ "name": format!("{rest_count} more"), "path": null, "size": rest.iter().map(size).sum::<u64>(), "kind": "small", "bucket": "overflow", "count": rest_count }));
         }
         let mut crumbs = Vec::new();
         let mut n = i;
@@ -1477,48 +1483,120 @@ fn inside(p: &[String], folder: &[String]) -> bool {
     p.len() > folder.len() && p.starts_with(folder)
 }
 
-/// Things the map never offers to delete: drive roots, Windows, programs, app data, your
-/// profile's own folders (Documents, Desktop, ...) and Windows' own special files.
-pub fn protected(path: &Path) -> bool {
-    let real = resolve(path);
-    if real.parent().is_none() {
-        return true;
-    }
-    let p = parts(&real);
-    let env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(temp) = env("TEMP") {
-        if inside(&p, &parts(&resolve(&temp))) {
-            return false; // leftovers inside the Temp folder are fair game
+/// Pre-resolved protected directory roots for fast batch checks during `view_of` / `advice_for`.
+struct ProtectedRoots {
+    temp: Option<Vec<String>>,
+    guarded: Vec<Vec<String>>,
+    steam_blocked: Vec<Vec<String>>,
+    home: Option<Vec<String>>,
+    users: Option<Vec<String>>,
+}
+
+impl ProtectedRoots {
+    fn current() -> Self {
+        let env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+        let temp = env("TEMP").map(|t| parts(&resolve(&t)));
+        let defaults: &[(&str, &str, bool)] = &[
+            ("SystemRoot", r"C:\Windows", true),
+            ("ProgramFiles", r"C:\Program Files", false),
+            ("ProgramFiles(x86)", r"C:\Program Files (x86)", false),
+            ("ProgramData", r"C:\ProgramData", true),
+            ("APPDATA", "", true),
+            ("LOCALAPPDATA", "", true),
+        ];
+        let mut guarded = Vec::with_capacity(defaults.len());
+        let mut steam_blocked = Vec::with_capacity(4);
+        for &(name, default, block_steam) in defaults {
+            let dir = env(name).or_else(|| (cfg!(windows) && !default.is_empty()).then(|| PathBuf::from(default)));
+            if let Some(g) = dir {
+                let resolved_parts = parts(&resolve(&g));
+                if block_steam {
+                    steam_blocked.push(resolved_parts.clone());
+                }
+                guarded.push(resolved_parts);
+            }
         }
+        let (home, users) = match dirs::home_dir() {
+            Some(h) => {
+                let real_home = resolve(&h);
+                let users = real_home.parent().map(parts);
+                (Some(parts(&real_home)), users)
+            }
+            None => (None, None),
+        };
+        ProtectedRoots { temp, guarded, steam_blocked, home, users }
     }
-    let defaults: &[(&str, &str)] = &[
-        ("SystemRoot", r"C:\Windows"),
-        ("ProgramFiles", r"C:\Program Files"),
-        ("ProgramFiles(x86)", r"C:\Program Files (x86)"),
-        ("ProgramData", r"C:\ProgramData"),
-        ("APPDATA", ""),
-        ("LOCALAPPDATA", ""),
-    ];
-    for (name, default) in defaults {
-        let guarded = env(name).or_else(|| (cfg!(windows) && !default.is_empty()).then(|| PathBuf::from(default)));
-        if let Some(g) = guarded {
-            let g = parts(&resolve(&g));
-            if same(&p, &g) || inside(&p, &g) {
+
+    fn is_protected(&self, path: &Path) -> bool {
+        let real = resolve(path);
+        if real.parent().is_none() {
+            return true;
+        }
+        let p = parts(&real);
+        if let Some(temp) = &self.temp {
+            if inside(&p, temp) {
+                return false; // leftovers inside the Temp folder are fair game
+            }
+        }
+        for g in &self.guarded {
+            if same(&p, g) || inside(&p, g) {
                 return true;
             }
         }
-    }
-    if let Some(home) = dirs::home_dir() {
-        let home = resolve(&home);
-        let h = parts(&home);
-        let parent_is_home = real.parent().is_some_and(|x| same(&parts(x), &h));
-        let is_users = home.parent().is_some_and(|x| same(&p, &parts(x)));
-        if same(&p, &h) || parent_is_home || is_users {
-            return true; // C:\Users, your profile, Documents/Desktop/...
+        if let Some(h) = &self.home {
+            let parent_is_home = real.parent().is_some_and(|x| same(&parts(x), h));
+            let is_users = self.users.as_ref().is_some_and(|u| same(&p, u));
+            if same(&p, h) || parent_is_home || is_users {
+                return true; // C:\Users, your profile, Documents/Desktop/...
+            }
         }
+        let name = real.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        matches!(name.as_str(), "$recycle.bin" | "system volume information" | "pagefile.sys" | "hiberfil.sys" | "swapfile.sys")
     }
-    let name = real.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    matches!(name.as_str(), "$recycle.bin" | "system volume information" | "pagefile.sys" | "hiberfil.sys" | "swapfile.sys")
+
+    fn is_system_blocked_for_steam_leftover(&self, real: &Path) -> bool {
+        if real.parent().is_none() {
+            return true;
+        }
+        let p = parts(real);
+        for g in &self.steam_blocked {
+            if same(&p, g) || inside(&p, g) {
+                return true;
+            }
+        }
+        if let Some(h) = &self.home {
+            let parent_is_home = real.parent().is_some_and(|x| same(&parts(x), h));
+            let is_users = self.users.as_ref().is_some_and(|u| same(&p, u));
+            if same(&p, h) || parent_is_home || is_users {
+                return true;
+            }
+        }
+        let name = real.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        matches!(name.as_str(), "$recycle.bin" | "system volume information" | "pagefile.sys" | "hiberfil.sys" | "swapfile.sys")
+    }
+}
+
+/// Things the map never offers to delete: drive roots, Windows, programs, app data, your
+/// profile's own folders (Documents, Desktop, ...) and Windows' own special files.
+pub fn protected(path: &Path) -> bool {
+    ProtectedRoots::current().is_protected(path)
+}
+
+/// True only for a direct non-shared game folder inside `.../steamapps/common/<game>`.
+fn is_steam_common_child(real: &Path) -> bool {
+    let Some(name) = real.file_name().and_then(|n| n.to_str()) else { return false };
+    let name_lc = name.to_ascii_lowercase();
+    if name_lc.is_empty()
+        || name_lc == "steam controller configs"
+        || name_lc == "steamworks shared"
+    {
+        return false;
+    }
+    let Some(parent) = real.parent() else { return false };
+    let Some(grandparent) = parent.parent() else { return false };
+    let p_name = parent.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase());
+    let gp_name = grandparent.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase());
+    p_name.as_deref() == Some("common") && gp_name.as_deref() == Some("steamapps")
 }
 
 // ------------------------------------------------------------------ Cleanup Advisor
@@ -1696,7 +1774,12 @@ fn cached_dir_path<'a>(slot: &'a mut Option<PathBuf>, tree: &Tree, idx: usize) -
 
 /// Computes the conservative, security-first Cleanup Advisor tiers for the scanned tree.
 /// Any path where `protected(&path)` is true is NEVER placed in `safe` or `consider`.
+#[cfg(test)]
 fn advice_for(tree: &Tree) -> Value {
+    advice_for_with(tree, &ProtectedRoots::current())
+}
+
+fn advice_for_with(tree: &Tree, guard: &ProtectedRoots) -> Value {
     const MIN_SAFE: u64 = 1 << 20;
     const MIN_KEEP: u64 = 10 << 20;
 
@@ -1738,7 +1821,7 @@ fn advice_for(tree: &Tree) -> Value {
                 )
             {
                 let p = cached_dir_path(&mut dir_path_opt, tree, idx);
-                let is_prot = protected(p);
+                let is_prot = guard.is_protected(p);
                 if let Some(reason) = classify_keep_dir(
                     &name_lc,
                     depth,
@@ -1762,7 +1845,7 @@ fn advice_for(tree: &Tree) -> Value {
             if node.size >= MIN_SAFE {
                 if let Some(reason) = classify_safe_dir(&name_lc, parent_lc.as_deref()) {
                     let p = cached_dir_path(&mut dir_path_opt, tree, idx);
-                    if !protected(p) {
+                    if !guard.is_protected(p) {
                         safe.push(AdviceItem {
                             path: p.to_string_lossy().to_string(),
                             path_parts: parts(p),
@@ -1779,7 +1862,7 @@ fn advice_for(tree: &Tree) -> Value {
             // Check `consider` directories (>= 100 MB, strictly !protected).
             if let Some(reason) = classify_consider_dir(&name_lc, node.size) {
                 let p = cached_dir_path(&mut dir_path_opt, tree, idx);
-                if !protected(p) {
+                if !guard.is_protected(p) {
                     consider.push(AdviceItem {
                         path: p.to_string_lossy().to_string(),
                         path_parts: parts(p),
@@ -1803,7 +1886,7 @@ fn advice_for(tree: &Tree) -> Value {
             if fsize >= MIN_KEEP {
                 if let Some(reason) = classify_keep_file(&fname_lc) {
                     let fp = cached_dir_path(&mut dir_path_opt, tree, idx).join(fname);
-                    let is_prot = protected(&fp);
+                    let is_prot = guard.is_protected(&fp);
                     keep.push(AdviceItem {
                         path: fp.to_string_lossy().to_string(),
                         path_parts: parts(&fp),
@@ -1827,7 +1910,7 @@ fn advice_for(tree: &Tree) -> Value {
 
             if let Some(reason) = classify_safe_file(ext_lc) {
                 let fp = cached_dir_path(&mut dir_path_opt, tree, idx).join(fname);
-                if !protected(&fp) {
+                if !guard.is_protected(&fp) {
                     safe.push(AdviceItem {
                         path: fp.to_string_lossy().to_string(),
                         path_parts: parts(&fp),
@@ -1847,7 +1930,7 @@ fn advice_for(tree: &Tree) -> Value {
                 let in_dl = path_has_downloads(dir_p);
                 if let Some(reason) = classify_consider_file(ext_lc, fsize, in_dl) {
                     let fp = dir_p.join(fname);
-                    if !protected(&fp) {
+                    if !guard.is_protected(&fp) {
                         consider.push(AdviceItem {
                             path: fp.to_string_lossy().to_string(),
                             path_parts: parts(&fp),
@@ -1884,6 +1967,37 @@ pub fn to_recycle_bin(path: &Path) -> Result<(), String> {
     }
     if !has_recycle_bin(&resolve(path)) {
         // USB sticks and network drives have no Recycle Bin: it would be gone for good
+        return Err("This drive has no Recycle Bin, so Swiftlane won't delete from it. Use File Explorer if you're sure.".into());
+    }
+    recycle::move_to_bin(path)?;
+    if path.symlink_metadata().is_ok() {
+        return Err("Windows couldn't move it to the Recycle Bin. It may be open in another program.".into());
+    }
+    Ok(())
+}
+
+/// Moves a verified uninstalled Steam leftover game folder (`.../steamapps/common/<game>`) to the
+/// Recycle Bin. Permits default Steam libraries under `Program Files (x86)` while still refusing
+/// Windows/AppData/ProgramData/user roots, symlinks/reparse points, and permanent deletion.
+pub(crate) fn to_recycle_bin_steam_leftover(path: &Path) -> Result<(), String> {
+    let meta = path.symlink_metadata().map_err(|_| "It isn't there any more.".to_string())?;
+    if !meta.is_dir() || meta.file_type().is_symlink() {
+        return Err("Swiftlane doesn't delete this: it isn't a regular leftover game folder.".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err("Swiftlane doesn't delete links or mounted folders.".into());
+        }
+    }
+    let real = resolve(path);
+    let guard = ProtectedRoots::current();
+    if !is_steam_common_child(&real) || guard.is_system_blocked_for_steam_leftover(&real) {
+        return Err("Swiftlane doesn't delete this: it belongs to Windows, a program, or your user folder.".into());
+    }
+    if !has_recycle_bin(&real) {
         return Err("This drive has no Recycle Bin, so Swiftlane won't delete from it. Use File Explorer if you're sure.".into());
     }
     recycle::move_to_bin(path)?;
@@ -2104,21 +2218,22 @@ fn tail(s: &str, n: usize) -> String {
 }
 
 fn view_of(tree: &Tree, path: Option<&str>) -> Value {
+    let guard = ProtectedRoots::current();
     let i = path.and_then(|p| tree.find(p)).unwrap_or(0);
     let mut v = tree.view(i, 150);
     v["root"] = json!(tree.root_name());
-    v["advice"] = advice_for(tree);
+    v["advice"] = advice_for_with(tree, &guard);
     v["top"] = if i == 0 {
         json!(tree.top.iter().take(40).map(|(s, p)| json!({
             "name": Path::new(p).file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
-            "path": p, "size": s, "protected": protected(Path::new(p)),
+            "path": p, "size": s, "protected": guard.is_protected(Path::new(p)),
         })).collect::<Vec<_>>())
     } else {
         json!([])
     };
     if let Some(items) = v["items"].as_array_mut() {
         for item in items {
-            let prot = item["path"].as_str().is_some_and(|p| protected(Path::new(p)));
+            let prot = item["path"].as_str().is_some_and(|p| guard.is_protected(Path::new(p)));
             item["protected"] = json!(prot);
         }
     }
@@ -2661,5 +2776,76 @@ mod tests {
         }
 
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn view_buckets_small_files_and_overflow_cleanly() {
+        let mut nodes = vec![Node::new(r"C:\test".into(), NONE)];
+        for idx in 1..=6usize {
+            let child_idx = nodes.len();
+            let mut n = Node::new(format!("dir_{idx}"), 0);
+            n.size = (idx as u64) * (10 << 20);
+            n.files = idx as u64;
+            nodes.push(n);
+            nodes[0].dirs.push(child_idx);
+        }
+        nodes[0].small_count = 12;
+        nodes[0].small_size = 25 << 20;
+        nodes[0].size = (210 + 25) << 20;
+        nodes[0].files = 33;
+
+        let tree = Tree { nodes, top: Vec::new() };
+        // With limit=5 and 7 total items (6 dirs + 1 small_files bucket):
+        // keeps top 4 + 1 overflow bucket ("3 more") = 5 items total (never > limit, never "1 more").
+        let v = tree.view(0, 5);
+        let items = v["items"].as_array().unwrap();
+        assert_eq!(items.len(), 5);
+        assert_eq!(items[0]["name"], "dir_6");
+        assert_eq!(items[1]["name"], "dir_5");
+        assert_eq!(items[2]["name"], "dir_4");
+        assert_eq!(items[3]["name"], "dir_3");
+        assert_eq!(items[4]["name"], "3 more");
+        assert_eq!(items[4]["kind"], "small");
+        assert_eq!(items[4]["bucket"], "overflow");
+        assert_eq!(items[4]["count"], 3);
+        assert_eq!(items[4]["size"], (25 + 20 + 10) << 20);
+
+        // When not overflowing, small_files bucket has distinct bucket tag.
+        let full = tree.view(0, 20);
+        let full_items = full["items"].as_array().unwrap();
+        assert_eq!(full_items.len(), 7);
+        let small = full_items.iter().find(|it| it["name"] == "Smaller files").unwrap();
+        assert_eq!(small["kind"], "small");
+        assert_eq!(small["bucket"], "small_files");
+        assert_eq!(small["count"], 12);
+    }
+
+    #[test]
+    fn steam_leftover_recycle_guard_allows_only_verified_common_children() {
+        let guard = ProtectedRoots::current();
+        assert!(is_steam_common_child(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\OldGame")));
+        assert!(is_steam_common_child(Path::new(r"D:\SteamLibrary\steamapps\common\OldGame")));
+        assert!(!is_steam_common_child(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\Steamworks Shared")));
+        assert!(!is_steam_common_child(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\Steam Controller Configs")));
+        assert!(!is_steam_common_child(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common")));
+        assert!(!is_steam_common_child(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\OldGame\Subdir")));
+        assert!(!is_steam_common_child(Path::new(r"C:\Program Files (x86)\OtherApp")));
+
+        // Program Files (x86) remains protected for Disk Map, while verified Steam leftover is NOT system-blocked.
+        #[cfg(windows)]
+        {
+            let steam_game = Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\OldGame");
+            assert!(guard.is_protected(steam_game));
+            assert!(!guard.is_system_blocked_for_steam_leftover(steam_game));
+            assert!(guard.is_system_blocked_for_steam_leftover(Path::new(r"C:\Windows\steamapps\common\FakeGame")));
+        }
+
+        // Actual call refuses non-steamapps directories on disk without touching them.
+        let dir = fresh();
+        let non_steam = dir.join("not_steam");
+        std::fs::create_dir(&non_steam).unwrap();
+        assert!(to_recycle_bin_steam_leftover(&non_steam).is_err());
+        assert!(non_steam.exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

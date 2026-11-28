@@ -5,19 +5,26 @@
 <title>Swiftlane</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/storage.css">
 </head>
 <body>
 <div class="wall" aria-hidden="true">
   <svg class="night" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <radialGradient id="topoGlowDark" cx="76%" cy="22%" r="60%">
-        <stop offset="0%" stop-color="#1a9fff" stop-opacity="0.13"/>
-        <stop offset="100%" stop-color="#0f131c" stop-opacity="0"/>
+      <radialGradient id="topoGlowDark" cx="78%" cy="18%" r="58%">
+        <stop offset="0%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.14"/>
+        <stop offset="55%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="#090c12" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="topoGlowDark2" cx="18%" cy="84%" r="52%">
+        <stop offset="0%" stop-color="#3b5bdb" stop-opacity="0.09"/>
+        <stop offset="100%" stop-color="#090c12" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <rect width="1440" height="900" fill="#0f131c"/>
+    <rect width="1440" height="900" fill="#090c12"/>
     <rect width="1440" height="900" fill="url(#topoGlowDark)"/>
-    <g fill="none" stroke="#64748b" stroke-width="1.25" opacity="0.22">
+    <rect width="1440" height="900" fill="url(#topoGlowDark2)"/>
+    <g fill="none" stroke="#8aa2c8" stroke-width="1" opacity="0.14">
       <path d="M-100 720 C190 565, 385 795, 670 615 C910 465, 1150 555, 1540 360"/>
       <path d="M-100 655 C205 495, 405 725, 690 545 C930 390, 1165 475, 1540 275"/>
       <path d="M-100 590 C215 425, 420 655, 710 475 C950 320, 1175 400, 1540 190"/>
@@ -36,14 +43,20 @@
   </svg>
   <svg class="day" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <radialGradient id="topoGlowLight" cx="76%" cy="22%" r="60%">
-        <stop offset="0%" stop-color="#1a9fff" stop-opacity="0.11"/>
-        <stop offset="100%" stop-color="#e9eef6" stop-opacity="0"/>
+      <radialGradient id="topoGlowLight" cx="78%" cy="18%" r="58%">
+        <stop offset="0%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.10"/>
+        <stop offset="60%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.02"/>
+        <stop offset="100%" stop-color="#f3f6fb" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="topoGlowLight2" cx="16%" cy="84%" r="50%">
+        <stop offset="0%" stop-color="#64748b" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#f3f6fb" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <rect width="1440" height="900" fill="#e9eef6"/>
+    <rect width="1440" height="900" fill="#f3f6fb"/>
     <rect width="1440" height="900" fill="url(#topoGlowLight)"/>
-    <g fill="none" stroke="#64748b" stroke-width="1.25" opacity="0.16">
+    <rect width="1440" height="900" fill="url(#topoGlowLight2)"/>
+    <g fill="none" stroke="#64748b" stroke-width="1" opacity="0.11">
       <path d="M-100 720 C190 565, 385 795, 670 615 C910 465, 1150 555, 1540 360"/>
       <path d="M-100 655 C205 495, 405 725, 690 545 C930 390, 1165 475, 1540 275"/>
       <path d="M-100 590 C215 425, 420 655, 710 475 C950 320, 1175 400, 1540 190"/>
@@ -327,101 +340,229 @@
       <section class="card"><h2>Vault jobs<span class="spacer"></span><button class="btn ghost" data-clear-jobs="vault">Clear</button></h2><div class="list" id="jobs-vault"></div><div class="empty" data-jobs-empty="vault">Adding and taking out files shows up here.</div></section>
     </section>
 
-    <!-- ============ Storage & Cleanup (Drive map + Quick clean + Downloads + Games) ============ -->
+    <!-- ============ Storage & Cleanup (DiskCleaner-inspired workspace: Drive map + Quick clean + Downloads + Games) ============ -->
     <section class="page" id="page-diskmap" hidden>
-      <div class="page-head">
-        <div><h1>Storage &amp; Cleanup</h1><p>Explore what fills up your drives, clear safe caches, tidy Downloads, and manage Steam games. Nothing is deleted until you confirm.</p></div>
-        <div class="seg" id="stModeTabs">
-          <button data-v="map" class="on">Drive map</button>
-          <button data-v="quick">Quick clean</button>
-          <button data-v="downloads">Downloads</button>
-          <button data-v="games">Games</button>
+      <div class="page-head st-page-head">
+        <div class="st-head-copy">
+          <h1>Storage &amp; Cleanup</h1>
+          <p>Tick what you want gone. Everything unticked is kept. Nothing is removed until you click Remove and confirm.</p>
+        </div>
+        <div class="st-tabs" id="stModeTabs" role="tablist" aria-label="Storage &amp; Cleanup sections">
+          <button data-v="map" class="on" role="tab" aria-selected="true"><svg class="i"><use href="#i-disk"/></svg><span>Drive map</span></button>
+          <button data-v="quick" role="tab" aria-selected="false"><svg class="i"><use href="#i-shield"/></svg><span>Quick clean</span><span class="st-tab-badge good" id="stBadgeQuick" hidden></span></button>
+          <button data-v="downloads" role="tab" aria-selected="false"><svg class="i"><use href="#i-download"/></svg><span>Downloads</span><span class="st-tab-badge" id="stBadgeDownloads" hidden></span></button>
+          <button data-v="games" role="tab" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg><span>Games</span><span class="st-tab-badge" id="stBadgeGames" hidden></span></button>
         </div>
       </div>
 
       <section class="card cl-space-card" id="clSpaceCard" hidden>
         <div class="cl-space-head">
-          <b id="clFreeText">Measuring…</b>
-          <span class="cl-after" id="clAfterText"></span>
+          <div class="cl-space-current" id="clFreeText">Measuring storage…</div>
+          <span class="cl-after" id="clAfterText" hidden></span>
+          <span class="cl-after-hint" id="clAfterHint">Tick items below to preview space recovered</span>
         </div>
         <div class="cl-bar" aria-hidden="true">
           <i class="cl-bar-used" id="clBarUsed"></i>
           <i class="cl-bar-sel" id="clBarSel"></i>
           <i class="cl-bar-free" id="clBarFree"></i>
         </div>
-        <div class="pdf-bar" style="margin-top:12px">
-          <button class="btn small" id="clRefresh"><svg class="i"><use href="#i-refresh"/></svg> Re-measure</button>
-          <span class="spacer"></span>
-          <button class="btn danger" id="clRemoveBtn" disabled><svg class="i"><use href="#i-trash"/></svg> Remove ticked</button>
+        <div class="cl-bar-legend">
+          <span><i class="cl-leg-used"></i>Used</span>
+          <span><i class="cl-leg-sel"></i>Ticked to remove</span>
+          <span><i class="cl-leg-free"></i>Free space</span>
         </div>
       </section>
 
       <div id="diskTabMap">
-        <section class="card"><h2>Choose what to look at</h2>
-          <div class="dm-drives" id="diskDrives"></div>
-          <div class="pdf-bar" style="margin-top:12px">
-            <button class="btn" id="diskFolder"><svg class="i"><use href="#i-folder"/></svg> Scan a folder…</button>
-            <span class="muted small">or drop a folder here</span>
-            <span class="spacer"></span>
-            <select class="input" id="diskMftDrive" style="width:auto;padding:6px 28px 6px 10px" title="NTFS drive for fast MFT scan"></select>
-            <button class="btn" id="diskMftBtn" title="Reads the NTFS Master File Table sequentially for a 2–5 second full-drive scan (Windows asks for admin)"><svg class="i"><use href="#i-bolt"/></svg> Fast NTFS scan (Admin)</button>
-          </div>
-          <div class="dm-status" id="diskStatus" hidden><span class="spinner"></span><span class="muted small" id="diskStatusText" translate="no"></span><span class="spacer"></span><button class="btn small ghost" id="diskCancel">Stop</button></div>
-        </section>
-        <div id="diskResult" hidden>
-          <section class="card">
-            <div class="pdf-bar"><button class="btn small ghost" id="diskUp">↑ Up</button><div class="dm-crumbs" id="diskCrumbs"></div><span class="spacer"></span><span class="muted small" id="diskTotal"></span><button class="btn small ghost" id="diskRescan">Scan again</button></div>
-            <div class="dm-map" id="diskMap"></div>
-            <div class="dm-legend muted small"><span><i class="dm-dir"></i>Folders</span><span><i class="dm-k-vid"></i>Videos</span><span><i class="dm-k-img"></i>Pictures</span><span><i class="dm-k-aud"></i>Audio</span><span><i class="dm-k-zip"></i>Archives</span><span><i class="dm-k-other"></i>Other files</span><span><i class="dm-small"></i>Small files</span></div>
-          </section>
-          <section class="card" id="diskAdvisorCard" hidden>
-            <div class="pdf-bar" style="margin-bottom:10px">
-              <h2 style="margin:0">Cleanup advisor</h2>
-              <span class="spacer"></span>
-              <div class="seg" id="diskAdvTabs">
-                <button data-v="safe" class="on">Safe to remove</button>
-                <button data-v="consider">Consider removing</button>
-                <button data-v="keep">Should stay</button>
-              </div>
+        <section class="card dm-overview-card">
+          <div class="dm-overview-head">
+            <div class="dm-overview-title">
+              <h2>Drives</h2>
+              <span class="muted small">Click a drive to map it, or drop any folder onto this page</span>
             </div>
-            <div class="list" id="diskAdvList"></div>
-            <div class="empty" id="diskAdvEmpty" hidden>Nothing flagged in this category.</div>
-          </section>
-          <section class="card"><h2>In this folder</h2><div class="list" id="diskList"></div></section>
-          <section class="card" id="diskTopCard"><h2>Biggest files</h2><div class="list" id="diskTop"></div></section>
+            <div class="dm-overview-actions">
+              <select class="input" id="diskMftDrive" hidden aria-hidden="true"></select>
+              <button class="btn primary small" id="diskMftBtn" title="Reads the NTFS Master File Table directly for a 2–5 second full-drive scan (Windows asks for admin)"><svg class="i"><use href="#i-bolt"/></svg> <span id="diskMftLabel">Quick full scan (Admin · ~3s)</span></button>
+              <button class="btn small" id="diskFolder"><svg class="i"><use href="#i-folder"/></svg> Choose folder…</button>
+            </div>
+          </div>
+          <div class="dm-drives" id="diskDrives"></div>
+          <div class="dm-status" id="diskStatus" hidden>
+            <span class="spinner"></span>
+            <span class="muted small" id="diskStatusText" translate="no"></span>
+            <span class="spacer"></span>
+            <button class="btn small ghost" id="diskCancel">Stop</button>
+          </div>
+        </section>
+
+        <section class="card dm-empty-guide" id="diskEmptyState">
+          <div class="dm-empty-icon"><svg class="i"><use href="#i-disk"/></svg></div>
+          <div>
+            <b>See what is taking up space</b>
+            <p>Click any drive above for a visual space map, use Quick full scan for a 3-second full-drive read, or drop a folder here to inspect it.</p>
+          </div>
+        </section>
+
+        <div id="diskResult" hidden>
+          <div class="dm-workspace">
+            <section class="card dm-map-card">
+              <div class="dm-toolbar">
+                <button class="btn small ghost" id="diskUp" disabled><svg class="i"><use href="#i-up"/></svg> Up</button>
+                <nav class="dm-crumbs" id="diskCrumbs" aria-label="Folder path"></nav>
+                <span class="dm-total" id="diskTotal" translate="no"></span>
+                <button class="btn small" id="diskRescan"><svg class="i"><use href="#i-refresh"/></svg> Rescan</button>
+              </div>
+              <div class="dm-map" id="diskMap"></div>
+              <div class="dm-inspector idle" id="diskInspector" aria-live="polite">
+                <i class="dm-insp-dot" id="diskInspDot"></i>
+                <div class="dm-insp-main">
+                  <span class="dm-insp-name" id="diskInspName">Hover any block to inspect · Click a folder to open it · Click a file to show in Explorer</span>
+                  <span class="dm-insp-stats" id="diskInspStats" hidden></span>
+                  <span class="dm-insp-kind" id="diskInspKind" hidden></span>
+                </div>
+                <span class="dm-insp-hint" id="diskInspHint" hidden></span>
+              </div>
+              <div class="dm-legend">
+                <span><i class="dm-dir"></i>Folders</span>
+                <span><i class="dm-k-vid"></i>Videos</span>
+                <span><i class="dm-k-img"></i>Pictures</span>
+                <span><i class="dm-k-aud"></i>Audio</span>
+                <span><i class="dm-k-zip"></i>Archives</span>
+                <span><i class="dm-k-doc"></i>Documents</span>
+                <span><i class="dm-k-other"></i>Other files</span>
+                <span><i class="dm-small"></i>Smaller items</span>
+              </div>
+            </section>
+
+            <aside class="card dm-detail-card" id="diskDetailCard">
+              <div class="dm-detail-head">
+                <h2 id="diskDetailTitle" translate="no">In this folder</h2>
+                <span class="dm-detail-sub" id="diskDetailSub" translate="no"></span>
+              </div>
+              <div class="dm-detail-tabs" id="diskDetailTabs" role="tablist">
+                <button data-v="items" class="on" role="tab" aria-selected="true"><span>Folders &amp; files</span><span class="dm-pill-count" id="diskTabCountItems">0</span></button>
+                <button data-v="top" role="tab" aria-selected="false"><span>Biggest files</span><span class="dm-pill-count" id="diskTabCountTop">0</span></button>
+                <button data-v="advice" role="tab" aria-selected="false"><span>Cleanup tips</span><span class="dm-pill-count" id="diskTabCountAdvice">0</span></button>
+              </div>
+
+              <div class="dm-detail-pane" id="diskPanelItems">
+                <div class="dm-rank-list" id="diskList"></div>
+              </div>
+
+              <div class="dm-detail-pane" id="diskTopCard" hidden>
+                <div class="dm-rank-list" id="diskTop"></div>
+                <div class="empty" id="diskTopEmpty" hidden>No large files inside this folder.</div>
+              </div>
+
+              <div class="dm-detail-pane" id="diskAdvisorCard" hidden>
+                <div class="dm-adv-subtabs" id="diskAdvTabs">
+                  <button data-v="safe" class="on">Safe to remove</button>
+                  <button data-v="consider">Consider</button>
+                  <button data-v="keep">Should stay</button>
+                </div>
+                <div class="dm-rank-list" id="diskAdvList"></div>
+                <div class="empty" id="diskAdvEmpty" hidden>Nothing flagged in this category.</div>
+              </div>
+            </aside>
+          </div>
         </div>
       </div>
 
       <div id="diskTabQuick" hidden>
-        <section class="card">
-          <div class="pdf-bar" style="margin-bottom:12px">
-            <button class="btn small" id="clSelSafe">Tick all “Safe to clear”</button>
+        <section class="card cl-panel-card">
+          <div class="cl-toolbar">
+            <button class="btn small" id="clSelSafe">Tick everything in “Safe to clear”</button>
             <button class="btn small ghost" id="clSelNoneQ">Untick all</button>
-            <span class="muted small">Items with an action button open Windows or Steam's own tool.</span>
+            <span class="spacer"></span>
+            <span class="muted small cl-toolbar-hint">Shift+click for a range · Ctrl+click to toggle · Tick a section header to select all</span>
           </div>
-          <div id="clQuickList"></div>
+          <div class="cl-table-wrap" tabindex="0" aria-label="Quick clean items">
+            <table class="cl-grid" id="clQuickTable">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" class="cl-check" id="clQuickAll" title="Select or deselect all cleanable items" aria-label="Select all in Quick clean"></th>
+                  <th class="col-what">What</th>
+                  <th class="col-size">Size</th>
+                  <th>Details</th>
+                  <th class="col-act">Action</th>
+                </tr>
+              </thead>
+              <tbody id="clQuickList"></tbody>
+            </table>
+          </div>
         </section>
       </div>
 
       <div id="diskTabDownloads" hidden>
-        <section class="card">
-          <div class="pdf-bar" style="margin-bottom:12px">
+        <section class="card cl-panel-card">
+          <div class="cl-toolbar">
             <button class="btn small" id="clSelArch">Tick archives (.zip .7z .rar)</button>
             <button class="btn small" id="clSelInst">Tick installers (.exe .msi .iso)</button>
             <button class="btn small ghost" id="clSelNoneD">Untick all</button>
-            <span class="muted small">Double-click a row to show in File Explorer · deleted items go to Recycle Bin.</span>
+            <span class="spacer"></span>
+            <span class="muted small cl-toolbar-hint">Shift+click for a range · Ctrl+click to toggle · Double-click to show in Explorer · Moved to Recycle Bin</span>
           </div>
-          <div class="list" id="clDlList"></div>
+          <div class="cl-table-wrap" tabindex="0" aria-label="Downloads items">
+            <table class="cl-grid" id="clDlTable">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" class="cl-check" id="clDlAll" title="Select or deselect all downloads" aria-label="Select all in Downloads"></th>
+                  <th><button class="cl-sort-btn" data-dl-sort="name">Name <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-size"><button class="cl-sort-btn on" data-dl-sort="size">Size <span class="cl-sort-arrow">▼</span></button></th>
+                  <th class="col-date"><button class="cl-sort-btn" data-dl-sort="modified">Changed <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-type"><button class="cl-sort-btn" data-dl-sort="kind">Type <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-act-sm">Action</th>
+                </tr>
+              </thead>
+              <tbody id="clDlList"></tbody>
+            </table>
+          </div>
         </section>
       </div>
 
       <div id="diskTabGames" hidden>
-        <section class="card">
-          <h2>Installed Steam games</h2>
-          <p class="muted small" style="margin-top:-6px">Discovered across all your Steam libraries. Uninstall opens Steam's own uninstall dialog and keeps your cloud saves.</p>
-          <div class="list" id="clGamesList"></div>
+        <section class="card cl-panel-card">
+          <div class="cl-info-banner">
+            <svg class="i"><use href="#i-info"/></svg>
+            <span>Games found across your Steam libraries. Uninstall opens Steam's own prompt, and your saves stay in Steam Cloud. To move a game to another drive, click Open in Steam → Properties → Installed Files → Move install folder.</span>
+          </div>
+          <div class="cl-table-wrap">
+            <table class="cl-grid" id="clGamesTable">
+              <thead>
+                <tr>
+                  <th><button class="cl-sort-btn" data-game-sort="name">Game <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-size"><button class="cl-sort-btn on" data-game-sort="size">Size <span class="cl-sort-arrow">▼</span></button></th>
+                  <th class="col-date" style="text-align:left"><button class="cl-sort-btn" data-game-sort="last_played">Last played <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-drive"><button class="cl-sort-btn" data-game-sort="drive">Drive <span class="cl-sort-arrow"></span></button></th>
+                  <th class="col-act-games">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="clGamesList"></tbody>
+            </table>
+          </div>
           <div class="empty" id="clGamesEmpty" hidden>No Steam libraries found on this PC.</div>
         </section>
+      </div>
+
+      <div class="cl-bottom-dock" id="clBottomDock" hidden>
+        <section class="card cl-action-bar" id="clActionBar">
+          <div class="cl-action-summary">
+            <b id="clSelSummary">Nothing ticked yet</b>
+            <span class="muted small" id="clSelSub">Everything unticked stays untouched</span>
+          </div>
+          <div class="cl-action-btns">
+            <button class="btn" id="clRefresh"><svg class="i"><use href="#i-refresh"/></svg> Re-measure</button>
+            <button class="btn cl-remove-btn" id="clRemoveBtn" disabled><svg class="i"><use href="#i-trash"/></svg> Remove ticked items…</button>
+          </div>
+        </section>
+
+        <details class="cl-log-panel" id="clLogPanel">
+          <summary>
+            <span class="cl-log-summary-left"><span class="cl-log-chev">▸</span><span>Activity log</span></span>
+            <span class="cl-log-count mono" id="clLogCount">0 entries</span>
+          </summary>
+          <div class="cl-log-body mono" id="clLogBody"></div>
+        </details>
       </div>
     </section>
 
