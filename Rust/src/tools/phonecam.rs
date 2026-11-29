@@ -152,62 +152,128 @@ fn clear() {
 
 // ------------------------------------------------------------------ receiving (called by transfer.rs)
 
+fn announced_length(headers: &HeaderMap) -> Result<Option<u64>, &'static str> {
+    if headers.get(header::TRANSFER_ENCODING).is_some() {
+        return Ok(None);
+    }
+    match headers.get(header::CONTENT_LENGTH) {
+        None => Ok(None),
+        Some(v) => v
+            .to_str()
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .map(Some)
+            .ok_or("Invalid Content-Length."),
+    }
+}
+
+async fn stream_capture_body(
+    mut body: axum::body::BodyDataStream,
+    tmp: &Path,
+    announced: Option<u64>,
+    store_bytes_snapshot: u64,
+    max_capture_bytes: u64,
+    max_store_bytes: u64,
+) -> Result<u64, (StatusCode, &'static str)> {
+    let mut f = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(tmp)
+        .await
+        .map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
+    let mut done = 0u64;
+    while let Some(chunk) = tokio::time::timeout(IDLE, body.next())
+        .await
+        .map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?
+    {
+        let chunk = chunk.map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
+        done = done.saturating_add(chunk.len() as u64);
+        if done > max_capture_bytes {
+            return Err((StatusCode::PAYLOAD_TOO_LARGE, "That photo is too big for Phone camera (40 MB at most)."));
+        }
+        if store_bytes_snapshot.saturating_add(done) > max_store_bytes {
+            return Err((StatusCode::CONFLICT, "Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page."));
+        }
+        if let Some(len) = announced {
+            if done > len {
+                return Err((StatusCode::BAD_REQUEST, "Upload failed."));
+            }
+        }
+        f.write_all(&chunk).await.map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
+    }
+    if done == 0 {
+        return Err((StatusCode::BAD_REQUEST, "Empty photo."));
+    }
+    if let Some(len) = announced {
+        if done != len {
+            return Err((StatusCode::BAD_REQUEST, "Upload failed."));
+        }
+    }
+    f.flush().await.map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
+    Ok(done)
+}
+
 /// A photo from the phone's camera. transfer.rs has already checked the pairing code and the
 /// lockout; this checks the size, the number waiting and that it really is a picture.
 pub async fn receive(app: &AppHandle, ip: IpAddr, headers: HeaderMap, req: Request) -> (StatusCode, Value) {
     let err = |code: StatusCode, msg: &str| (code, json!({ "error": msg }));
-    if headers.get(header::TRANSFER_ENCODING).is_some() {
-        return err(StatusCode::LENGTH_REQUIRED, "Content-Length required.");
-    }
-    let Some(length) = headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()) else {
-        return err(StatusCode::LENGTH_REQUIRED, "Content-Length required.");
+    let announced = match announced_length(&headers) {
+        Ok(v) => v,
+        Err(msg) => return err(StatusCode::BAD_REQUEST, msg),
     };
-    if length == 0 || length > MAX_CAPTURE_BYTES {
-        return err(StatusCode::PAYLOAD_TOO_LARGE, "That photo is too big for Phone camera (40 MB at most).");
+    if let Some(len) = announced {
+        if len == 0 {
+            return err(StatusCode::BAD_REQUEST, "Empty photo.");
+        }
+        if len > MAX_CAPTURE_BYTES {
+            return err(StatusCode::PAYLOAD_TOO_LARGE, "That photo is too big for Phone camera (40 MB at most).");
+        }
     }
     let Some(dir) = private_dir() else {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "Swiftlane couldn't make its temporary folder.");
     };
-    {
+    let store_bytes_snapshot = {
         let s = STORE.lock().unwrap();
-        if s.len() >= MAX_CAPTURES || s.iter().map(|c| c.size).sum::<u64>() + length > MAX_STORE_BYTES {
+        let used: u64 = s.iter().map(|c| c.size).sum();
+        let too_full = match announced {
+            Some(len) => used.saturating_add(len) > MAX_STORE_BYTES,
+            None => used >= MAX_STORE_BYTES,
+        };
+        if s.len() >= MAX_CAPTURES || too_full {
             return err(StatusCode::CONFLICT, "Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page.");
         }
-    }
-    if fs4::available_space(dir).map(|free| free < length + DISK_HEADROOM).unwrap_or(true) {
+        used
+    };
+    let needed = announced.map(|len| len.saturating_add(DISK_HEADROOM)).unwrap_or(DISK_HEADROOM);
+    if fs4::available_space(dir).map(|free| free < needed).unwrap_or(true) {
         return err(StatusCode::INSUFFICIENT_STORAGE, "Not enough disk space on the PC.");
     }
     let tmp = dir.join(format!(".{}.part", token(8)));
-    let written: Result<(), String> = async {
-        let mut f = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&tmp).await.map_err(|e| e.to_string())?;
-        let mut body = req.into_body().into_data_stream();
-        let mut done = 0u64;
-        while let Some(chunk) = tokio::time::timeout(IDLE, body.next()).await.map_err(|_| "upload went silent".to_string())? {
-            let chunk = chunk.map_err(|_| "upload interrupted".to_string())?;
-            done += chunk.len() as u64;
-            if done > length {
-                return Err("more data than announced".into());
-            }
-            f.write_all(&chunk).await.map_err(|e| e.to_string())?;
+    let done = match stream_capture_body(
+        req.into_body().into_data_stream(),
+        &tmp,
+        announced,
+        store_bytes_snapshot,
+        MAX_CAPTURE_BYTES,
+        MAX_STORE_BYTES,
+    )
+    .await
+    {
+        Ok(done) => done,
+        Err((code, msg)) => {
+            let _ = tokio::fs::remove_file(&tmp).await;
+            crate::config::log(&format!("Failed receiving a camera photo from {ip}"));
+            return err(code, msg);
         }
-        if done != length {
-            return Err("upload interrupted".into());
-        }
-        f.flush().await.map_err(|e| e.to_string())
-    }
-    .await;
-    if written.is_err() {
-        let _ = tokio::fs::remove_file(&tmp).await;
-        crate::config::log(&format!("Failed receiving a camera photo from {ip}"));
-        return err(StatusCode::BAD_REQUEST, "Upload failed.");
-    }
+    };
     let t2 = tmp.clone();
-    let registered = tokio::task::spawn_blocking(move || register(&t2, length)).await.unwrap_or_else(|_| Err("failed".into()));
+    let registered = tokio::task::spawn_blocking(move || register(&t2, done)).await.unwrap_or_else(|_| Err("failed".into()));
     match registered {
         Ok(e) => {
-            crate::config::log(&format!("Camera photo received from {ip} ({} bytes)", length));
+            crate::config::log(&format!("Camera photo received from {ip} ({} bytes)", done));
             push(app, "camera-capture", e.clone());
-            (StatusCode::OK, json!({ "saved": e["name"], "bytes": length }))
+            crate::notify::show(app, "Photo from phone", "Open Phone camera in Swiftlane to save or scan it.");
+            (StatusCode::OK, json!({ "saved": e["name"], "bytes": done }))
         }
         Err(m) => {
             let _ = tokio::fs::remove_file(&tmp).await;
@@ -271,7 +337,8 @@ fn register(tmp: &Path, size: u64) -> Result<Value, String> {
             let thumb = data_url(&shrink(&img, THUMB_SIDE), 78).ok();
             (img.width(), img.height(), thumb)
         }
-        Err(_) => {
+        Err(err) => {
+            crate::config::log(&format!("Camera photo thumbnail skipped for {id}.{ext}: {err}"));
             let (w, h) = header_dims.unwrap_or((0, 0));
             (w, h, None)
         }
@@ -730,20 +797,45 @@ fn save_folder(app: &AppHandle) -> (PathBuf, bool) {
     (PathBuf::from(cfg["save_dir"].as_str().unwrap_or("")), cfg["sort_files"].as_bool().unwrap_or(true))
 }
 
-/// The photo as a JPG in the normal save folder (Photos, if files are sorted into folders).
+fn photo_for_save(path: &Path) -> Result<(&'static str, Vec<u8>), String> {
+    let raw = std::fs::read(path);
+    // A JPG is kept exactly as it arrived, like every other file from the phone.
+    if let Ok(b) = &raw {
+        if b.starts_with(b"\xff\xd8\xff") {
+            return Ok(("jpg", b.clone()));
+        }
+    }
+    // Other kinds become a JPG without camera data.
+    match load_upright(path).and_then(|img| images::encode(&img, false, Fmt::Jpeg, 92, None, None)) {
+        Ok(b) => Ok(("jpg", b)),
+        Err(e) => {
+            if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("heic")) {
+                raw.map(|b| ("heic", b)).map_err(|io| io_message(&io))
+            } else {
+                Err(e)
+            }
+        }
+    }
+}
+
+/// The photo as a JPG in the normal save folder (or raw HEIC if HEIC decoding is unavailable).
 fn use_photo(app: &AppHandle, id: &str) -> Value {
     let Some(path) = path_of(id) else { return json!({ "error": "That photo isn't there anymore." }) };
     let (dir, sort) = save_folder(app);
     let folder = if sort { dir.join("Photos") } else { dir };
-    let name = format!("Camera {}.jpg", stamp());
-    let bytes = match std::fs::read(&path) {
-        // A JPG is kept exactly as it arrived, like every other file from the phone.
-        Ok(b) if b.starts_with(b"\xff\xd8\xff") => Ok(b),
-        // Other kinds become a JPG without camera data.
-        _ => load_upright(&path).and_then(|img| images::encode(&img, false, Fmt::Jpeg, 92, None, None)),
+    let (ext, bytes) = match photo_for_save(&path) {
+        Ok(v) => v,
+        Err(e) => return json!({ "error": e }),
     };
-    match bytes.and_then(|b| save_new(&folder, &name, &b)) {
-        Ok(p) => json!({ "saved": p.file_name().map(|n| n.to_string_lossy().to_string()), "folder": p.parent().map(|f| f.to_string_lossy().to_string()) }),
+    let name = format!("Camera {}.{ext}", stamp());
+    match save_new(&folder, &name, &bytes) {
+        Ok(p) => {
+            let saved_bytes = std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+            let st = app.state::<crate::api::AppState>();
+            let entry = st.transfer.add_received(&p, saved_bytes, std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST));
+            push(app, "received", json!({ "transfer": format!("cam-{id}"), "entry": entry }));
+            json!({ "saved": p.file_name().map(|n| n.to_string_lossy().to_string()), "folder": p.parent().map(|f| f.to_string_lossy().to_string()) })
+        }
         Err(e) => json!({ "error": e }),
     }
 }
@@ -927,5 +1019,75 @@ mod tests {
         assert!(parse_spec(&json!({ "id": "ab", "corners": [[0, 0]] })).is_err());
         assert!(parse_spec(&json!({ "corners": [[0, 0], [1, 0], [1, 1], [0, 1]] })).is_err());
         assert!(parse_specs(&json!([])).is_err());
+    }
+
+    #[test]
+    fn heic_raw_fallback_and_jpg_passthrough() {
+        let dir = std::env::temp_dir().join(format!("swiftlane-cam-test-{}", token(6)));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let jpg_path = dir.join("pic.jpg");
+        let jpg_bytes = b"\xff\xd8\xff\xe0dummy-jpeg";
+        std::fs::write(&jpg_path, jpg_bytes).unwrap();
+        assert_eq!(photo_for_save(&jpg_path).unwrap(), ("jpg", jpg_bytes.to_vec()));
+
+        // Invalid HEIC payload cannot be decoded by FFmpeg, so use_photo falls back to raw .heic.
+        let heic_path = dir.join("pic.HEIC");
+        let heic_bytes = b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00badpayload";
+        std::fs::write(&heic_path, heic_bytes).unwrap();
+        assert_eq!(photo_for_save(&heic_path).unwrap(), ("heic", heic_bytes.to_vec()));
+
+        let bad_png = dir.join("bad.png");
+        std::fs::write(&bad_png, b"\x89PNG\r\n\x1a\nbad").unwrap();
+        assert!(photo_for_save(&bad_png).is_err());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn chunked_capture_size_validation() {
+        let mut h = HeaderMap::new();
+        assert_eq!(announced_length(&h), Ok(None));
+        h.insert(header::TRANSFER_ENCODING, axum::http::HeaderValue::from_static("chunked"));
+        assert_eq!(announced_length(&h), Ok(None));
+        h.remove(header::TRANSFER_ENCODING);
+        h.insert(header::CONTENT_LENGTH, axum::http::HeaderValue::from_static("bad"));
+        assert!(announced_length(&h).is_err());
+
+        let dir = std::env::temp_dir().join(format!("swiftlane-cam-stream-{}", token(6)));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let ok_tmp = dir.join("ok.part");
+        let s = futures_util::stream::iter(vec![
+            Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"1234")),
+            Ok(axum::body::Bytes::from_static(b"56")),
+        ]);
+        let done = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &ok_tmp, None, 0, 10, 20)
+            .await
+            .unwrap();
+        assert_eq!(done, 6);
+
+        let empty_tmp = dir.join("empty.part");
+        let s = futures_util::stream::iter(Vec::<Result<axum::body::Bytes, std::io::Error>>::new());
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &empty_tmp, None, 0, 10, 20)
+            .await
+            .unwrap_err();
+        assert_eq!(code, StatusCode::BAD_REQUEST);
+
+        let big_tmp = dir.join("big.part");
+        let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"01234567890"))]);
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &big_tmp, None, 0, 10, 50)
+            .await
+            .unwrap_err();
+        assert_eq!(code, StatusCode::PAYLOAD_TOO_LARGE);
+
+        let full_tmp = dir.join("full.part");
+        let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"123456"))]);
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &full_tmp, None, 15, 40, 20)
+            .await
+            .unwrap_err();
+        assert_eq!(code, StatusCode::CONFLICT);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

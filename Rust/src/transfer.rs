@@ -179,7 +179,7 @@ impl Transfer {
         self.received.lock().unwrap().iter().find(|e| e["id"] == id).and_then(|e| e["path"].as_str().map(String::from))
     }
 
-    fn add_received(&self, path: &Path, size: u64, ip: IpAddr) -> Value {
+    pub(crate) fn add_received(&self, path: &Path, size: u64, ip: IpAddr) -> Value {
         let entry = json!({
             "id": self.next_id(),
             "name": path.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(),
@@ -440,6 +440,12 @@ fn json_resp(code: StatusCode, v: Value) -> Response {
     r
 }
 
+fn json_close(code: StatusCode, v: Value) -> Response {
+    let mut r = json_resp(code, v);
+    r.headers_mut().insert(header::CONNECTION, HeaderValue::from_static("close"));
+    r
+}
+
 fn common_headers(h: &mut HeaderMap) {
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     h.insert("X-Content-Type-Options", HeaderValue::from_static("nosniff"));
@@ -667,6 +673,82 @@ struct UploadQuery {
     name: Option<String>,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum UploadErr {
+    TooLarge,
+    NoSpace,
+    Other(String),
+}
+
+fn announced_length(headers: &HeaderMap) -> Result<Option<u64>, &'static str> {
+    if headers.get(header::TRANSFER_ENCODING).is_some() {
+        return Ok(None);
+    }
+    match headers.get(header::CONTENT_LENGTH) {
+        None => Ok(None),
+        Some(v) => v
+            .to_str()
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .map(Some)
+            .ok_or("Invalid Content-Length."),
+    }
+}
+
+async fn stream_upload_body<F>(
+    mut body: axum::body::BodyDataStream,
+    tmp: &Path,
+    announced: Option<u64>,
+    max_bytes: u64,
+    save_dir: &Path,
+    mut on_progress: F,
+) -> Result<u64, UploadErr>
+where
+    F: FnMut(u64),
+{
+    const SPACE_CHECK_INTERVAL: u64 = 4 * 1024 * 1024;
+    let mut f = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(tmp)
+        .await
+        .map_err(|e| UploadErr::Other(e.to_string()))?;
+    let (mut done, mut last) = (0u64, Instant::now());
+    let mut next_space_check = SPACE_CHECK_INTERVAL;
+    while let Some(chunk) = tokio::time::timeout(IDLE, body.next())
+        .await
+        .map_err(|_| UploadErr::Other("upload went silent".to_string()))?
+    {
+        let chunk = chunk.map_err(|_| UploadErr::Other("upload interrupted".to_string()))?;
+        done = done.saturating_add(chunk.len() as u64);
+        if done > max_bytes {
+            return Err(UploadErr::TooLarge);
+        }
+        if let Some(len) = announced {
+            if done > len {
+                return Err(UploadErr::Other("more data than announced".into()));
+            }
+        } else if done >= next_space_check {
+            next_space_check = done.saturating_add(SPACE_CHECK_INTERVAL);
+            if fs4::available_space(save_dir).map(|free| free < DISK_HEADROOM).unwrap_or(true) {
+                return Err(UploadErr::NoSpace);
+            }
+        }
+        f.write_all(&chunk).await.map_err(|e| UploadErr::Other(e.to_string()))?;
+        if last.elapsed() > Duration::from_millis(200) {
+            last = Instant::now();
+            on_progress(done);
+        }
+    }
+    if let Some(len) = announced {
+        if done != len {
+            return Err(UploadErr::Other("upload interrupted".into()));
+        }
+    }
+    f.flush().await.map_err(|e| UploadErr::Other(e.to_string()))?;
+    Ok(done)
+}
+
 /// A file from the phone: streamed to a hidden temporary file, then moved into place.
 async fn upload(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Query(q): Query<UploadQuery>, req: Request) -> Response {
     if let Some(r) = authorized(&app, c.ip, req.headers()) {
@@ -677,13 +759,11 @@ async fn upload(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Que
     // wait in a private temporary folder with their own, smaller limits.
     if headers.get("X-Capture").is_some() {
         let (code, body) = crate::tools::phonecam::receive(&app, c.ip, headers, req).await;
-        return json_resp(code, body);
+        return if code.is_success() { json_resp(code, body) } else { json_close(code, body) };
     }
-    if headers.get(header::TRANSFER_ENCODING).is_some() {
-        return json_resp(StatusCode::LENGTH_REQUIRED, json!({ "error": "Content-Length required." }));
-    }
-    let Some(length) = headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()) else {
-        return json_resp(StatusCode::LENGTH_REQUIRED, json!({ "error": "Content-Length required." }));
+    let announced = match announced_length(&headers) {
+        Ok(v) => v,
+        Err(msg) => return json_close(StatusCode::BAD_REQUEST, json!({ "error": msg })),
     };
     let st = app.state::<AppState>();
     let (save_dir, max_bytes, sort) = {
@@ -692,12 +772,15 @@ async fn upload(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Que
          (cfg["max_file_gb"].as_f64().unwrap_or(20.0) * 1024f64.powi(3)) as u64,
          cfg["sort_files"].as_bool().unwrap_or(true))
     };
-    if length > max_bytes {
-        return json_resp(StatusCode::PAYLOAD_TOO_LARGE, json!({ "error": format!("File is larger than the {} limit.", human(max_bytes as f64)) }));
+    if let Some(len) = announced {
+        if len > max_bytes {
+            return json_close(StatusCode::PAYLOAD_TOO_LARGE, json!({ "error": format!("File is larger than the {} limit.", human(max_bytes as f64)) }));
+        }
     }
+    let needed = announced.map(|len| len.saturating_add(DISK_HEADROOM)).unwrap_or(DISK_HEADROOM);
     let _ = std::fs::create_dir_all(&save_dir);
-    if fs4::available_space(&save_dir).map(|free| free < length + DISK_HEADROOM).unwrap_or(true) {
-        return json_resp(StatusCode::INSUFFICIENT_STORAGE, json!({ "error": "Not enough disk space on the PC." }));
+    if fs4::available_space(&save_dir).map(|free| free < needed).unwrap_or(true) {
+        return json_close(StatusCode::INSUFFICIENT_STORAGE, json!({ "error": "Not enough disk space on the PC." }));
     }
     let raw = q.name.filter(|n| !n.is_empty()).or_else(|| {
         headers.get("X-Filename").and_then(|v| v.to_str().ok()).map(|v| percent_encoding::percent_decode_str(v).decode_utf8_lossy().to_string())
@@ -705,55 +788,51 @@ async fn upload(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Que
     let mut name = safe_name(&raw);
     let transfer = hex_token(4);
     let tmp = save_dir.join(format!(".{}.part", hex_token(8)));
-    push(&app, "incoming", json!({ "transfer": transfer, "name": name, "done": 0, "total": length }));
+    let total_hint = announced.unwrap_or(0);
+    push(&app, "incoming", json!({ "transfer": transfer, "name": name, "done": 0, "total": total_hint }));
     let started = Instant::now();
 
-    let result: Result<(), String> = async {
-        let mut f = tokio::fs::OpenOptions::new().write(true).create_new(true).open(&tmp).await.map_err(|e| e.to_string())?;
-        let mut body = req.into_body().into_data_stream();
-        let (mut done, mut last) = (0u64, Instant::now());
-        while let Some(chunk) = tokio::time::timeout(IDLE, body.next()).await.map_err(|_| "upload went silent".to_string())? {
-            let chunk = chunk.map_err(|_| "upload interrupted".to_string())?;
-            done += chunk.len() as u64;
-            if done > length {
-                return Err("more data than announced".into());
-            }
-            f.write_all(&chunk).await.map_err(|e| e.to_string())?;
-            if last.elapsed() > Duration::from_millis(200) {
-                last = Instant::now();
-                push(&app, "incoming", json!({ "transfer": transfer, "name": name, "done": done, "total": length }));
-            }
-        }
-        if done != length {
-            return Err("upload interrupted".into());
-        }
-        f.flush().await.map_err(|e| e.to_string())?;
-        Ok(())
-    }.await;
+    let result = stream_upload_body(req.into_body().into_data_stream(), &tmp, announced, max_bytes, &save_dir, |done| {
+        push(&app, "incoming", json!({ "transfer": transfer, "name": name, "done": done, "total": total_hint }));
+    })
+    .await;
 
-    let placed = result.and_then(|()| {
+    let placed = result.and_then(|done| {
         if !name.contains('.') || name.ends_with('.') {
             name.push_str(sniff_extension(&tmp, headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("")));
         }
         let folder = if sort { save_dir.join(category_for(&name)) } else { save_dir.clone() };
         let _guard = st.transfer.place_lock.lock().unwrap();
-        place_file(&tmp, &folder, &name).map_err(|e| e.to_string())
+        place_file(&tmp, &folder, &name).map(|p| (p, done)).map_err(|e| UploadErr::Other(e.to_string()))
     });
     match placed {
-        Ok(final_path) => {
+        Ok((final_path, done)) => {
             let secs = started.elapsed().as_secs_f64().max(0.001);
             let fname = final_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            config::log(&format!("Saved {fname}  ({}, {}/s)", human(length as f64), human(length as f64 / secs)));
-            let entry = st.transfer.add_received(&final_path, length, c.ip);
+            config::log(&format!("Saved {fname}  ({}, {}/s)", human(done as f64), human(done as f64 / secs)));
+            let entry = st.transfer.add_received(&final_path, done, c.ip);
             push(&app, "received", json!({ "transfer": transfer, "entry": entry }));
             notify_received(&app, fname.clone());
-            json_resp(StatusCode::OK, json!({ "saved": fname, "bytes": length }))
+            json_resp(StatusCode::OK, json!({ "saved": fname, "bytes": done }))
         }
         Err(e) => {
             let _ = tokio::fs::remove_file(&tmp).await;
-            config::log(&format!("Failed receiving {name:?} from {}: {e}", c.ip));
+            let (code, msg, log_msg) = match e {
+                UploadErr::TooLarge => (
+                    StatusCode::PAYLOAD_TOO_LARGE,
+                    format!("File is larger than the {} limit.", human(max_bytes as f64)),
+                    format!("rejected (exceeded {} limit)", human(max_bytes as f64)),
+                ),
+                UploadErr::NoSpace => (
+                    StatusCode::INSUFFICIENT_STORAGE,
+                    "Not enough disk space on the PC.".to_string(),
+                    "rejected (not enough disk space)".to_string(),
+                ),
+                UploadErr::Other(m) => (StatusCode::BAD_REQUEST, "Upload failed.".to_string(), m),
+            };
+            config::log(&format!("Failed receiving {name:?} from {}: {log_msg}", c.ip));
             push(&app, "incoming-failed", json!({ "transfer": transfer, "name": name }));
-            json_resp(StatusCode::BAD_REQUEST, json!({ "error": "Upload failed." }))
+            json_close(code, json!({ "error": msg }))
         }
     }
 }
@@ -960,7 +1039,7 @@ where
     let service = hyper_util::service::TowerToHyperService::new(svc);
     let _ = hyper::server::conn::http1::Builder::new()
         .timer(hyper_util::rt::TokioTimer::new())
-        .header_read_timeout(Duration::from_secs(30))
+        .header_read_timeout(Duration::from_secs(120))
         .serve_connection(hyper_util::rt::TokioIo::new(io), service)
         .await;
 }
@@ -1030,5 +1109,51 @@ mod tests {
         assert!(allowed_client("::ffff:10.0.0.2".parse().unwrap()));
         assert!(!allowed_client("8.8.8.8".parse().unwrap()));
         assert!(!allowed_client("100.128.0.1".parse().unwrap()));
+    }
+
+    #[test]
+    fn upload_announced_length_headers() {
+        let mut h = HeaderMap::new();
+        assert_eq!(announced_length(&h), Ok(None));
+
+        h.insert(header::CONTENT_LENGTH, HeaderValue::from_static("1234"));
+        assert_eq!(announced_length(&h), Ok(Some(1234)));
+
+        h.insert(header::TRANSFER_ENCODING, HeaderValue::from_static("chunked"));
+        assert_eq!(announced_length(&h), Ok(None));
+
+        h.remove(header::TRANSFER_ENCODING);
+        h.insert(header::CONTENT_LENGTH, HeaderValue::from_static("not-a-number"));
+        assert!(announced_length(&h).is_err());
+    }
+
+    #[tokio::test]
+    async fn chunked_upload_and_max_bytes() {
+        let dir = std::env::temp_dir().join(format!("swiftlane-xfer-test-{}", hex_token(6)));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let tmp1 = dir.join("ok.part");
+        let stream = futures_util::stream::iter(vec![
+            Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"hello ")),
+            Ok(axum::body::Bytes::from_static(b"world")),
+        ]);
+        let done = stream_upload_body(Body::from_stream(stream).into_data_stream(), &tmp1, None, 32, &dir, |_| {}).await.unwrap();
+        assert_eq!(done, 11);
+        assert_eq!(std::fs::read(&tmp1).unwrap(), b"hello world");
+
+        let tmp2 = dir.join("too-big.part");
+        let stream = futures_util::stream::iter(vec![
+            Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"123456")),
+            Ok(axum::body::Bytes::from_static(b"7890")),
+        ]);
+        let err = stream_upload_body(Body::from_stream(stream).into_data_stream(), &tmp2, None, 8, &dir, |_| {}).await.unwrap_err();
+        assert_eq!(err, UploadErr::TooLarge);
+
+        let tmp3 = dir.join("short.part");
+        let stream = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"abc"))]);
+        let err = stream_upload_body(Body::from_stream(stream).into_data_stream(), &tmp3, Some(10), 32, &dir, |_| {}).await.unwrap_err();
+        assert_eq!(err, UploadErr::Other("upload interrupted".into()));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

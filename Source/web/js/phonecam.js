@@ -10,11 +10,35 @@
   const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3b9eff';
 
   // ---------- the waiting photos
+  function syncBadge() {
+    const b = $('navPhonecamBadge');
+    if (b) { b.hidden = !captures.length; b.textContent = captures.length; }
+  }
+  App.syncPhonecamBadge = syncBadge;
+
+  function previewBox(c) {
+    const ratio = c.w && c.h ? c.w + ' / ' + c.h : '1 / 1.35';
+    if (c.thumb) {
+      const img = el('img'); img.alt = ''; img.src = c.thumb;
+      img.style.aspectRatio = ratio; img.style.maxHeight = '190px';
+      return img;
+    }
+    const ext = (c.name && c.name.includes('.') ? c.name.split('.').pop() : 'Photo').toUpperCase();
+    const box = el('div', null, `${ext} · preview unavailable`);
+    Object.assign(box.style, {
+      width: '100%', aspectRatio: ratio, maxHeight: '190px',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+      padding: '12px', boxSizing: 'border-box', borderRadius: 'var(--r-xs)',
+      background: 'var(--surface-2)', border: '1px dashed var(--line-strong)',
+      color: 'var(--muted)', fontSize: '12px', lineHeight: '1.35',
+    });
+    return box;
+  }
+
   function renderList() {
     const grid = $('camGrid'); grid.replaceChildren();
     for (const c of captures) {
       const card = el('div', 'pdf-page'); card.style.cursor = 'default';
-      const img = el('img'); img.alt = ''; if (c.thumb) img.src = c.thumb; img.style.aspectRatio = c.w && c.h ? c.w + ' / ' + c.h : '1 / 1.35'; img.style.maxHeight = '190px';
       const acts = el('div', 'pdf-acts'); acts.style.opacity = 1;
       acts.append(miniBtn('x', 'Remove this photo', async () => { captures = await App.api.cam_remove(c.id); renderList(); }));
       const cap = el('div', 'pdf-cap'); cap.append(el('span', null, c.name), el('small', null, fmtSize(c.size)));
@@ -26,9 +50,10 @@
       };
       scan.onclick = () => openScan(c);
       row.append(use, scan);
-      card.append(img, acts, cap, row); grid.append(card);
+      card.append(previewBox(c), acts, cap, row); grid.append(card);
     }
     $('camEmpty').hidden = captures.length > 0; $('camClear').hidden = !captures.length;
+    syncBadge();
   }
 
   function renderTray() {
@@ -171,7 +196,7 @@
   }
 
   App.pages.phonecam = {
-    init() {
+    async init() {
       bindCanvas();
       bindSeg('camLook', v => { if (cur) { cur.look = v; schedulePreview(0); } });
       $('camRotL').onclick = () => { if (cur) { cur.rotate = (cur.rotate + 270) % 360; schedulePreview(0); } };
@@ -197,11 +222,23 @@
       $('camClear').onclick = async () => { captures = await App.api.cam_clear(); renderList(); };
       $('camAddPc').onclick = async () => added(await App.api.cam_pick());
       App.on('camera-capture', e => {
-        toast('New photo from your phone');
         if (!captures.some(c => c.id === e.id)) captures.push(e);
-        if (App.page === 'phonecam') renderList();
+        syncBadge();
+        if (App.page === 'phonecam') {
+          renderList();
+          toast('New photo from your phone');
+        } else if (['home', 'transfer', 'connect', 'alltools'].includes(App.page)) {
+          showPage('phonecam');
+          toast('New photo from your phone');
+        } else {
+          toast('New photo waiting in Phone camera');
+        }
       });
       window.addEventListener('resize', () => { if (cur) { layout(); draw(); } });
+      const list = await App.api.cam_list() || [];
+      for (const c of captures) if (!list.some(x => x.id === c.id)) list.push(c);
+      captures = list;
+      syncBadge();
     },
     async show() {
       captures = await App.api.cam_list() || [];

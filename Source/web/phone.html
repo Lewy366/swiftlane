@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a2340">
+<meta name="theme-color" content="#090c12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Swiftlane">
@@ -11,150 +12,280 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <title>Swiftlane</title>
 <style>
-  /* Swiftlane phone page: liquid glass over Swiftlane's wallpaper; follows the phone's light/dark setting */
+  /* Swiftlane phone page: Obsidian-Slate (dark) & Alabaster-Studio (light); follows the phone's light/dark setting */
   :root {
-    --text: #fff; --muted: rgba(255,255,255,.72); --faint: rgba(255,255,255,.46);
-    --pane: rgba(26,28,38,.42); --fill: rgba(255,255,255,.12); --line: rgba(255,255,255,.12); --sunken: rgba(0,0,0,.28);
-    --accent: #14b8e0; --on-accent: #06222b; --ok: #30d158; --err: #ff453a;
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-    --depth: inset 0 1px 22px rgba(255,255,255,.07), inset 0 -20px 30px -20px rgba(0,0,0,.4), 0 24px 50px -22px rgba(0,0,0,.7);
+    --bg: #090c12;
+    --sunken: #0d111a;
+    --pane: rgba(19, 25, 37, .94);
+    --surface-2: #1b2333;
+    --surface-3: #242f44;
+    --line: #1f293b;
+    --line-strong: #2f3d57;
+    --hover: rgba(255, 255, 255, .045);
+    --text: #f0f4fa;
+    --muted: #909eb8;
+    --faint: #63728f;
+    --accent: #14b8e0;
+    --on-accent: #0b1218;
+    --accent-ink: #7fdcf2;
+    --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+    --accent-line: color-mix(in srgb, var(--accent) 42%, transparent);
+    --ok: #2bb487;
+    --err: #f87171;
+    --err-soft: color-mix(in srgb, var(--err) 13%, transparent);
+    --err-line: color-mix(in srgb, var(--err) 34%, transparent);
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-pill: 999px;
+    --highlight: inset 0 1px 0 rgba(255, 255, 255, .045);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
+    --shadow: 0 8px 24px -10px rgba(0, 0, 0, .52), 0 2px 6px rgba(0, 0, 0, .24);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
     color-scheme: dark;
   }
   @media (prefers-color-scheme: light) {
-    :root { --text: #111217; --muted: rgba(17,18,23,.66); --faint: rgba(17,18,23,.42); --pane: rgba(255,255,255,.62); --fill: rgba(255,255,255,.6);
-            --line: rgba(0,0,0,.08); --sunken: rgba(255,255,255,.55); --accent: #0ea5cf; --on-accent: #fff;
-            --depth: inset 0 1px 22px rgba(255,255,255,.6), inset 0 -20px 30px -20px rgba(30,50,90,.14), 0 24px 50px -24px rgba(30,50,90,.35); color-scheme: light; }
-    .wall .night { display: none; } .wall .day { display: block !important; }
+    :root {
+      --bg: #f3f6fb;
+      --sunken: #edf1f8;
+      --pane: rgba(255, 255, 255, .96);
+      --surface-2: #eef2f8;
+      --surface-3: #e2e8f2;
+      --line: #dce4f0;
+      --line-strong: #c4d0e2;
+      --hover: rgba(15, 23, 42, .045);
+      --text: #0f172a;
+      --muted: #4b5a73;
+      --faint: #6e7f9b;
+      --accent: #14b8e0;
+      --on-accent: #0b1218;
+      --accent-ink: color-mix(in oklab, var(--accent) 72%, #0f172a);
+      --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+      --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+      --ok: #1a9e74;
+      --err: #d9383a;
+      --err-soft: color-mix(in srgb, var(--err) 13%, transparent);
+      --err-line: color-mix(in srgb, var(--err) 34%, transparent);
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, .90);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+      --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 20px -6px rgba(15, 23, 42, .07);
+      color-scheme: light;
+    }
+    .wall .night { display: none; }
+    .wall .day { display: block !important; }
+    .brand-mark { filter: drop-shadow(0 2px 6px rgba(15, 23, 42, .14)); }
+    .tabs .slider { background: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, .10), inset 0 0 0 1px rgba(15, 23, 42, .04); }
+    #code { background: #ffffff; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .05); }
+    .drop { box-shadow: inset 0 1px 3px rgba(15, 23, 42, .04); }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; min-height: 100%; }
-  body { color: var(--text); font: 16px/1.4 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; background: #1a2340; }
-  .wall { position: fixed; inset: 0; z-index: -1; } .wall svg { width: 100%; height: 100%; display: block; } .wall .day { display: none; }
+  body { color: var(--text); font: 15px/1.45 var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-x: hidden; background: var(--bg); }
+  .wall { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .wall svg { width: 100%; height: 100%; display: block; }
+  .wall .day { display: none; }
 
   main { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 32px); }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-  header .wordmark { width: 150px; height: auto; }
-  .wm-swift { fill: #14b8e0; } .wm-ink { fill: var(--text); } .wm-line { stroke: var(--text); }
-  .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted);
-          background: var(--pane); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
-          padding: 7px 11px; border-radius: 999px; max-width: 48%; box-shadow: var(--depth); }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark { width: 32px; height: 32px; flex-shrink: 0; display: block; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .38)); }
+  .brand-mark .wm-l { fill: var(--accent); }
+  .brand-word { display: inline-flex; align-items: baseline; font: 400 15px/1.15 var(--sans); letter-spacing: .12em; color: var(--text); }
+  .brand-word b { display: inline; font: 700 15px/1.15 var(--sans); letter-spacing: .12em; }
+  .brand-word span { font-weight: 300; color: var(--accent-ink); }
+  .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 12px/1.2 var(--mono); color: var(--muted);
+          background: var(--pane); border: 1px solid var(--line); box-shadow: var(--highlight), var(--shadow-sm);
+          padding: 6px 12px; border-radius: var(--r-pill); max-width: 52%; }
   .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(48,209,88,.22); flex-shrink: 0; }
-  .dot.off { background: var(--err); box-shadow: 0 0 0 3px rgba(255,69,58,.22); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+         box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); flex-shrink: 0; }
+  .dot.off { background: var(--err); box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 22%, transparent); }
 
-  .glass { background: var(--pane); border-radius: 26px; box-shadow: var(--depth);
-           backdrop-filter: blur(22px) saturate(185%); -webkit-backdrop-filter: blur(22px) saturate(185%); }
+  .glass { background: var(--pane); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--highlight), var(--shadow); }
 
   #pair { padding: 26px 20px; text-align: center; }
-  #pair h2 { margin: 6px 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
-  #pair p { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
-  #code { width: 100%; font: 600 20px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-align: center; text-transform: uppercase;
-          padding: 16px; border-radius: 16px; border: 0; background: var(--sunken); color: var(--text); outline: none; box-shadow: inset 0 0 0 1px var(--line); }
-  #code:focus { box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(20,184,224,.25); }
-  .msg { color: var(--err); font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+  #pair h2 { margin: 4px 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  #pair p { color: var(--muted); margin: 0 0 18px; font-size: 14.5px; }
+  #code { width: 100%; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-align: center; text-transform: uppercase;
+          padding: 15px 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--sunken); color: var(--text); outline: none;
+          box-shadow: inset 0 1px 2px rgba(0, 0, 0, .20); transition: border-color .14s, box-shadow .14s; }
+  #code::placeholder { color: var(--faint); }
+  #code:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .msg { color: var(--err); font-size: 13.5px; min-height: 20px; margin: 10px 0 0; }
 
-  .btn { appearance: none; border: 0; font: 600 16px/1 var(--sans); font-family: inherit; color: var(--on-accent); cursor: pointer;
-         background: var(--accent); border-radius: 999px; padding: 16px 18px; width: 100%; margin-top: 14px;
-         box-shadow: 0 10px 24px -10px rgba(20,184,224,.8); transition: transform .25s cubic-bezier(.3,1.6,.5,1); text-decoration: none; display: inline-block; text-align: center; }
-  .btn:active { transform: scale(.95); }
+  .btn { appearance: none; font: 600 15px/1.2 var(--sans); font-family: inherit; color: var(--on-accent); cursor: pointer;
+         background: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 75%, #000); border-radius: var(--r-sm);
+         padding: 13px 18px; min-height: 46px; width: 100%; margin-top: 14px;
+         box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 8px -2px color-mix(in srgb, var(--accent) 42%, rgba(0, 0, 0, .35));
+         transition: transform .15s, filter .12s, background .12s; text-decoration: none;
+         display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn:active { transform: scale(.98); }
 
-  .tabs { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); padding: 4px; border-radius: 999px; margin-bottom: 16px; position: relative; }
+  .tabs { display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); padding: 4px; border-radius: var(--r-sm);
+          background: var(--sunken); border: 1px solid var(--line); box-shadow: none; margin-bottom: 14px; position: relative; }
   .tabs button { position: relative; z-index: 1; appearance: none; background: none; border: 0; color: var(--muted);
-                 font: 600 15px/1 var(--sans); font-family: inherit; padding: 12px 8px; border-radius: 999px; cursor: pointer; transition: color .2s; }
-  .tabs button.on { color: var(--text); }
+                 font: 500 14px/1.2 var(--sans); font-family: inherit; padding: 10px 8px; min-height: 40px; border-radius: var(--r-xs);
+                 cursor: pointer; transition: color .15s; display: inline-flex; align-items: center; justify-content: center; }
+  .tabs button.on { color: var(--text); font-weight: 600; }
   .tabs .slider { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 2)); transform: translateX(calc(100% * var(--i, 0)));
-                  background: var(--fill); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.25); transition: transform .35s cubic-bezier(.3,1.3,.4,1); }
-  .secure-tip { display: block; padding: 14px 16px; margin-bottom: 14px; color: var(--text); text-decoration: none; }
-  .secure-tip b { display: block; } .secure-tip span { color: var(--muted); font-size: 13.5px; }
+                  background: var(--surface-3); border-radius: var(--r-xs); box-shadow: var(--highlight), 0 1px 3px rgba(0, 0, 0, .28);
+                  transition: transform .28s cubic-bezier(.3, 1.25, .4, 1); }
+  .secure-tip { display: block; padding: 13px 15px; margin: 12px 0 0; color: var(--text); text-decoration: none;
+                background: color-mix(in srgb, var(--accent) 8%, var(--pane)); border-color: var(--accent-line); }
+  .secure-tip b { display: block; font-size: 14.5px; color: var(--accent-ink); }
+  .secure-tip span { color: var(--muted); font-size: 13px; }
   /* PC remote */
   .remote { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-  .rlabel { font-size: 12px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; margin: 0 4px 8px; }
-  .rrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rlabel { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; margin: 0 2px 8px; }
+  .rrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .rrow.two { grid-template-columns: 1fr 1fr; }
-  .rbtn { appearance: none; border: 0; border-radius: 20px; padding: 16px 8px 12px; background: var(--fill); color: var(--text); font: 600 13px var(--sans);
-          display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
-          transition: transform .25s cubic-bezier(.3,1.6,.5,1), background .15s; }
-  .rbtn:active { transform: scale(.92); background: var(--accent); color: var(--on-accent); }
-  .rbtn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .rbtn.big { padding: 22px 8px 16px; } .rbtn.danger { color: var(--err); }
-  .rmsg { text-align: center; color: var(--muted); font-size: 13.5px; min-height: 18px; }
+  .rbtn { appearance: none; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 15px 8px 12px;
+          background: var(--surface-2); color: var(--text); font: 500 12.5px/1.2 var(--sans);
+          display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+          box-shadow: var(--highlight), var(--shadow-sm);
+          transition: transform .15s, background .12s, border-color .12s, color .12s; }
+  .rbtn:active { transform: scale(.96); background: var(--accent); border-color: transparent; color: var(--on-accent); }
+  .rbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .rbtn.big { padding: 20px 8px 16px; }
+  .rbtn.danger { color: var(--err); }
+  .rbtn.danger:active { background: var(--err-soft); border-color: var(--err-line); color: var(--err); }
+  .rmsg { text-align: center; color: var(--muted); font-size: 13px; min-height: 18px; }
   .rmsg.err { color: var(--err); }
-  .cancel-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgba(255,69,58,.18); }
-  .cancel-bar span { flex: 1; font-size: 14px; } .cancel-bar .btn { width: auto; margin: 0; padding: 10px 16px; background: var(--err); color: #fff; }
-  .badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
-           border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; }
-  .badge.pop { animation: pop .5s; }
-  @keyframes pop { 40% { transform: scale(1.35); } }
+  .cancel-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-sm);
+                background: var(--err-soft); border: 1px solid var(--err-line); }
+  .cancel-bar span { flex: 1; font-size: 13.5px; }
+  .cancel-bar .btn { width: auto; margin: 0; padding: 9px 15px; min-height: 38px; font-size: 13.5px;
+                     background: var(--err); border-color: transparent; color: #fff; box-shadow: none; }
+  .badge { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 6px; margin-left: 6px;
+           border-radius: var(--r-xs); background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-line); font: 600 11px/1 var(--mono); }
+  .badge.pop { animation: pop .45s; }
+  @keyframes pop { 40% { transform: scale(1.25); } }
 
-  .drop { display: block; position: relative; overflow: hidden; text-align: center; padding: 34px 20px 30px; cursor: pointer; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
-  .drop:active { transform: scale(.98); }
-  .drop input { display: none; }
-  .orb { width: 80px; height: 80px; margin: 0 auto 16px; border-radius: 26px; background: var(--accent); display: grid; place-items: center;
-         box-shadow: 0 14px 30px -10px rgba(20,184,224,.8); transition: transform .25s; }
-  .drop:active .orb { transform: scale(.92); }
-  .orb svg { width: 36px; height: 36px; stroke: var(--on-accent); }
-  .drop strong { display: block; font-size: 20px; letter-spacing: -.01em; }
-  .drop span { color: var(--muted); font-size: 14px; }
-  .cam { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 14px; cursor: pointer; min-height: 64px; }
-  .cam:active { transform: scale(.98); }
-  .cam input { display: none; }
-  .camicon { flex: none; width: 52px; height: 52px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; }
-  .camicon svg { width: 26px; height: 26px; stroke: var(--on-accent); }
-  .cam strong { display: block; font-size: 17px; letter-spacing: -.01em; }
-  .cam span { color: var(--muted); font-size: 13px; }
-  .camnext { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
-  .camnext span { flex: 1; font-size: 14px; }
-  .camnext .btn { width: auto; margin: 0; padding: 12px 16px; font-size: 15px; }
-  .camnext .btn.ghost { background: transparent; color: var(--muted); }
+  .drop { display: block; position: relative; overflow: hidden; text-align: center; padding: 32px 20px 28px; cursor: pointer;
+          background: var(--sunken); border: 1.5px dashed var(--line-strong); border-radius: var(--r-md);
+          box-shadow: inset 0 2px 6px rgba(0, 0, 0, .18); transition: transform .15s, border-color .15s; }
+  .drop:active { transform: scale(.99); border-color: var(--accent); }
+  .drop input, .cam input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+  .orb { width: 52px; height: 52px; margin: 0 auto 14px; border-radius: var(--r-md);
+         background: var(--surface-2); border: 1px solid var(--line-strong);
+         box-shadow: var(--highlight), var(--shadow-sm); display: grid; place-items: center; transition: transform .2s, border-color .2s; }
+  .drop:active .orb { transform: scale(.94); border-color: var(--accent-line); }
+  .orb svg { width: 22px; height: 22px; stroke: var(--accent-ink); }
+  .drop strong { display: block; font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 3px; }
+  .drop span { color: var(--muted); font-size: 13.5px; }
+  .cam { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 12px; cursor: pointer; min-height: 68px; transition: transform .15s, border-color .15s; }
+  .cam:active { transform: scale(.99); border-color: var(--line-strong); }
+  .camicon { flex: none; width: 44px; height: 44px; border-radius: var(--r-sm);
+             background: var(--surface-2); border: 1px solid var(--line-strong);
+             box-shadow: var(--highlight), var(--shadow-sm); display: grid; place-items: center; }
+  .camicon svg { width: 22px; height: 22px; stroke: var(--accent-ink); }
+  .cam strong { display: block; font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; }
+  .cam span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .camnext { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .camnext span { flex: 1; font-size: 13.5px; font-weight: 500; }
+  .camnext .btn { width: auto; margin: 0; padding: 10px 14px; min-height: 40px; font-size: 13.5px; }
+  .camnext .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
+  .camnext .btn.ghost:active { background: var(--hover); color: var(--text); }
 
-  .list { margin-top: 14px; padding: 6px 14px; }
+  .list { margin-top: 12px; padding: 4px 14px; }
   .list:empty { display: none; }
-  .item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
   .item:first-child { border-top: 0; }
-  .kind { width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; display: grid; place-items: center;
-          font: 700 10px/1 ui-monospace, Menlo, monospace; letter-spacing: .03em; color: var(--k); background: color-mix(in srgb, var(--k) 18%, transparent); }
-  .k-img { --k: #b4a3ff; } .k-vid { --k: #ff8fb1; } .k-doc { --k: #7fb2ff; } .k-pdf { --k: #ff7d6e; } .k-zip { --k: #f2c35b; } .k-aud { --k: #5fd6a8; } .k-other { --k: #a8a59d; }
+  .kind { width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--r-sm); display: grid; place-items: center;
+          font: 600 9.5px/1 var(--mono); letter-spacing: .03em; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); }
   .meta { min-width: 0; flex: 1; }
-  .name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .name { font-weight: 500; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
   .done .sub { color: var(--ok); } .failed .sub { color: var(--err); }
-  .bar { height: 4px; border-radius: 4px; background: var(--fill); margin-top: 7px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 4px; transition: width .2s; }
-  .save { flex-shrink: 0; width: auto; margin: 0; padding: 10px 15px; font-size: 14px; }
-  .empty { text-align: center; color: var(--muted); padding: 40px 24px; font-size: 15px; }
-  .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
-  .hint { margin-top: 18px; padding: 14px 16px; font-size: 13.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
-  .hint button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; }
-  .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13.5px; display: block; margin: 22px auto 0; cursor: pointer; }
+  .bar { height: 4px; border-radius: var(--r-pill); background: var(--surface-3); margin-top: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: var(--r-pill); transition: width .2s; }
+  .save { flex-shrink: 0; width: auto; margin: 0; padding: 9px 14px; min-height: 38px; font-size: 13.5px; }
+  .empty { text-align: center; color: var(--muted); padding: 36px 22px; font-size: 14px; }
+  .empty b { display: block; color: var(--text); font-size: 15.5px; margin-bottom: 5px; }
+  .hint { margin-top: 14px; padding: 12px 14px; font-size: 13px; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+  .hint button { margin-left: auto; background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+  .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13.5px; display: block; margin: 20px auto 0; padding: 8px 12px; cursor: pointer; }
   [hidden] { display: none !important; }</style>
 </head>
 <body>
 <div class="wall" aria-hidden="true">
   <svg class="night" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-    <rect width="1440" height="900" fill="#27305a"/><rect width="1440" height="160" fill="#1f2750"/><rect y="160" width="1440" height="120" fill="#2f3866"/>
-    <rect y="280" width="1440" height="90" fill="#3d4a7c"/><rect y="370" width="1440" height="70" fill="#4f6596"/><rect y="440" width="1440" height="60" fill="#5f86ad"/>
-    <circle cx="1040" cy="470" r="120" fill="#7fd3ea"/><circle cx="1040" cy="470" r="86" fill="#b5ecf7"/>
-    <path d="M0 520 L140 400 L250 470 L380 330 L520 470 L640 390 L760 480 L900 380 L1040 500 L1180 360 L1320 470 L1440 410 V900 H0Z" fill="#2f3a66"/>
-    <path d="M0 600 L180 470 L300 540 L460 430 L620 560 L780 470 L930 580 L1090 480 L1260 590 L1440 500 V900 H0Z" fill="#232b52"/>
-    <path d="M0 640 H1440 V900 H0Z" fill="#171d3b"/>
-    <g fill="#7fd3ea" opacity=".5"><rect x="960" y="660" width="160" height="4"/><rect x="990" y="690" width="100" height="3"/><rect x="1010" y="716" width="60" height="3"/><rect x="1025" y="738" width="30" height="2"/></g>
-    <path d="M0 760 L220 700 L420 760 L640 690 L860 770 L1100 710 L1440 780 V900 H0Z" fill="#10142c"/>
-    <g fill="#fff" opacity=".8"><circle cx="120" cy="60" r="1.6"/><circle cx="330" cy="120" r="1.2"/><circle cx="560" cy="40" r="1.4"/><circle cx="760" cy="150" r="1"/><circle cx="1240" cy="80" r="1.6"/><circle cx="1380" cy="190" r="1.2"/><circle cx="900" cy="60" r="1.1"/></g>
+    <defs>
+      <radialGradient id="topoGlowDark" cx="78%" cy="18%" r="58%">
+        <stop offset="0%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.14"/>
+        <stop offset="55%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.03"/>
+        <stop offset="100%" stop-color="#090c12" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="topoGlowDark2" cx="18%" cy="84%" r="52%">
+        <stop offset="0%" stop-color="#3b5bdb" stop-opacity="0.09"/>
+        <stop offset="100%" stop-color="#090c12" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1440" height="900" fill="#090c12"/>
+    <rect width="1440" height="900" fill="url(#topoGlowDark)"/>
+    <rect width="1440" height="900" fill="url(#topoGlowDark2)"/>
+    <g fill="none" stroke="#8aa2c8" stroke-width="1" opacity="0.14">
+      <path d="M-100 720 C190 565, 385 795, 670 615 C910 465, 1150 555, 1540 360"/>
+      <path d="M-100 655 C205 495, 405 725, 690 545 C930 390, 1165 475, 1540 275"/>
+      <path d="M-100 590 C215 425, 420 655, 710 475 C950 320, 1175 400, 1540 190"/>
+      <path d="M-100 525 C230 355, 440 585, 725 405 C965 250, 1190 320, 1540 110"/>
+      <path d="M-100 460 C240 285, 455 515, 745 335 C985 180, 1200 245, 1540 25"/>
+      <path d="M145 950 C410 745, 670 850, 935 670 C1150 525, 1320 580, 1540 475"/>
+      <path d="M290 950 C530 785, 770 875, 1020 720 C1210 605, 1355 645, 1540 565"/>
+      <ellipse cx="1130" cy="230" rx="265" ry="145" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="192" ry="98" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="120" ry="58" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="55" ry="24" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="385" cy="695" rx="216" ry="116" transform="rotate(12 385 695)"/>
+      <ellipse cx="385" cy="695" rx="138" ry="70" transform="rotate(12 385 695)"/>
+      <ellipse cx="385" cy="695" rx="66" ry="31" transform="rotate(12 385 695)"/>
+    </g>
   </svg>
   <svg class="day" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-    <rect width="1440" height="900" fill="#cfe6f7"/><rect width="1440" height="200" fill="#bcdcf4"/><rect y="200" width="1440" height="160" fill="#c7e2f6"/><rect y="360" width="1440" height="140" fill="#dcecf8"/>
-    <circle cx="1060" cy="300" r="90" fill="#fff6d8"/><circle cx="1060" cy="300" r="62" fill="#fffbea"/>
-    <g fill="#fff" opacity=".85"><ellipse cx="260" cy="170" rx="120" ry="26"/><ellipse cx="330" cy="150" rx="70" ry="30"/><ellipse cx="760" cy="110" rx="90" ry="20"/></g>
-    <path d="M0 520 L140 400 L250 470 L380 330 L520 470 L640 390 L760 480 L900 380 L1040 500 L1180 360 L1320 470 L1440 410 V900 H0Z" fill="#9fc2dd"/>
-    <path d="M0 600 L180 470 L300 540 L460 430 L620 560 L780 470 L930 580 L1090 480 L1260 590 L1440 500 V900 H0Z" fill="#7fa9c9"/>
-    <path d="M0 640 H1440 V900 H0Z" fill="#5fb3cf"/>
-    <g fill="#fff" opacity=".55"><rect x="960" y="660" width="160" height="4"/><rect x="990" y="690" width="100" height="3"/><rect x="1010" y="716" width="60" height="3"/></g>
-    <path d="M0 760 L220 700 L420 760 L640 690 L860 770 L1100 710 L1440 780 V900 H0Z" fill="#4c9a6e"/>
+    <defs>
+      <radialGradient id="topoGlowLight" cx="78%" cy="18%" r="58%">
+        <stop offset="0%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.10"/>
+        <stop offset="60%" stop-color="var(--accent, #14b8e0)" stop-opacity="0.02"/>
+        <stop offset="100%" stop-color="#f3f6fb" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="topoGlowLight2" cx="16%" cy="84%" r="50%">
+        <stop offset="0%" stop-color="#64748b" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#f3f6fb" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1440" height="900" fill="#f3f6fb"/>
+    <rect width="1440" height="900" fill="url(#topoGlowLight)"/>
+    <rect width="1440" height="900" fill="url(#topoGlowLight2)"/>
+    <g fill="none" stroke="#64748b" stroke-width="1" opacity="0.11">
+      <path d="M-100 720 C190 565, 385 795, 670 615 C910 465, 1150 555, 1540 360"/>
+      <path d="M-100 655 C205 495, 405 725, 690 545 C930 390, 1165 475, 1540 275"/>
+      <path d="M-100 590 C215 425, 420 655, 710 475 C950 320, 1175 400, 1540 190"/>
+      <path d="M-100 525 C230 355, 440 585, 725 405 C965 250, 1190 320, 1540 110"/>
+      <path d="M-100 460 C240 285, 455 515, 745 335 C985 180, 1200 245, 1540 25"/>
+      <path d="M145 950 C410 745, 670 850, 935 670 C1150 525, 1320 580, 1540 475"/>
+      <path d="M290 950 C530 785, 770 875, 1020 720 C1210 605, 1355 645, 1540 565"/>
+      <ellipse cx="1130" cy="230" rx="265" ry="145" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="192" ry="98" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="120" ry="58" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="1130" cy="230" rx="55" ry="24" transform="rotate(-18 1130 230)"/>
+      <ellipse cx="385" cy="695" rx="216" ry="116" transform="rotate(12 385 695)"/>
+      <ellipse cx="385" cy="695" rx="138" ry="70" transform="rotate(12 385 695)"/>
+      <ellipse cx="385" cy="695" rx="66" ry="31" transform="rotate(12 385 695)"/>
+    </g>
   </svg>
 </div>
 <main>
   <header>
-    <svg class="wordmark" viewBox="0 0 640 150" role="img" aria-label="Swiftlane"><line x1="36.5" y1="20" x2="596.5" y2="20" class="wm-line" stroke-width="5" stroke-linecap="round"/><line x1="19.2" y1="118" x2="579.2" y2="118" class="wm-line" stroke-width="5" stroke-linecap="round"/><g class="wm-swift" style="font-family:-apple-system,Bahnschrift,sans-serif;font-weight:800;font-style:italic;font-size:86px"><text x="34" y="98" opacity=".12">SWIFT</text><text x="46" y="98" opacity=".28">SWIFT</text><text x="60" y="98">SWIFT</text></g><text x="338" y="98" class="wm-ink" style="font-family:-apple-system,Bahnschrift,sans-serif;font-weight:800;font-style:italic;font-size:86px;letter-spacing:2px" translate="no">LANE</text></svg>
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 256 256" role="img" aria-label="Swiftlane">
+        <rect x="8" y="8" width="240" height="240" rx="54" fill="#0e121c" stroke="rgba(255,255,255,.16)" stroke-width="5"/>
+        <path class="wm-l" d="M 152 60 H 178 V 166 H 218 L 205 194 H 152 Z"/>
+        <rect x="142" y="122" width="44" height="44" rx="4" fill="#0e121c"/>
+        <path fill="#f3f5f8" d="M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z"/>
+      </svg>
+      <span class="brand-word" translate="no"><b>SWIFT</b><span>LANE</span></span>
+    </div>
     <div class="pill" id="status" hidden><i class="dot" id="dot"></i><span id="pc">Connected</span></div>
   </header>
 
@@ -178,7 +309,7 @@
       <label class="cam glass">
         <input type="file" id="cam" accept="image/*" capture="environment">
         <div class="camicon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div>
-        <div><strong>Camera / Scan</strong><span>Take a photo or scan a page. It appears in Swiftlane on your PC.</span></div>
+        <div><strong>Camera / Scan</strong><span>Take a photo or scan a page. Opens in Phone camera on your PC.</span></div>
       </label>
       <div class="camnext glass" id="camNext" hidden>
         <span id="camCount">Sent</span>
@@ -339,49 +470,83 @@ document.querySelectorAll('.rbtn').forEach(b => b.onclick = async () => {
 $('cancelShutdown').onclick = async () => { if (await press('shutdown_cancel')) { $('cancelBar').hidden = true; $('remoteMsg').textContent = tr('Shutdown cancelled'); } };
 
 // ---------- send to PC
-function upload(file, ui, capture) {
+function sendXhr(url, body, type, capture, ui) {
   return new Promise(resolve => {
+    let settled = false, sentAny = false;
+    const done = res => { if (!settled) { settled = true; resolve(res); } };
     const x = new XMLHttpRequest();
-    x.open('POST', '/upload?name=' + encodeURIComponent(file.name));
+    x.open('POST', url);
     x.setRequestHeader('X-Token', code);
+    x.setRequestHeader('Content-Type', type);
     if (capture) x.setRequestHeader('X-Capture', '1');  // a camera shot: waits in the PC's Phone camera page
     x.upload.onprogress = e => {
+      if (e.loaded > 0) sentAny = true;
       if (!e.lengthComputable) return;
       ui.fill.style.width = (100 * e.loaded / e.total) + '%';
       ui.sub.textContent = fmt(e.loaded) + ' of ' + fmt(e.total);
     };
-    const finish = (ok, text) => { ui.row.classList.add(ok ? 'done' : 'failed'); ui.sub.textContent = text; ui.bar.remove(); resolve(ok); };
     x.onload = () => {
-      let body = {}; try { body = JSON.parse(x.responseText); } catch (e) {}
-      x.status === 200 ? finish(true, 'Sent · ' + fmt(file.size)) : finish(false, body.error || 'Failed');
+      let resp = {}; try { resp = JSON.parse(x.responseText); } catch (e) {}
+      done({ ok: x.status === 200, http: true, text: x.status === 200 ? 'Sent · ' + fmt(body.size ?? 0) : (resp.error || 'Failed') });
     };
-    x.onerror = () => finish(false, 'Connection lost');
-    x.send(file);
+    const transportFail = () => done({ ok: false, http: false, sentAny, text: 'Connection lost' });
+    x.onerror = transportFail;
+    x.onabort = transportFail;
+    x.ontimeout = transportFail;
+    try { x.send(body); } catch (err) { transportFail(); }
   });
 }
+async function upload(file, ui, capture) {
+  const name = file.name || (capture ? 'Photo.jpg' : 'File');
+  const url = '/upload?name=' + encodeURIComponent(name);
+  const type = file.type || 'application/octet-stream';
+  let res = await sendXhr(url, file, type, capture, ui);
+  if (!res.ok && !res.http && !res.sentAny) {
+    let body = file;
+    if (file.size <= 50 * 1024 * 1024) {
+      try { body = new Blob([await file.arrayBuffer()], { type }); } catch (e) { body = file; }
+    }
+    ui.fill.style.width = '0%';
+    res = await sendXhr(url, body, type, capture, ui);
+  }
+  ui.row.classList.add(res.ok ? 'done' : 'failed');
+  ui.sub.textContent = res.text;
+  ui.bar.remove();
+  return res.ok;
+}
 $('files').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  const rows = files.map(f => {
-    const ui = itemRow(f.name); ui.sub.textContent = 'Waiting…';
-    ui.bar = el('div', 'bar'); ui.fill = el('i'); ui.bar.append(ui.fill); ui.meta.append(ui.bar);
-    $('sendList').prepend(ui.row); return ui;
-  });
-  for (let i = 0; i < files.length; i++) await upload(files[i], rows[i]);
+  const files = [...(e.target.files || [])];
+  if (!files.length) return;
+  try {
+    const rows = files.map(f => {
+      const ui = itemRow(f.name || 'File'); ui.sub.textContent = 'Waiting…';
+      ui.bar = el('div', 'bar'); ui.fill = el('i'); ui.bar.append(ui.fill); ui.meta.append(ui.bar);
+      $('sendList').prepend(ui.row); return ui;
+    });
+    for (let i = 0; i < files.length; i++) await upload(files[i], rows[i]);
+  } finally {
+    e.target.value = '';
+  }
 };
 
 // ---------- camera / scan: the phone's own camera app, one shot after another
 let camSent = 0;
 $('cam').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  for (const f of files) {
-    const ui = itemRow(f.name || 'Photo.jpg'); ui.sub.textContent = 'Waiting…';
-    ui.bar = el('div', 'bar'); ui.fill = el('i'); ui.bar.append(ui.fill); ui.meta.append(ui.bar);
-    $('sendList').prepend(ui.row);
-    if (await upload(f, ui, true)) camSent++;
-  }
-  if (camSent) {
-    $('camCount').textContent = camSent + (camSent === 1 ? ' photo sent' : ' photos sent');
-    $('camNext').hidden = false;
+  const files = [...(e.target.files || [])];
+  if (!files.length) return;
+  try {
+    for (const f of files) {
+      const ui = itemRow(f.name || 'Photo.jpg'); ui.sub.textContent = 'Waiting…';
+      ui.bar = el('div', 'bar'); ui.fill = el('i'); ui.bar.append(ui.fill); ui.meta.append(ui.bar);
+      $('sendList').prepend(ui.row);
+      if (await upload(f, ui, true)) camSent++;
+    }
+    if (camSent) {
+      $('camCount').textContent = camSent + (camSent === 1 ? ' photo sent' : ' photos sent');
+      $('camNext').hidden = false;
+    }
+  } finally {
+    e.target.value = '';
   }
 };
 $('camAgain').onclick = () => $('cam').click();
@@ -497,9 +662,9 @@ const L = {
         'Pair with a different code': 'Associa con un altro codice', 'Waiting…': 'In attesa…', 'Failed': 'Non riuscito', 'Connection lost': 'Connessione persa', 'Save': 'Salva',
         'Wrong pairing code.': 'Codice errato.', 'Can’t reach your PC. Is Swiftlane open, and are you on the same Wi-Fi?': 'PC non raggiungibile. Swiftlane è aperto e sei sulla stessa rete Wi-Fi?' },
 };
-Object.assign(L.de, { 'Camera / Scan': 'Kamera / Scan', 'Take a photo or scan a page. It appears in Swiftlane on your PC.': 'Foto aufnehmen oder Seite scannen. Es erscheint in Swiftlane am PC.', 'Take another': 'Noch eins', 'Done': 'Fertig', 'photo sent': 'Foto gesendet', 'photos sent': 'Fotos gesendet' });
-Object.assign(L.pl, { 'Camera / Scan': 'Aparat / Skan', 'Take a photo or scan a page. It appears in Swiftlane on your PC.': 'Zrób zdjęcie lub zeskanuj stronę. Pojawi się w Swiftlane na komputerze.', 'Take another': 'Zrób kolejne', 'Done': 'Gotowe', 'photo sent': 'zdjęcie wysłane', 'photos sent': 'zdjęcia wysłane' });
-Object.assign(L.it, { 'Camera / Scan': 'Fotocamera / Scansione', 'Take a photo or scan a page. It appears in Swiftlane on your PC.': 'Scatta una foto o scansiona una pagina. Compare in Swiftlane sul PC.', 'Take another': 'Scattane un’altra', 'Done': 'Fine', 'photo sent': 'foto inviata', 'photos sent': 'foto inviate' });
+Object.assign(L.de, { 'Camera / Scan': 'Kamera / Scan', 'Take a photo or scan a page. Opens in Phone camera on your PC.': 'Foto aufnehmen oder Seite scannen. Öffnet sich in Handy-Kamera am PC.', 'Take another': 'Noch eins', 'Done': 'Fertig', 'photo sent': 'Foto gesendet', 'photos sent': 'Fotos gesendet' });
+Object.assign(L.pl, { 'Camera / Scan': 'Aparat / Skan', 'Take a photo or scan a page. Opens in Phone camera on your PC.': 'Zrób zdjęcie lub zeskanuj stronę. Otwiera się w Aparacie telefonu na komputerze.', 'Take another': 'Zrób kolejne', 'Done': 'Gotowe', 'photo sent': 'zdjęcie wysłane', 'photos sent': 'zdjęcia wysłane' });
+Object.assign(L.it, { 'Camera / Scan': 'Fotocamera / Scansione', 'Take a photo or scan a page. Opens in Phone camera on your PC.': 'Scatta una foto o scansiona una pagina. Si apre in Fotocamera del telefono sul PC.', 'Take another': 'Scattane un’altra', 'Done': 'Fine', 'photo sent': 'foto inviata', 'photos sent': 'foto inviate' });
 Object.assign(L.de, { 'Loading…':'Wird geladen…', 'Ready. Tap Save again.': 'Bereit. Tippe nochmal auf Sichern.', 'Saved': 'Gesichert' });
 Object.assign(L.pl, { 'Loading…': 'Wczytywanie…', 'Ready. Tap Save again.': 'Gotowe. Stuknij Zapisz jeszcze raz.', 'Saved': 'Zapisano' });
 Object.assign(L.it, { 'Loading…': 'Caricamento…', 'Ready. Tap Save again.': 'Pronto. Tocca di nuovo Salva.', 'Saved': 'Salvato' });

@@ -110,7 +110,7 @@
       incoming.set(data.transfer, ui); $('inList').prepend(ui.row); updateReceivedMeta();
     }
     ui.fill.style.width = (data.total ? 100 * data.done / data.total : 0) + '%';
-    ui.sub.textContent = 'Receiving · ' + fmtSize(data.done) + ' of ' + fmtSize(data.total);
+    ui.sub.textContent = 'Receiving · ' + fmtSize(data.done) + (data.total ? ' of ' + fmtSize(data.total) : '');
   });
   App.on('received', data => {
     const ui = incoming.get(data.transfer); incoming.delete(data.transfer);

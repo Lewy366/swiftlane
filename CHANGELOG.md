@@ -2,6 +2,12 @@
 
 What's new in each version of Swiftlane.
 
+## 2.4.2 (2026-11-29)
+
+- Fixed sending photos and files from iPhone to PC so selected photos upload reliably without stalling or failing.
+- Fixed Phone camera & scan on PC: incoming camera shots now trigger a Windows notification, show a sidebar badge on Phone camera, open Phone camera automatically when you're on Home or Phone transfer, save iPhone HEIC photos cleanly, and appear in Received files once saved.
+- Updated the phone web page and certificate setup page to match Swiftlane's new dark and light design.
+
 ## 2.4.1 (2026-11-28)
 
 - Fixed the Home screen pinching toward the centre on wide and fullscreen displays — the menu button, Recent card, status pill and Updates card now dock cleanly to the screen edges.

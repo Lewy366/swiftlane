@@ -31,7 +31,7 @@ const TOOLS = [
 const DEFAULT_LAYOUT = {
   pinned: ['transfer', 'share', 'contacts'],
   folders: [
-    { name: 'Files & media', items: ['findfiles', 'duplicates', 'converter', 'images', 'pdf', 'trimmer', 'diskmap', 'downloader'], open: true },
+    { name: 'Files & media', items: ['phonecam', 'findfiles', 'duplicates', 'converter', 'images', 'pdf', 'trimmer', 'diskmap', 'downloader'], open: true },
     { name: 'Everyday', items: ['qrstudio', 'worldclock', 'airplay', 'remote', 'currency', 'calculator'], open: true },
     { name: 'Network', items: ['speedtest', 'adblock'], open: true },
     { name: 'Security', items: ['vault', 'startup', 'biosusb', 'netscan', 'exposure'], open: true },
@@ -81,12 +81,14 @@ const DEFAULT_LAYOUT = {
     new MutationObserver(fadeEdges).observe(n, { childList: true, subtree: true });
   });
 
+  const BADGE_IDS = { transfer: 'navTransferBadge', share: 'navShareBadge', phonecam: 'navPhonecamBadge' };
+
   function navButton(t) {
     const b = el('button', 'nav'); b.dataset.page = t.id; b.dataset.tool = t.id; b.draggable = true;
     if (t.feature) b.dataset.feature = t.feature;
     b.append(icon(t.icon), document.createTextNode(t.name));
-    if (t.id === 'transfer' || t.id === 'share') {
-      const badge = el('span', 'badge'); badge.id = t.id === 'transfer' ? 'navTransferBadge' : 'navShareBadge'; badge.hidden = true; b.append(badge);
+    if (BADGE_IDS[t.id]) {
+      const badge = el('span', 'badge'); badge.id = BADGE_IDS[t.id]; badge.hidden = true; b.append(badge);
     }
     b.onclick = () => showPage(t.id);
     b.ondragstart = e => { e.dataTransfer.setData('text/x-swiftlane-tool', t.id); e.dataTransfer.effectAllowed = 'move'; b.classList.add('dragging-tool'); };
@@ -150,6 +152,7 @@ const DEFAULT_LAYOUT = {
     numberNav();
     if (App.page) document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.page === App.page));
     if (App.pages.alltools && App.page === 'alltools') renderAllTools();
+    if (App.syncPhonecamBadge) App.syncPhonecamBadge();
   }
   function folderMenu(fi) {
     const f = layout.folders[fi];
