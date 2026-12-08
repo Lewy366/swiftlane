@@ -11,14 +11,9 @@ function infoIcon() {
   s.append(svgEl('use', { href: '#i-info' }));
   return s;
 }
-function brandMark(cls) {
+function brandMark(cls) {  // the Pocket logo, same drawing as brand/pocket-mark.svg
   const s = svgEl('svg', { class: cls, viewBox: '0 0 256 256', role: 'img', 'aria-label': 'Swiftlane' });
-  s.append(
-    svgEl('rect', { x: '8', y: '8', width: '240', height: '240', rx: '54', fill: '#0e121c', stroke: 'rgba(255,255,255,.16)', 'stroke-width': '5' }),
-    svgEl('path', { class: 'wm-l', d: 'M 152 60 H 178 V 166 H 218 L 205 194 H 152 Z' }),
-    svgEl('rect', { x: '142', y: '122', width: '44', height: '44', rx: '4', fill: '#0e121c' }),
-    svgEl('path', { fill: '#f3f5f8', d: 'M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z' }),
-  );
+  s.innerHTML = '<g transform="matrix(1.33 0 0 1.33 -42.69 -34.81)">\n<g transform="rotate(-8 128 116)">\n<path d="M92 34H146L172 60V154H84V42A8 8 0 0 1 92 34Z" fill="#fff3e2" stroke="#0e2747" stroke-width="5" stroke-linejoin="round"/>\n<path d="M146 34V56Q146 60 150 60H172Z" fill="#ff8a3d" stroke="#0e2747" stroke-width="5" stroke-linejoin="round"/>\n<path d="M102 70H138M102 88H154M102 106H146" stroke="#2b6fe0" stroke-width="9" stroke-linecap="round"/>\n</g>\n<path d="M62.01 116L193.99 116A12 12 0 0 1 205.85 129.84L200.57 163.87A20 20 0 0 1 189.85 178.64L137.04 205.41A20 20 0 0 1 118.96 205.41L66.15 178.64A20 20 0 0 1 55.43 163.87L50.15 129.84A12 12 0 0 1 62.01 116Z" fill="#2b6fe0"/>\n<path d="M62.01 116L193.99 116A12 12 0 0 1 205.85 129.84L204.28 140L51.72 140L50.15 129.84A12 12 0 0 1 62.01 116Z" fill="#2360cc"/>\n<path d="M65.42 150L67.29 162.03A8 8 0 0 0 71.57 167.93L124.38 194.71A8 8 0 0 0 131.62 194.71L184.43 167.93A8 8 0 0 0 188.71 162.03L190.58 150" fill="none" stroke="#ffb27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 12.8"/>\n<circle cx="62.01" cy="128" r="7" fill="#ff8a3d"/>\n<circle cx="193.99" cy="128" r="7" fill="#ff8a3d"/>\n</g>';
   return s;
 }
 function fmtSize(n) { return n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB'; }
