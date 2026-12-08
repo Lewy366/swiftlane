@@ -13,4 +13,4 @@
 
 **Builder's calls:** groups have no icons of their own, so a folder-style preview of four tool icons is used. Following Microsoft's navigation guidance, a deeper level always shows where you are and gives one quick way back.
 
-**Not included:** remembering the open group, animations, translating tool descriptions (never translated before).
+**Not included:** remembering the open group, animations.
