@@ -20,25 +20,51 @@ on:
 permissions:
   contents: read
 
-env:
-  # Every bundled helper is pinned to an exact version and verified against its SHA-256 (never "latest").
-  FFMPEG_VERSION: "9.1"
-  FFMPEG_URL: "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
-  FFMPEG_SHA256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
-
-  # Matches pdfium-render 0.9.6's default API target (pdfium_8125).
-  PDFIUM_VERSION: "chromium/8125"
-  PDFIUM_URL: "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8125/pdfium-win-x64.tgz"
-  PDFIUM_SHA256: "9a964261760cff52570aabf038ab346d3a5034dd8b30d0d5fe8861235d356b8b"
-
-  YTDLP_VERSION: "2026.10.26"
-  YTDLP_URL: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.exe"
-  YTDLP_SHA256: "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d"
-
 jobs:
   build:
-    runs-on: windows-2025
+    # x64 and native Windows on Arm. Every bundled helper is pinned to an exact version and
+    # verified against its SHA-256 (never "latest").
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2025
+            FFMPEG_VERSION: "9.1"
+            FFMPEG_URL: "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip"
+            FFMPEG_SHA256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+            # Matches pdfium-render 0.9.6's default API target (pdfium_8125).
+            PDFIUM_VERSION: "chromium/8125"
+            PDFIUM_URL: "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8125/pdfium-win-x64.tgz"
+            PDFIUM_SHA256: "9a964261760cff52570aabf038ab346d3a5034dd8b30d0d5fe8861235d356b8b"
+            YTDLP_VERSION: "2026.10.26"
+            YTDLP_URL: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.exe"
+            YTDLP_SHA256: "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d"
+          - arch: arm64
+            runner: windows-11-arm
+            # Gyan has no ARM64 build; BtbN's static GPL build is the same licence.
+            # shortcut: BtbN removes old autobuilds after a while; re-pin when this URL stops working.
+            FFMPEG_VERSION: "9.1 (BtbN autobuild-2026-12-08-12-40)"
+            FFMPEG_URL: "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-08-12-40/ffmpeg-n9.1-15-gf808c539ae-winarm64-gpl-9.1.zip"
+            FFMPEG_SHA256: "da0a4c7fb5f63be915e8900e51d1b7221b7431b94737ecef7d931ed41ce37d67"
+            PDFIUM_VERSION: "chromium/8125"
+            PDFIUM_URL: "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8125/pdfium-win-arm64.tgz"
+            PDFIUM_SHA256: "d394ba61991fb53f4d87f70988035f337d9e73f2bd2c3c1b966df8c43fcabb05"
+            YTDLP_VERSION: "2026.10.26"
+            YTDLP_URL: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_arm64.exe"
+            YTDLP_SHA256: "0066dbac3c124028e2dcae2a197fccee33cd91f456313d24f7af89fd54590e98"
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
+    env:
+      FFMPEG_VERSION: ${{ matrix.FFMPEG_VERSION }}
+      FFMPEG_URL: ${{ matrix.FFMPEG_URL }}
+      FFMPEG_SHA256: ${{ matrix.FFMPEG_SHA256 }}
+      PDFIUM_VERSION: ${{ matrix.PDFIUM_VERSION }}
+      PDFIUM_URL: ${{ matrix.PDFIUM_URL }}
+      PDFIUM_SHA256: ${{ matrix.PDFIUM_SHA256 }}
+      YTDLP_VERSION: ${{ matrix.YTDLP_VERSION }}
+      YTDLP_URL: ${{ matrix.YTDLP_URL }}
+      YTDLP_SHA256: ${{ matrix.YTDLP_SHA256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,19 +96,19 @@ jobs:
 
           New-Item -ItemType Directory _dl, _deps, _deps/licenses | Out-Null
 
-          # 1. FFmpeg + FFprobe (static Windows x64 essentials build)
+          # 1. FFmpeg + FFprobe (static build for this architecture)
           $ffZip = "_dl/ffmpeg.zip"
           Fetch-Verified $env:FFMPEG_URL $ffZip $env:FFMPEG_SHA256 "FFmpeg $env:FFMPEG_VERSION"
           Expand-Archive -Path $ffZip -DestinationPath "_dl/ffmpeg" -Force
           $ffBin = Get-ChildItem "_dl/ffmpeg" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1
           $fpBin = Get-ChildItem "_dl/ffmpeg" -Recurse -Filter "ffprobe.exe" | Select-Object -First 1
-          $ffLic = Get-ChildItem "_dl/ffmpeg" -Recurse -Filter "LICENSE" | Select-Object -First 1
+          $ffLic = Get-ChildItem "_dl/ffmpeg" -Recurse -Filter "LICENSE*" | Select-Object -First 1
           if (-not $ffBin -or -not $fpBin) { throw "ffmpeg.exe or ffprobe.exe missing from archive" }
           Copy-Item $ffBin.FullName "_deps/ffmpeg.exe"
           Copy-Item $fpBin.FullName "_deps/ffprobe.exe"
           if ($ffLic) { Copy-Item $ffLic.FullName "_deps/licenses/FFmpeg-LICENSE.txt" }
 
-          # 2. PDFium (Windows x64 DLL)
+          # 2. PDFium (DLL for this architecture)
           $pdfTgz = "_dl/pdfium.tgz"
           Fetch-Verified $env:PDFIUM_URL $pdfTgz $env:PDFIUM_SHA256 "PDFium $env:PDFIUM_VERSION"
           New-Item -ItemType Directory "_dl/pdfium" | Out-Null
@@ -94,7 +120,7 @@ jobs:
           Copy-Item $pdfDll.FullName "_deps/pdfium.dll"
           if ($pdfLic) { Copy-Item $pdfLic.FullName "_deps/licenses/PDFium-LICENSE.txt" }
 
-          # 3. yt-dlp (standalone Windows x64 exe)
+          # 3. yt-dlp (standalone exe for this architecture)
           Fetch-Verified $env:YTDLP_URL "_deps/yt-dlp.exe" $env:YTDLP_SHA256 "yt-dlp $env:YTDLP_VERSION"
 
           @(
@@ -112,6 +138,16 @@ jobs:
             "  URL:    $env:YTDLP_URL"
             "  SHA256: $env:YTDLP_SHA256"
           ) | Set-Content "_deps/licenses/SOURCES.txt" -Encoding UTF8
+
+      - name: Install Rust if the runner has none (Windows on Arm image)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest https://static.rust-lang.org/rustup/dist/aarch64-pc-windows-msvc/rustup-init.exe -OutFile rustup-init.exe
+            .\rustup-init.exe -y --profile minimal
+            "$env:USERPROFILE\.cargo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          }
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -229,6 +265,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Swiftlane-Rust-Windows
+          name: Swiftlane-Rust-Windows-${{ matrix.arch }}
           path: out/
           retention-days: 30

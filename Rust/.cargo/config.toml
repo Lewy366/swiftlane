@@ -1,0 +1,6 @@
+# Windows on ARM: the sha2 crate can't detect the CPU's SHA-256 instructions on Windows (its
+# detector only knows Linux/Android/Apple), so it silently hashes in software. Every Windows 11 on
+# Arm PC (Snapdragon, Microsoft SQ) has the ARMv8 crypto extensions, so enable them at build time.
+# shortcut: assumes crypto extensions on every Windows-on-Arm CPU; drop if one without them appears.
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+sha2,+aes"]

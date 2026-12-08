@@ -90,6 +90,10 @@ opt-level = 3
 [profile.dev.package.polyval]
 opt-level = 3
 
+# The app is built for size, but picture work (editor, converter, shrink, scans) needs speed.
+[profile.release.package.image]
+opt-level = 3
+
 [profile.release]
 codegen-units = 4
 lto = "thin"

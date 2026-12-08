@@ -119,9 +119,10 @@ pub fn check(current: &str) -> Result<Update, String> {
     let sig = get_limited(&c, &sig_url, 4096)?;
     verify(&manifest, &String::from_utf8_lossy(&sig))?;
     let m: Value = serde_json::from_slice(&manifest).map_err(|_| "The update information is incomplete.".to_string())?;
-    let sha = m["sha256"].as_str().unwrap_or("");
-    let file = m["file"].as_str().unwrap_or("");
-    let size = m["size"].as_u64().unwrap_or(0);
+    let setup = setup_for(&m, cfg!(target_arch = "aarch64"));
+    let sha = setup["sha256"].as_str().unwrap_or("");
+    let file = setup["file"].as_str().unwrap_or("");
+    let size = setup["size"].as_u64().unwrap_or(0);
     let url = asset(file);
     if m["app"] != "Swiftlane" || url.is_none() || sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
         return Err("The update information is incomplete.".into());
@@ -142,6 +143,13 @@ pub fn check(current: &str) -> Result<Update, String> {
     cache.etag = etag;
     cache.result = Some(u.clone());
     Ok(u)
+}
+
+/// The setup this PC should install. The signed manifest's top level is the x64 setup (what every
+/// older Swiftlane reads); an ARM64 build uses `arm64` when the release has one, otherwise the x64
+/// setup, which still runs on Windows on ARM through emulation.
+fn setup_for(m: &Value, arm64: bool) -> &Value {
+    if arm64 && m["arm64"].is_object() { &m["arm64"] } else { m }
 }
 
 /// Downloads the setup into a fresh private temp folder and checks it. Returns its path.
@@ -225,5 +233,14 @@ mod tests {
     fn rejects_unsigned() {
         assert!(verify(b"{}", &"00".repeat(64)).is_err());
         assert!(verify(b"{}", "not hex").is_err());
+    }
+
+    #[test]
+    fn picks_the_setup_for_this_pc() {
+        let both = json!({ "file": "x64.exe", "arm64": { "file": "arm.exe" } });
+        assert_eq!(setup_for(&both, false)["file"], "x64.exe");
+        assert_eq!(setup_for(&both, true)["file"], "arm.exe");
+        let x64_only = json!({ "file": "x64.exe" });
+        assert_eq!(setup_for(&x64_only, true)["file"], "x64.exe");
     }
 }
