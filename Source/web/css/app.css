@@ -732,7 +732,7 @@ body.dragging .drop .orb svg.i { color: var(--accent); }
 .setting > div { flex: 1; min-width: 0; }
 .setting > .seg { flex: 0 0 auto; }
 .setting b { display: block; font-weight: 600; }
-.setting small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; line-height: 1.4; }
+.setting small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; line-height: 1.4; overflow-wrap: anywhere; }
 .setting > div.feature-icon { flex: 0 0 24px; }
 .feature-icon {
   width: 24px; height: 24px;
