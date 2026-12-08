@@ -291,10 +291,24 @@ fn spawn_helper(angle: &str) -> Result<(HelperProc, Option<Value>), String> {
     } else {
         let calc_dir = find_calc_dir()
             .ok_or_else(|| "Calculator helper (calc.py) wasn't found next to Swiftlane.".to_string())?;
-        let py = program("python")
-            .or_else(|| program("python3"))
-            .ok_or_else(|| "The scientific calculator needs Python with SymPy (or swiftlane-calc.exe next to Swiftlane).".to_string())?;
+        // python.org installs often skip PATH and only add the "py" launcher, while
+        // WindowsApps\python.exe may be just the Microsoft Store shortcut (or a real Store Python),
+        // so it is tried last.
+        let normal = |p: &PathBuf| !p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\");
+        let (py, launcher) = if let Some(p) = program("python").filter(normal).or_else(|| program("python3").filter(normal)) {
+            (p, false)
+        } else if let Some(p) = program("py") {
+            (p, true)
+        } else {
+            let p = program("python").or_else(|| program("python3")).ok_or_else(|| {
+                "The scientific calculator needs Python 3 with SymPy. Install Python from python.org, then run: py -m pip install sympy".to_string()
+            })?;
+            (p, false)
+        };
         let mut c = command(&py);
+        if launcher {
+            c.arg("-3");
+        }
         c.current_dir(&calc_dir)
             .args(["-P", "-E", "-u", "-c"])
             .arg(PY_BRIDGE)
@@ -335,14 +349,15 @@ fn spawn_helper(angle: &str) -> Result<(HelperProc, Option<Value>), String> {
                 .map_err(|_| "The calculator helper sent an unexpected answer.".to_string())?;
             if v["ready"].as_bool() != Some(true) {
                 trimmer::kill(&mut child, true);
-                return Err("The calculator helper couldn't start (is SymPy installed?).".into());
+                return Err("The calculator helper couldn't start. Make sure SymPy is installed: py -m pip install sympy".into());
             }
             let mem = v.get("memory").cloned();
             Ok((HelperProc { child, stdin, rx }, mem))
         }
         Err(_) => {
             trimmer::kill(&mut child, true);
-            Err("The calculator helper didn't start in time (is SymPy installed?).".into())
+            // Disconnected right away usually means Python ran but `import sympy` failed.
+            Err("The calculator helper couldn't start. Make sure SymPy is installed: py -m pip install sympy".into())
         }
     }
 }
