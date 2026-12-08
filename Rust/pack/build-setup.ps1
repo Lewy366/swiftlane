@@ -40,6 +40,8 @@ function Smoke-Check([string]$AppDir) {
         "pdfium.dll",
         "yt-dlp.exe",
         "toolkit\calc.py",
+        "toolkit\python\python.exe",
+        "toolkit\python\python313._pth",
         "uninstall.ps1",
         "airplay-install.ps1",
         "licenses\SOURCES.txt",
@@ -66,6 +68,10 @@ function Smoke-Check([string]$AppDir) {
 
         & (Join-Path $AppDir "yt-dlp.exe") --version
         if ($LASTEXITCODE -ne 0) { throw "yt-dlp.exe failed (exit $LASTEXITCODE)" }
+
+        $pyOut = & (Join-Path $AppDir "toolkit\python\python.exe") -I -P -E -c "import sympy, mpmath, calc; print('python+sympy', sympy.__version__, mpmath.__version__)"
+        if ($LASTEXITCODE -ne 0) { throw "bundled python+sympy failed (exit $LASTEXITCODE)" }
+        $pyOut | Select-Object -First 1
     } finally {
         $env:PATH = $oldPath
     }
@@ -89,7 +95,7 @@ public static class SwiftlaneDllCheck {
         throw "pdfium.dll failed to load (Win32 error $err)"
     }
     [void][SwiftlaneDllCheck]::FreeLibrary($h)
-    Write-Host "Smoke-check passed (ffmpeg, ffprobe, yt-dlp, pdfium.dll)."
+    Write-Host "Smoke-check passed (ffmpeg, ffprobe, yt-dlp, python/sympy, pdfium.dll)."
 }
 
 try {

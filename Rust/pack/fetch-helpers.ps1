@@ -1,5 +1,5 @@
 # Downloads and SHA-256-verifies Swiftlane's pinned third-party helpers
-# (ffmpeg, ffprobe, pdfium.dll, yt-dlp) from Rust/pack/helpers.json.
+# (ffmpeg, ffprobe, pdfium.dll, yt-dlp, embeddable Python + SymPy + mpmath) from Rust/pack/helpers.json.
 # Never downloads "latest"; refuses any cached or freshly downloaded file whose SHA-256 differs.
 param(
     [Parameter(Mandatory = $true)]
@@ -18,7 +18,7 @@ if (-not $CacheDir) {
     $CacheDir = Join-Path $base "swiftlane-helpers"
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir, (Join-Path $OutDir "licenses"), $CacheDir | Out-Null
+New-Item -ItemType Directory -Force -Path $OutDir, (Join-Path $OutDir "licenses"), (Join-Path $OutDir "toolkit"), $CacheDir | Out-Null
 
 function Get-VerifiedFile([string]$Url, [string]$CacheName, [string]$ExpectedSha256, [string]$Label) {
     $expected = $ExpectedSha256.ToLowerInvariant()
@@ -81,6 +81,33 @@ try {
     $ytExe = Get-VerifiedFile $spec.yt_dlp.url "yt-dlp-$($spec.yt_dlp.version).exe" $spec.yt_dlp.sha256 "yt-dlp $($spec.yt_dlp.version)"
     Copy-Item $ytExe (Join-Path $OutDir "yt-dlp.exe") -Force
 
+    # 4. Private embeddable Python + pure-Python SymPy & mpmath wheels for the calculator
+    $pyZip = Get-VerifiedFile $spec.python.url "python-$($spec.python.version)-embed-amd64.zip" $spec.python.sha256 "CPython $($spec.python.version)"
+    $sympyWhl = Get-VerifiedFile $spec.sympy.url "sympy-$($spec.sympy.version).whl.zip" $spec.sympy.sha256 "SymPy $($spec.sympy.version)"
+    $mpmathWhl = Get-VerifiedFile $spec.mpmath.url "mpmath-$($spec.mpmath.version).whl.zip" $spec.mpmath.sha256 "mpmath $($spec.mpmath.version)"
+
+    $pyOut = Join-Path $OutDir "toolkit\python"
+    $pyLib = Join-Path $pyOut "Lib"
+    if (Test-Path $pyOut) { Remove-Item $pyOut -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $pyOut, $pyLib | Out-Null
+    Expand-Archive -Path $pyZip -DestinationPath $pyOut -Force
+    Expand-Archive -Path $sympyWhl -DestinationPath $pyLib -Force
+    Expand-Archive -Path $mpmathWhl -DestinationPath $pyLib -Force
+
+    $pth = Get-ChildItem $pyOut -Filter "python3*._pth" | Select-Object -First 1
+    if (-not $pth) { throw "Missing python3*._pth in $pyOut" }
+    $zipEntry = (Get-Content $pth.FullName | Where-Object { $_ -match '\.zip$' } | Select-Object -First 1)
+    if (-not $zipEntry) { $zipEntry = "python313.zip" }
+    $pthBody = (@($zipEntry, ".", "Lib", "..", "#import site") -join [Environment]::NewLine) + [Environment]::NewLine
+    [IO.File]::WriteAllText($pth.FullName, $pthBody, [Text.UTF8Encoding]::new($false))
+
+    $pyLic = Get-ChildItem $pyOut -Filter "LICENSE*" | Select-Object -First 1
+    if ($pyLic) { Copy-Item $pyLic.FullName (Join-Path $OutDir "licenses\Python-LICENSE.txt") -Force }
+    $sympyLic = Join-Path $pyLib "sympy-$($spec.sympy.version).dist-info\licenses\LICENSE"
+    if (Test-Path $sympyLic) { Copy-Item $sympyLic (Join-Path $OutDir "licenses\SymPy-LICENSE.txt") -Force }
+    $mpLic = Join-Path $pyLib "mpmath-$($spec.mpmath.version).dist-info\LICENSE"
+    if (Test-Path $mpLic) { Copy-Item $mpLic (Join-Path $OutDir "licenses\mpmath-LICENSE.txt") -Force }
+
     @(
         "Bundled third-party helpers (all downloaded from pinned releases and SHA-256 verified):"
         ""
@@ -95,6 +122,18 @@ try {
         "yt-dlp $($spec.yt_dlp.version) (Unlicense)"
         "  URL:    $($spec.yt_dlp.url)"
         "  SHA256: $($spec.yt_dlp.sha256)"
+        ""
+        "CPython $($spec.python.version) embeddable (PSF-2.0)"
+        "  URL:    $($spec.python.url)"
+        "  SHA256: $($spec.python.sha256)"
+        ""
+        "SymPy $($spec.sympy.version) (BSD-3-Clause)"
+        "  URL:    $($spec.sympy.url)"
+        "  SHA256: $($spec.sympy.sha256)"
+        ""
+        "mpmath $($spec.mpmath.version) (BSD-3-Clause)"
+        "  URL:    $($spec.mpmath.url)"
+        "  SHA256: $($spec.mpmath.sha256)"
     ) | Set-Content (Join-Path $OutDir "licenses\SOURCES.txt") -Encoding UTF8
 } finally {
     Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue

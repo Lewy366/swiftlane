@@ -24,6 +24,7 @@ const REQUIRED_FILES: &[&str] = &[
     "pdfium.dll",
     "yt-dlp.exe",
     "toolkit/calc.py",
+    "toolkit/python/python.exe",
     "uninstall.ps1",
     "airplay-install.ps1",
     "licenses/SOURCES.txt",

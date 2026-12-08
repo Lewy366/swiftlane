@@ -40,6 +40,9 @@ jobs:
             YTDLP_VERSION: "2026.10.26"
             YTDLP_URL: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.exe"
             YTDLP_SHA256: "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d"
+            PYTHON_VERSION: "3.13.17"
+            PYTHON_URL: "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip"
+            PYTHON_SHA256: "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"
           - arch: arm64
             runner: windows-11-arm
             # Gyan has no ARM64 build; BtbN's static GPL build is the same licence.
@@ -53,6 +56,9 @@ jobs:
             YTDLP_VERSION: "2026.10.26"
             YTDLP_URL: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp_arm64.exe"
             YTDLP_SHA256: "0066dbac3c124028e2dcae2a197fccee33cd91f456313d24f7af89fd54590e98"
+            PYTHON_VERSION: "3.13.17"
+            PYTHON_URL: "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-arm64.zip"
+            PYTHON_SHA256: "7b58787a047b400edbfcb539aa3cdb4e2ed77bf0f22cae42b7c01cedd7dd6614"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
@@ -65,6 +71,15 @@ jobs:
       YTDLP_VERSION: ${{ matrix.YTDLP_VERSION }}
       YTDLP_URL: ${{ matrix.YTDLP_URL }}
       YTDLP_SHA256: ${{ matrix.YTDLP_SHA256 }}
+      PYTHON_VERSION: ${{ matrix.PYTHON_VERSION }}
+      PYTHON_URL: ${{ matrix.PYTHON_URL }}
+      PYTHON_SHA256: ${{ matrix.PYTHON_SHA256 }}
+      SYMPY_VERSION: "1.14.0"
+      SYMPY_URL: "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl"
+      SYMPY_SHA256: "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5"
+      MPMATH_VERSION: "1.3.0"
+      MPMATH_URL: "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl"
+      MPMATH_SHA256: "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,7 +94,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax error in $($_.FullName)" }
           }
 
-      - name: Fetch and verify pinned helpers (ffmpeg, pdfium.dll, yt-dlp)
+      - name: Fetch and verify pinned helpers (ffmpeg, pdfium.dll, yt-dlp, python, sympy, mpmath)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -123,6 +138,33 @@ jobs:
           # 3. yt-dlp (standalone exe for this architecture)
           Fetch-Verified $env:YTDLP_URL "_deps/yt-dlp.exe" $env:YTDLP_SHA256 "yt-dlp $env:YTDLP_VERSION"
 
+          # 4. Private embeddable Python + pure-Python SymPy & mpmath wheels
+          $pyZip = "_dl/python.zip"
+          $sympyWhl = "_dl/sympy.zip"
+          $mpmathWhl = "_dl/mpmath.zip"
+          Fetch-Verified $env:PYTHON_URL $pyZip $env:PYTHON_SHA256 "CPython $env:PYTHON_VERSION"
+          Fetch-Verified $env:SYMPY_URL $sympyWhl $env:SYMPY_SHA256 "SymPy $env:SYMPY_VERSION"
+          Fetch-Verified $env:MPMATH_URL $mpmathWhl $env:MPMATH_SHA256 "mpmath $env:MPMATH_VERSION"
+
+          New-Item -ItemType Directory "_deps/python", "_deps/python/Lib" | Out-Null
+          Expand-Archive -Path $pyZip -DestinationPath "_deps/python" -Force
+          Expand-Archive -Path $sympyWhl -DestinationPath "_deps/python/Lib" -Force
+          Expand-Archive -Path $mpmathWhl -DestinationPath "_deps/python/Lib" -Force
+
+          $pth = Get-ChildItem "_deps/python" -Filter "python3*._pth" | Select-Object -First 1
+          if (-not $pth) { throw "Missing python3*._pth in _deps/python" }
+          $zipEntry = (Get-Content $pth.FullName | Where-Object { $_ -match '\.zip$' } | Select-Object -First 1)
+          if (-not $zipEntry) { $zipEntry = "python313.zip" }
+          $pthBody = (@($zipEntry, ".", "Lib", "..", "#import site") -join [Environment]::NewLine) + [Environment]::NewLine
+          [IO.File]::WriteAllText($pth.FullName, $pthBody, [Text.UTF8Encoding]::new($false))
+
+          $pyLic = Get-ChildItem "_deps/python" -Filter "LICENSE*" | Select-Object -First 1
+          if ($pyLic) { Copy-Item $pyLic.FullName "_deps/licenses/Python-LICENSE.txt" }
+          $sympyLic = "_deps/python/Lib/sympy-$env:SYMPY_VERSION.dist-info/licenses/LICENSE"
+          if (Test-Path $sympyLic) { Copy-Item $sympyLic "_deps/licenses/SymPy-LICENSE.txt" }
+          $mpLic = "_deps/python/Lib/mpmath-$env:MPMATH_VERSION.dist-info/LICENSE"
+          if (Test-Path $mpLic) { Copy-Item $mpLic "_deps/licenses/mpmath-LICENSE.txt" }
+
           @(
             "Bundled third-party helpers (all downloaded from pinned releases and SHA-256 verified in CI):"
             ""
@@ -137,6 +179,18 @@ jobs:
             "yt-dlp $env:YTDLP_VERSION (Unlicense)"
             "  URL:    $env:YTDLP_URL"
             "  SHA256: $env:YTDLP_SHA256"
+            ""
+            "CPython $env:PYTHON_VERSION embeddable (PSF-2.0)"
+            "  URL:    $env:PYTHON_URL"
+            "  SHA256: $env:PYTHON_SHA256"
+            ""
+            "SymPy $env:SYMPY_VERSION (BSD-3-Clause)"
+            "  URL:    $env:SYMPY_URL"
+            "  SHA256: $env:SYMPY_SHA256"
+            ""
+            "mpmath $env:MPMATH_VERSION (BSD-3-Clause)"
+            "  URL:    $env:MPMATH_URL"
+            "  SHA256: $env:MPMATH_SHA256"
           ) | Set-Content "_deps/licenses/SOURCES.txt" -Encoding UTF8
 
       - name: Install Rust if the runner has none (Windows on Arm image)
@@ -181,6 +235,7 @@ jobs:
           Copy-Item Source/uninstall.ps1 out/uninstall.ps1
           Copy-Item Source/airplay-install.ps1 out/airplay-install.ps1
           Copy-Item Source/toolkit/calc.py out/toolkit/calc.py
+          Copy-Item _deps/python out/toolkit/python -Recurse -Force
           Copy-Item _deps/ffmpeg.exe out/ffmpeg.exe
           Copy-Item _deps/ffprobe.exe out/ffprobe.exe
           Copy-Item _deps/pdfium.dll out/pdfium.dll
@@ -199,6 +254,8 @@ jobs:
             "pdfium.dll"
             "yt-dlp.exe"
             "toolkit/calc.py"
+            "toolkit/python/python.exe"
+            "toolkit/python/python313._pth"
             "uninstall.ps1"
             "airplay-install.ps1"
           )
@@ -207,7 +264,7 @@ jobs:
             "$h  $_"
           } | Set-Content out/SHA256SUMS.txt
 
-          Get-ChildItem out -Recurse -File | Select-Object FullName, Length
+          Get-ChildItem out -File | Select-Object FullName, Length
 
       - name: Smoke-check assembled folder
         shell: pwsh
@@ -220,6 +277,8 @@ jobs:
             "out/pdfium.dll",
             "out/yt-dlp.exe",
             "out/toolkit/calc.py",
+            "out/toolkit/python/python.exe",
+            "out/toolkit/python/python313._pth",
             "out/uninstall.ps1",
             "out/airplay-install.ps1",
             "out/licenses/SOURCES.txt",
@@ -242,6 +301,9 @@ jobs:
           $fpOut | Select-Object -First 2
           & "$PWD\out\yt-dlp.exe" --version
           if ($LASTEXITCODE -ne 0) { throw "yt-dlp.exe failed to run (exit $LASTEXITCODE)" }
+          $pyOut = & "$PWD\out\toolkit\python\python.exe" -I -P -E -c "import sympy, mpmath, calc; print('python+sympy', sympy.__version__, mpmath.__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "bundled python+sympy failed (exit $LASTEXITCODE)" }
+          $pyOut | Select-Object -First 1
 
           # Verify pdfium.dll loads cleanly without missing CRT dependencies
           $dllPath = (Resolve-Path "out/pdfium.dll").Path

@@ -283,6 +283,16 @@ fn find_calc_dir() -> Option<PathBuf> {
     None
 }
 
+fn bundled_python_in(dir: &Path) -> Option<PathBuf> {
+    let py = dir.join("toolkit").join("python").join("python.exe");
+    py.is_file().then_some(py)
+}
+
+fn bundled_python() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    bundled_python_in(exe.parent()?)
+}
+
 fn spawn_helper(angle: &str) -> Result<(HelperProc, Option<Value>), String> {
     let mut cmd = if let Some(bin) = program("swiftlane-calc") {
         let mut c = command(&bin);
@@ -291,26 +301,35 @@ fn spawn_helper(angle: &str) -> Result<(HelperProc, Option<Value>), String> {
     } else {
         let calc_dir = find_calc_dir()
             .ok_or_else(|| "Calculator helper (calc.py) wasn't found next to Swiftlane.".to_string())?;
-        // python.org installs often skip PATH and only add the "py" launcher, while
-        // WindowsApps\python.exe may be just the Microsoft Store shortcut (or a real Store Python),
-        // so it is tried last.
-        let normal = |p: &PathBuf| !p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\");
-        let (py, launcher) = if let Some(p) = program("python").filter(normal).or_else(|| program("python3").filter(normal)) {
-            (p, false)
-        } else if let Some(p) = program("py") {
-            (p, true)
+        let (py, launcher, isolated) = if let Some(p) = bundled_python() {
+            (p, false, true)
         } else {
-            let p = program("python").or_else(|| program("python3")).ok_or_else(|| {
-                "The scientific calculator needs Python 3 with SymPy. Install Python from python.org, then run: py -m pip install sympy".to_string()
-            })?;
-            (p, false)
+            // python.org installs often skip PATH and only add the "py" launcher, while
+            // WindowsApps\python.exe may be just the Microsoft Store shortcut (or a real Store Python),
+            // so it is tried last.
+            let normal = |p: &PathBuf| !p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\");
+            if let Some(p) = program("python").filter(normal).or_else(|| program("python3").filter(normal)) {
+                (p, false, false)
+            } else if let Some(p) = program("py") {
+                (p, true, false)
+            } else {
+                let p = program("python").or_else(|| program("python3")).ok_or_else(|| {
+                    "The scientific calculator needs Python 3 with SymPy. Install Python from python.org, then run: py -m pip install sympy".to_string()
+                })?;
+                (p, false, false)
+            }
         };
         let mut c = command(&py);
         if launcher {
             c.arg("-3");
         }
+        if isolated {
+            c.args(["-I", "-P", "-E"]);
+        } else {
+            c.args(["-P", "-E"]);
+        }
         c.current_dir(&calc_dir)
-            .args(["-P", "-E", "-u", "-c"])
+            .args(["-u", "-c"])
             .arg(PY_BRIDGE)
             .arg(&calc_dir)
             .arg(angle);
@@ -670,5 +689,20 @@ mod tests {
         assert!(!is_allowed_method("__import__"));
         assert!(!is_allowed_method("exec"));
         assert!(!is_allowed_method(""));
+    }
+
+    #[test]
+    fn finds_bundled_python_only_when_present() {
+        let mut b = [0u8; 6];
+        getrandom::getrandom(&mut b).unwrap();
+        let dir = std::env::temp_dir().join(format!("swl-calc-py-{}", hex::encode(b)));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(bundled_python_in(&dir), None);
+        let py_dir = dir.join("toolkit").join("python");
+        std::fs::create_dir_all(&py_dir).unwrap();
+        let py = py_dir.join("python.exe");
+        std::fs::write(&py, b"stub").unwrap();
+        assert_eq!(bundled_python_in(&dir), Some(py));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

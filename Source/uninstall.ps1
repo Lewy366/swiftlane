@@ -10,6 +10,7 @@ Get-Process Swiftlane, PocketDrop | Stop-Process -Force
 Start-Sleep -Milliseconds 700
 
 if (-not $InstallDir) { $InstallDir = Join-Path $env:ProgramFiles 'Swiftlane' }
+Get-Process python | Where-Object { $_.Path -like "$InstallDir\toolkit\python\*" } | Stop-Process -Force
 Get-NetFirewallRule -DisplayName 'Swiftlane', 'PocketDrop', 'Swiftlane AirPlay' | Remove-NetFirewallRule
 # the AirPlay receiver, if it was installed (its own folder, see airplay-install.ps1)
 $airplay = Join-Path $env:ProgramFiles 'Swiftlane AirPlay'

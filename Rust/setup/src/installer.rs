@@ -1154,8 +1154,10 @@ where
                     dest.join(format!("{APP}.exe")),
                     dest.join("ffmpeg.exe"),
                     dest.join("yt-dlp.exe"),
+                    dest.join("toolkit").join("python").join("python.exe"),
                 ];
                 check_paths.extend(collect_dlls(&dest, 20));
+                check_paths.extend(collect_dlls(&dest.join("toolkit").join("python"), 20));
                 check_paths.extend(collect_dlls(&dest.join("_internal"), 20));
                 let holders = programs_using(&check_paths);
                 let by = if holders.is_empty() {
