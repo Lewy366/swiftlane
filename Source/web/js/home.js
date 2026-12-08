@@ -123,7 +123,7 @@
     for (const { tl, ts } of picks) {
       const chip = el('button', 'home-tool-chip');
       chip.type = 'button';
-      const ico = el('span', 'home-tool-ico cat-' + (tl.cat || 'files'));
+      const ico = el('span', 'home-tool-ico');
       ico.append(icon(tl.icon));
       const name = el('span', 'home-tool-name', tl.name);
       chip.append(ico, name);
@@ -283,9 +283,7 @@
       const head = el('div', 'home-group-head');
       const title = el('h2', null, sec.name);
       title.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
-      const count = el('span', 'home-group-count', String(matched.length));
-      count.setAttribute('translate', 'no');
-      head.append(title, count);
+      head.append(title);
 
       const grid = el('div', 'tool-grid');
       for (const tl of matched) {
@@ -295,7 +293,7 @@
         tile.tabIndex = 0;
 
         const top = el('div', 'tt-top');
-        const ic = el('div', 'tt-icon cat-' + (tl.cat || 'files'));
+        const ic = el('div', 'tt-icon');
         ic.append(icon(tl.icon));
         const pinnedNow = App.isToolPinned && App.isToolPinned(tl.id);
         const pin = el('button', 'mini tt-pin' + (pinnedNow ? ' pinned' : ''));

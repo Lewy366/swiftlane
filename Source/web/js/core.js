@@ -123,12 +123,9 @@ function firstPage() {
 }
 document.querySelectorAll('.nav[data-page]').forEach(n => n.onclick = () => showPage(n.dataset.page));
 
-// Ctrl+1 … Ctrl+9 jump to the visible pages in sidebar order (shown next to each page's name).
+// Ctrl+1 … Ctrl+9 jump to the visible pages in sidebar order.
 function numberNav() {
-  const visible = [...document.querySelectorAll('.nav[data-page]')].filter(n => !n.hidden);
-  document.querySelectorAll('.nav kbd').forEach(k => k.remove());
-  visible.slice(0, 9).forEach((n, i) => { const k = el('kbd', null, '^' + (i + 1)); k.setAttribute('translate', 'no'); n.append(k); });
-  return visible;
+  return [...document.querySelectorAll('.nav[data-page]')].filter(n => !n.hidden);
 }
 document.addEventListener('keydown', e => {
   if (!e.ctrlKey || e.altKey || e.shiftKey || !/^[1-9]$/.test(e.key) || !App.state || App.state.popout) return;

@@ -84,21 +84,6 @@ const DEFAULT_LAYOUT = {
   function save() { App.api.set_sidebar(layout); }
   const enabled = t => !t.feature || App.state.features[t.feature] !== false;
 
-  // Fade the list's edge where more tools are hidden above or below.
-  function fadeEdges() {
-    const n = $('navTools'); if (!n) return;
-    const more = n.scrollHeight > n.clientHeight + 1;
-    n.classList.toggle('can-scroll', more);
-    n.style.setProperty('--fade-top', more && n.scrollTop > 2 ? '18px' : '0px');
-    n.style.setProperty('--fade-bottom', more && n.scrollTop + n.clientHeight < n.scrollHeight - 2 ? '22px' : '0px');
-  }
-  document.addEventListener('DOMContentLoaded', () => {
-    const n = $('navTools'); if (!n) return;
-    n.addEventListener('scroll', fadeEdges, { passive: true });
-    new ResizeObserver(fadeEdges).observe(n);
-    new MutationObserver(fadeEdges).observe(n, { childList: true, subtree: true });
-  });
-
   const BADGE_IDS = { transfer: 'navTransferBadge', share: 'navShareBadge', phonecam: 'navPhonecamBadge' };
 
   function navButton(t) {
@@ -161,7 +146,7 @@ const DEFAULT_LAYOUT = {
       const wrap = el('div', 'folder' + (f.open ? ' open' : '') + (hasActive ? ' has-active' : ''));
       const head = el('button', 'folder-head');
       const chev = el('span', 'chev', '›'), name = el('span', 'folder-name', f.name); name.setAttribute('translate', f.name === 'More' || DEFAULT_LAYOUT.folders.some(d => d.name === f.name) ? 'yes' : 'no');
-      head.append(chev, name, el('span', 'folder-count', visible.length || ''));
+      head.append(chev, name);
       head.title = 'Click to open or close · right-click to rename or delete';
       head.onclick = () => { f.open = !f.open; save(); render(); numberNav(); };
       head.oncontextmenu = e => { e.preventDefault(); folderMenu(fi); };

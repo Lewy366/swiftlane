@@ -277,6 +277,70 @@ export const rules = [
       return errs;
     },
   },
+  {
+    name: 'decoration',
+    run() {
+      const errs = [];
+      const nonNeutralColor = val => {
+        if (/var\(--accent-glow\)|color-mix\(/i.test(val)) return true;
+        if (/var\(--(?:accent|ok|good|warn|err|violet|cyan|st-good|st-warn)\b/i.test(val)) return true;
+        for (const m of val.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi)) {
+          if (m[1] !== m[2] || m[2] !== m[3]) return true;
+        }
+        for (const m of val.matchAll(/#([0-9a-f]{3,8})\b/gi)) {
+          const h = m[1];
+          if (h.length === 3 || h.length === 4) {
+            if (h[0].toLowerCase() !== h[1].toLowerCase() || h[1].toLowerCase() !== h[2].toLowerCase()) return true;
+          } else if (h.length === 6 || h.length === 8) {
+            const [r, g, b] = [h.slice(0, 2).toLowerCase(), h.slice(2, 4).toLowerCase(), h.slice(4, 6).toLowerCase()];
+            if (r !== g || g !== b) return true;
+          }
+        }
+        return false;
+      };
+
+      for (const [label, file] of [['app.css', APP_CSS], ['storage.css', STORAGE_CSS]]) {
+        const cssRules = parseCssRules(readText(file));
+        for (const { selector, body } of cssRules) {
+          for (const decl of body.split(';')) {
+            const colon = decl.indexOf(':');
+            if (colon === -1) continue;
+            const prop = decl.slice(0, colon).trim().toLowerCase();
+            const val = decl.slice(colon + 1).trim();
+
+            if (prop === 'text-transform' && /^uppercase\b/i.test(val)) {
+              errs.push(`${label} [${selector}] uses text-transform: uppercase`);
+            }
+            if (/(?:linear|radial|conic)-gradient\(/i.test(val) && !/checker|gauge|swatch\.custom/i.test(selector)) {
+              errs.push(`${label} [${selector}] uses gradient in ${prop}`);
+            }
+            if ((prop === 'backdrop-filter' || prop === '-webkit-backdrop-filter') && !/^none\b/i.test(val)) {
+              if (!/body\.(?:[\w-]+\.)*has-bg|\.modal|\bdialog\b|\.palette|\.whatsnew/i.test(selector)) {
+                errs.push(`${label} [${selector}] uses ${prop}: ${val}`);
+              }
+            }
+            if (prop === 'box-shadow' && !/^(?:none|0\s+0\s+#0000)(?:\s*!important)?$/i.test(val)) {
+              if (nonNeutralColor(val)) {
+                errs.push(`${label} [${selector}] uses non-neutral/glow box-shadow: ${val}`);
+              }
+            }
+            if (/:hover\b/i.test(selector) && /translateY\(/i.test(val)) {
+              errs.push(`${label} [${selector}] uses translateY() on :hover`);
+            }
+            if (/drop-shadow\(/i.test(val)) {
+              errs.push(`${label} [${selector}] uses drop-shadow()`);
+            }
+          }
+        }
+      }
+
+      const html = readText(DESKTOP_HTML);
+      for (const banned of ['<kbd', 'brand-word', 'home-wordmark']) {
+        if (html.includes(banned)) errs.push(`desktop.html still contains ${banned}`);
+      }
+      return errs;
+    },
+  },
 ];
 
 export function runChecks() {

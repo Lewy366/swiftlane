@@ -76,11 +76,11 @@
         <path fill="#f3f5f8" d="M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z"/>
       </svg>
       <div class="brand-text">
-        <span class="brand-word" translate="no"><b>SWIFT</b><span>LANE</span></span>
+        <span class="brand-name" translate="no">Swiftlane</span>
         <small id="version"></small>
       </div>
     </div>
-    <button class="search-btn" id="searchBtn"><svg class="i"><use href="#i-search"/></svg><span>Search</span><kbd translate="no">Ctrl K</kbd></button>
+    <button class="search-btn" id="searchBtn"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
     <button class="nav" data-page="home"><svg class="i"><use href="#i-home"/></svg>Home</button>
     <div class="nav-tools" id="navTools"></div>
     <div class="spacer"></div>
@@ -103,14 +103,14 @@
             <path fill="#f3f5f8" d="M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z"/>
           </svg>
           <div>
-            <div class="home-wordmark" translate="no"><b>SWIFT</b><span>LANE</span></div>
+            <div class="home-name" translate="no">Swiftlane</div>
             <p class="home-greeting muted" id="homeGreeting">Welcome</p>
           </div>
         </div>
         <div class="home-search-wrap">
           <svg class="i"><use href="#i-search"/></svg>
           <input class="input home-search" id="homeSearch" placeholder="Filter tools…" spellcheck="false" autocomplete="off">
-          <button class="home-kbd-btn" id="homeSearchKbd" type="button" title="Command palette"><kbd translate="no">Ctrl K</kbd></button>
+          <button class="home-kbd-btn" id="homeSearchKbd" type="button" title="Command palette" hidden></button>
         </div>
       </header>
 
@@ -922,7 +922,7 @@
             <button class="btn ghost" id="edCompare" title="Hold to see the original">Hold: original</button>
             <label class="check small"><input type="checkbox" id="edExactToggle"> Exact preview</label>
           </div>
-          <div class="stage" id="edStage">
+          <div class="stage checker" id="edStage">
             <canvas id="edCanvas"></canvas>
             <img id="edExact" alt="" hidden>
             <div class="stage-empty" id="edEmpty">
@@ -1112,7 +1112,7 @@
       <div class="page-head"><div><h1>Ad blocker test</h1><p>Checks whether ad, tracker and analytics domains are blocked on this PC or your network.</p></div></div>
       <section class="card">
         <div class="ab-top">
-          <div class="score-ring" id="abRing"><b id="abScore">–</b><small>blocked</small></div>
+          <div class="score-ring gauge-ring" id="abRing"><b id="abScore">–</b><small>blocked</small></div>
           <div class="ab-summary">
             <h2 id="abHeadline" style="margin-bottom:6px">Not tested yet</h2>
             <p class="muted" id="abDetail" style="margin:0 0 12px">Takes a couple of seconds.</p>
