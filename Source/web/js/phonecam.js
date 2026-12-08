@@ -227,7 +227,7 @@
         if (App.page === 'phonecam') {
           renderList();
           toast('New photo from your phone');
-        } else if (['home', 'transfer', 'connect', 'alltools'].includes(App.page)) {
+        } else if (['home', 'transfer', 'connect'].includes(App.page)) {
           showPage('phonecam');
           toast('New photo from your phone');
         } else {

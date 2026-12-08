@@ -1,49 +1,64 @@
 // Settings page: appearance, features on/off, phone transfer, defaults, general.
 (() => {
-  const FEATURES = [
-    ['transfer', 'transfer', 'Phone transfer', 'Send and receive files with your phone over your network'],
-    ['share', 'link', 'Share links', 'Send files to anyone with a link, through Tailscale'],
-    ['contacts', 'people', 'Send to contacts', 'Straight to another Swiftlane, no link needed'],
-    ['worldclock', 'globe', 'World clock', 'Live times on a map, plan across time zones'],
-    ['airplay', 'airplay', 'Screen mirroring', 'Phone or laptop screen on this PC: AirPlay, Miracast, browser'],
-    ['remote', 'remote', 'PC remote', 'Control volume, music, slides and more from your paired phone'],
-    ['pdf', 'pdf', 'PDF tools', 'Merge, split, reorder, rotate, sign, make smaller'],
-    ['trimmer', 'scissors', 'Video trimmer', 'Cut clips, shrink them to send, keep the sound'],
-    ['vault', 'lock', 'Vault', 'Files only your password opens'],
-    ['diskmap', 'disk', 'Storage & Cleanup', 'Drive map, quick cache cleaner, Downloads tidy and Steam games'],
-    ['findfiles', 'search', 'Find files', 'Instant file search with optional NTFS MFT scan'],
-    ['duplicates', 'copy', 'Duplicate finder', 'Find exact duplicate files and clean them safely'],
-    ['netscan', 'wifi', 'Network devices', 'Who is on your home network'],
-    ['exposure', 'radar', 'Is my PC exposed?', 'Firewall, open ports, remote access, router'],
-    ['startup', 'bolt', 'Startup check', 'See and toggle apps that start with Windows'],
-    ['biosusb', 'bios', 'BIOS update USB', 'Prepare and verify a FAT32 USB stick for a motherboard BIOS update'],
-    ['qrstudio', 'qr', 'QR Studio', 'Make Wi-Fi or link QR codes and decode screenshots offline'],
-    ['converter', 'convert', 'File converter', 'Images, video, audio and PDF'],
-    ['images', 'image', 'Image editor', 'Crop, resize, straighten, adjust colours, compress'],
-    ['downloader', 'download', 'Video downloader', 'YouTube and other sites'],
-    ['currency', 'currency', 'Currency converter', 'Live exchange rates'],
-    ['calculator', 'calc', 'Calculator', 'Scientific, ClassWiz style'],
-    ['speedtest', 'gauge', 'Speed test', 'Download, upload and ping'],
-    ['adblock', 'shield', 'Ad blocker test', 'Are ads and trackers blocked?'],
+  const FEATURE_GROUPS = [
+    ['Phone & sharing', [
+      ['transfer', 'transfer', 'Phone transfer', 'Send and receive files with your phone over your network'],
+      ['share', 'link', 'Share links', 'Send files to anyone with a link, through Tailscale'],
+      ['contacts', 'people', 'Send to contacts', 'Straight to another Swiftlane, no link needed'],
+    ]],
+    ['Files & media', [
+      ['diskmap', 'disk', 'Storage & Cleanup', 'Drive map, quick cache cleaner, Downloads tidy and Steam games'],
+      ['findfiles', 'search', 'Find files', 'Instant file search with optional NTFS MFT scan'],
+      ['duplicates', 'copy', 'Duplicate finder', 'Find exact duplicate files and clean them safely'],
+      ['pdf', 'pdf', 'PDF tools', 'Merge, split, reorder, rotate, sign, make smaller'],
+      ['converter', 'convert', 'File converter', 'Images, video, audio and PDF'],
+      ['images', 'image', 'Image editor', 'Crop, resize, straighten, adjust colours, compress'],
+      ['trimmer', 'scissors', 'Video trimmer', 'Cut clips, shrink them to send, keep the sound'],
+      ['downloader', 'download', 'Video downloader', 'YouTube and other sites'],
+    ]],
+    ['PC & security', [
+      ['vault', 'lock', 'Vault', 'Files only your password opens'],
+      ['startup', 'bolt', 'Startup check', 'See and toggle apps that start with Windows'],
+      ['biosusb', 'bios', 'BIOS update USB', 'Prepare and verify a FAT32 USB stick for a motherboard BIOS update'],
+    ]],
+    ['Network', [
+      ['speedtest', 'gauge', 'Speed test', 'Download, upload and ping'],
+      ['adblock', 'shield', 'Ad blocker test', 'Are ads and trackers blocked?'],
+      ['netscan', 'wifi', 'Network devices', 'Who is on your home network'],
+      ['exposure', 'radar', 'Is my PC exposed?', 'Firewall, open ports, remote access, router'],
+    ]],
+    ['Everyday', [
+      ['qrstudio', 'qr', 'QR Studio', 'Make Wi-Fi or link QR codes and decode screenshots offline'],
+      ['worldclock', 'globe', 'World clock', 'Live times on a map, plan across time zones'],
+      ['airplay', 'airplay', 'Screen mirroring', 'Phone or laptop screen on this PC: AirPlay, Miracast, browser'],
+      ['remote', 'remote', 'PC remote', 'Control volume, music, slides and more from your paired phone'],
+      ['currency', 'currency', 'Currency converter', 'Live exchange rates'],
+      ['calculator', 'calc', 'Calculator', 'Scientific, ClassWiz style'],
+    ]],
   ];
   const ACCENT_NAMES = { cyan: 'Cyan', sunset: 'Sunset', aurora: 'Aurora', ocean: 'Ocean', forest: 'Forest', rose: 'Rose', ruby: 'Ruby', mono: 'Mono' };
 
   function renderFeatures() {
     const list = $('featureList'); list.replaceChildren();
-    for (const [key, ic, name, desc] of FEATURES) {
-      const row = el('div', 'setting'), fi = el('div', 'feature-icon'), text = el('div');
-      fi.append(icon(ic));
-      text.append(el('b', null, name), el('small', null, desc));
-      const sw = el('label', 'switch'), input = el('input'); input.type = 'checkbox'; input.checked = App.state.features[key];
-      sw.append(input, el('span'));
-      input.onchange = async () => {
-        if (key === 'share' && !input.checked && App.shareActive && !confirm(t('Switching sharing off ends every active link. Continue?'))) { input.checked = true; return; }
-        App.state = await App.api.set_feature(key, input.checked);
-        applyFeatures(); renderTransferSettings();
-        if (key === 'transfer') toast(input.checked ? (App.state.server_error || 'Phone transfer on') : 'Phone transfer off · not listening on the network');
-        if (key === 'share' && !input.checked) toast('Sharing off · every link was ended');
-      };
-      row.append(fi, text, sw); list.append(row);
+    for (const [groupName, items] of FEATURE_GROUPS) {
+      const head = el('div', 'feat-group-head', groupName);
+      head.setAttribute('translate', 'yes');
+      list.append(head);
+      for (const [key, ic, name, desc] of items) {
+        const row = el('div', 'setting'), fi = el('div', 'feature-icon'), text = el('div');
+        fi.append(icon(ic));
+        text.append(el('b', null, name), el('small', null, desc));
+        const sw = el('label', 'switch'), input = el('input'); input.type = 'checkbox'; input.checked = App.state.features[key];
+        sw.append(input, el('span'));
+        input.onchange = async () => {
+          if (key === 'share' && !input.checked && App.shareActive && !confirm(t('Switching sharing off ends every active link. Continue?'))) { input.checked = true; return; }
+          App.state = await App.api.set_feature(key, input.checked);
+          applyFeatures(); renderTransferSettings();
+          if (key === 'transfer') toast(input.checked ? (App.state.server_error || 'Phone transfer on') : 'Phone transfer off · not listening on the network');
+          if (key === 'share' && !input.checked) toast('Sharing off · every link was ended');
+        };
+        row.append(fi, text, sw); list.append(row);
+      }
     }
   }
 

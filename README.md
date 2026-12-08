@@ -14,28 +14,20 @@ Ever wanted to download a YouTube video, cut a clip or edit a photo, but didn't 
 >
 > **All rights reserved.** There's no licence, so you're free to read the code but not to copy, modify or redistribute it without my written permission. Because of that I can't accept code contributions or pull requests, but suggestions and comments are always welcome.
 
-Swiftlane is a toolkit for Windows. The main idea is AirDrop-style file transfer between your phone and your PC, and around that sits a bunch of everyday tools. Everything runs on your own PC. The only things that touch an outside service are the currency rates, the speed test and video downloads, and those need the internet anyway.
+Swiftlane is a toolkit for Windows, organised into five clear groups in the sidebar and on the Home screen (**Phone & sharing**, **Files & media**, **PC & security**, **Network**, and **Everyday**). The main idea is AirDrop-style file transfer between your phone and your PC, and around that sits a bunch of everyday tools. Everything runs on your own PC. The only things that touch an outside service are the currency rates, the speed test and video downloads, and those need the internet anyway.
 
-- **Phone transfer:** send files between your phone and this PC over your own network. You don't need to install anything on the phone.
-- **Share links:** send files or folders to anyone with a link, straight from this PC (via [Tailscale](https://tailscale.com), a free-to-use app that connects your devices securely, more on that under *Share links*). You can set a time limit, download or per-person limits and an optional password.
-- **Send to contacts:** if the other person has Swiftlane too, send files straight from your PC to theirs. No link, no account, no ports to open, and they always accept first.
-- **Request files:** a link that lets people send files *to* you, with size and file limits and an optional password.
-- **PC remote:** media keys, volume and arrow keys from your phone. It's off until you switch it on.
-- **Screen mirroring:** an iPhone, iPad or Mac (AirPlay), an Android phone (Miracast) or a laptop's browser shows its screen on this PC, in a window you can make full screen. Everything is off until you switch it on, and new devices need a PIN or your OK.
-- **Security tools:** an encrypted **Vault**, **Network devices** (see who's on your home network), **Is my PC exposed?**, **Startup check** (see and toggle apps that start with Windows) and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
-- **World clock:** live times on a world map with the night side shaded from the sun's real position, analog clocks for your cities, and a planner to see any moment in every time zone.
-- **Find files**, **Duplicate finder**, **Storage & Cleanup** (drive map, quick cache cleaner, Downloads tidy and Steam games), **File converter**, **Image editor**, **PDF tools**, **Video trimmer**, **Shrink to size**, **Phone camera & document scan**, **QR Studio**, **Video downloader**, **Currency converter**, **Calculator** (Casio ClassWiz style), **Speed test** and **Ad blocker test**.
+- **Phone & sharing:** **Phone transfer**, **Phone camera & document scan**, **Share links** (via [Tailscale](https://tailscale.com)), **Request files**, and **Send to contacts** (direct PC-to-PC transfer without a link or account).
+- **Files & media:** **Storage & Cleanup** (drive map, quick cache cleaner, Downloads tidy and Steam games), **Find files**, **Duplicate finder**, **PDF tools**, **File converter**, **Image editor**, **Video trimmer**, **Shrink to size**, and **Video downloader**.
+- **PC & security:** encrypted **Vault**, **Startup check** (see and toggle apps that start with Windows), and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
+- **Network:** **Speed test**, **Ad blocker test**, **Network devices** (see who's on your home network), and **Is my PC exposed?**.
+- **Everyday:** **QR Studio**, **World clock** (live sun-lit map and time-zone planner), **Screen mirroring** (AirPlay, Miracast and browser casting), **PC remote** (media keys, volume and arrow keys from your phone), **Currency converter**, and **Calculator** (Casio ClassWiz style).
 - Right-click any file in File Explorer and pick *Send to phone*, *Share with a link*, *Convert* or *Shrink to size*.
 - Available in English, Deutsch, Polski and Italiano. You can change the accent colour and use your own background picture.
 - Works in a small window too. Make it as narrow as you like (down to 400 px) and the pages stack into one column; below about 860 px the sidebar tucks away behind a ☰ menu button.
 
 ![Swiftlane Home](docs/screenshots/home.webp)
 
-*Home screen with recent tools, recent files and live update notes.*
-
-![Swiftlane: all tools on one page](docs/screenshots/all-tools.webp)
-
-*Every tool on one page. Star the ones you use most, or press **Ctrl+K** anywhere to jump to a tool by name.*
+*Grouped Home screen with live tool filtering, star pinning to the top of the sidebar, and recent shortcuts once you start using tools. Press **Ctrl+K** anywhere to jump to any tool by name.*
 
 ![Ctrl+K: jump to any tool](docs/screenshots/command-palette.webp)
 

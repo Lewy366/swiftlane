@@ -150,7 +150,6 @@
     <button class="nav" data-page="home"><svg class="i"><use href="#i-home"/></svg>Home</button>
     <div class="nav-tools" id="navTools"></div>
     <div class="spacer"></div>
-    <button class="nav" data-page="alltools"><svg class="i"><use href="#i-grid"/></svg>All tools</button>
     <button class="nav" data-page="connect" data-feature="transfer"><svg class="i"><use href="#i-phone"/></svg>Connect phone</button>
     <button class="nav" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
     <button class="update-pill" id="updatePill" hidden><svg class="i"><use href="#i-download"/></svg><span id="updatePillText">Update available</span></button>
@@ -159,62 +158,41 @@
 
   <main class="main" id="main">
 
-    <!-- ============ Home / Greeting screen ============ -->
+    <!-- ============ Home / Grouped directory ============ -->
     <section class="page" id="page-home" hidden>
-      <div class="home-shell">
-        <div class="home-topbar">
-          <button class="btn home-menu-btn" id="homeMenuBtn" title="Open menu" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
-          <div class="home-status-pill"><i class="dot" id="homeStatusDot"></i><span id="homeStatusText">Ready</span></div>
-        </div>
-        <div class="home-grid">
-          <aside class="card home-left">
-            <div class="home-sec">
-              <div class="home-sec-head">
-                <span class="label" style="margin:0">Recent tools</span>
-                <button class="btn ghost small" id="homeAllTools">All →</button>
-              </div>
-              <div class="home-recent-tools" id="homeRecentTools"></div>
-            </div>
-            <div class="home-sec home-sec-files">
-              <div class="home-sec-head">
-                <span class="label" style="margin:0">Recent files</span>
-              </div>
-              <div class="home-recent-files" id="homeRecentFiles"></div>
-            </div>
-          </aside>
-
-          <div class="home-center">
-            <svg class="home-logo" viewBox="0 0 256 256" role="img" aria-label="Swiftlane">
-              <rect x="8" y="8" width="240" height="240" rx="54" fill="#0e121c" stroke="rgba(255,255,255,.18)" stroke-width="5"/>
-              <path class="wm-l" d="M 152 60 H 178 V 166 H 218 L 205 194 H 152 Z"/>
-              <rect x="142" y="122" width="44" height="44" rx="4" fill="#0e121c"/>
-              <path fill="#f3f5f8" d="M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z"/>
-            </svg>
+      <header class="home-head">
+        <div class="home-brand">
+          <svg class="home-logo" viewBox="0 0 256 256" role="img" aria-label="Swiftlane">
+            <rect x="8" y="8" width="240" height="240" rx="54" fill="#0e121c" stroke="rgba(255,255,255,.18)" stroke-width="5"/>
+            <path class="wm-l" d="M 152 60 H 178 V 166 H 218 L 205 194 H 152 Z"/>
+            <rect x="142" y="122" width="44" height="44" rx="4" fill="#0e121c"/>
+            <path fill="#f3f5f8" d="M 136 60 H 82 C 52 60 38 76 38 98 C 38 120 52 134 82 138 L 120 143 C 130 145 134 150 134 157 C 134 165 126 168 112 168 H 50 L 38 194 H 114 C 146 194 162 178 162 155 C 162 131 146 119 114 115 L 80 110 C 70 108 66 104 66 97 C 66 90 72 86 86 86 H 126 Z"/>
+          </svg>
+          <div>
             <div class="home-wordmark" translate="no"><b>SWIFT</b><span>LANE</span></div>
             <p class="home-greeting muted" id="homeGreeting">Welcome</p>
-            <button class="home-search-pill" id="homeSearchBtn">
-              <svg class="i"><use href="#i-search"/></svg>
-              <span>Jump to a tool…</span>
-              <kbd translate="no">Ctrl K</kbd>
-            </button>
-          </div>
-
-          <div class="home-right">
-            <section class="card home-upd-card" id="homeUpdCard">
-              <div class="home-upd-head">
-                <div>
-                  <b id="homeUpdTitle">Up to date</b>
-                  <small class="muted mono" id="homeUpdSub"></small>
-                </div>
-                <i class="home-upd-dot ok" id="homeUpdDot"></i>
-              </div>
-              <span class="label" id="homeUpdHead" style="margin:10px 0 6px">Patch notes</span>
-              <ul class="home-upd-notes" id="homeUpdNotes"></ul>
-              <button class="btn" id="homeUpdBtn" style="width:100%;margin-top:12px">Check for updates</button>
-            </section>
           </div>
         </div>
+        <div class="home-search-wrap">
+          <svg class="i"><use href="#i-search"/></svg>
+          <input class="input home-search" id="homeSearch" placeholder="Filter tools…" spellcheck="false" autocomplete="off">
+          <button class="home-kbd-btn" id="homeSearchKbd" type="button" title="Command palette"><kbd translate="no">Ctrl K</kbd></button>
+        </div>
+      </header>
+
+      <div class="home-recent-wrap" id="homeRecentWrap" hidden>
+        <div class="home-recent-sec" id="homeRecentToolsWrap" hidden>
+          <span class="label">Recent tools</span>
+          <div class="home-recent-tools" id="homeRecentTools"></div>
+        </div>
+        <div class="home-recent-sec" id="homeRecentFilesWrap" hidden>
+          <span class="label">Recent files</span>
+          <div class="home-recent-files" id="homeRecentFiles"></div>
+        </div>
       </div>
+
+      <div class="home-groups" id="homeGroups"></div>
+      <div class="empty" id="homeEmpty" hidden>No tool matches that.</div>
     </section>
 
     <!-- ============ Phone transfer ============ -->
@@ -237,14 +215,6 @@
           <div class="empty" id="inEmpty"><svg class="i"><use href="#i-inbox"/></svg><b>Nothing yet</b>Open the Swiftlane web app on your phone,<br>or on iPhone tap Share → Send to PC.</div>
         </section>
       </div>
-    </section>
-
-    <!-- ============ All tools ============ -->
-    <section class="page" id="page-alltools" hidden>
-      <div class="page-head"><div><h1>All tools</h1><p>Every tool in Swiftlane. Click to open, star to pin it to the top of the sidebar.</p></div></div>
-      <input class="input at-search" id="atSearch" placeholder="Search tools" spellcheck="false">
-      <div class="tool-grid" id="atGrid"></div>
-      <div class="empty" id="atEmpty" hidden>No tool matches that.</div>
     </section>
 
     <!-- ============ PDF tools ============ -->
@@ -894,7 +864,6 @@
           <div class="list" id="pcList"></div><div class="empty" id="pcListEmpty">No contacts yet.</div>
         </section>
       </div>
-      <p class="muted small" style="margin:4px 4px 0">How it works: both PCs find each other by their contact keys and connect directly, end-to-end encrypted. If a direct connection isn't possible, the encrypted data passes through a relay of iroh (the networking project this uses), which can't read it. Files are never stored anywhere else, and only your contacts can reach you.</p>
     </section>
 
     <!-- ============ World clock ============ -->
@@ -954,15 +923,20 @@
             <h2>New links</h2>
             <div class="field"><span>Available for</span>
               <select class="input" id="shHours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="24">24 hours</option><option value="72">3 days</option><option value="168">7 days</option><option value="720">30 days</option></select></div>
-            <div class="field" style="margin-top:12px"><span>Who can download</span>
-              <div class="seg" id="shMode"><button data-v="open">Anyone with the link</button><button data-v="personal">Personal links</button></div></div>
-            <div class="field" style="margin-top:12px" id="shCountWrap"><span>How many downloads</span><input class="input" id="shLimit" type="number" min="1" placeholder="No limit"><small class="muted small">Each file download counts once, “Download all” counts once. Finishing a broken download doesn’t count again.</small></div>
-            <div class="field" style="margin-top:12px" id="shPeopleWrap" hidden><span>People (each gets their own link and can download once)</span><input class="input" id="shPeople" type="number" min="1" max="100" value="1"></div>
-            <div class="field" style="margin-top:12px"><span>Password (optional)</span><input class="input" id="shPassword" type="password" autocomplete="new-password" placeholder="No password"></div>
-            <label class="check small" style="margin-top:14px"><input type="checkbox" id="shCardPic" checked> Show a picture in link previews</label>
-            <p class="muted small" style="margin:4px 0 0">If the first file is a picture, chat apps show a small copy of it with the link. They may keep that copy on their servers. Never shown for shares with a password.</p>
-            <label class="check small" style="margin-top:14px"><input type="checkbox" id="shAwake"> Keep this PC awake while links are active</label>
-            <p class="muted small" style="margin:12px 0 0">Hidden files, system files and shortcuts inside folders are left out. Anyone with a link can pass the files on after downloading.</p>
+            <details class="fold fold-inline" id="shMore">
+              <summary class="fold-head"><span>More options</span><span class="spacer"></span><span class="fold-chev" aria-hidden="true">›</span></summary>
+              <div class="fold-body">
+                <div class="field"><span>Who can download</span>
+                  <div class="seg" id="shMode"><button data-v="open">Anyone with the link</button><button data-v="personal">Personal links</button></div></div>
+                <div class="field" style="margin-top:12px" id="shCountWrap"><span>How many downloads</span><input class="input" id="shLimit" type="number" min="1" placeholder="No limit"><small class="muted small">Each file download counts once, “Download all” counts once. Finishing a broken download doesn’t count again.</small></div>
+                <div class="field" style="margin-top:12px" id="shPeopleWrap" hidden><span>People (each gets their own link and can download once)</span><input class="input" id="shPeople" type="number" min="1" max="100" value="1"></div>
+                <div class="field" style="margin-top:12px"><span>Password (optional)</span><input class="input" id="shPassword" type="password" autocomplete="new-password" placeholder="No password"></div>
+                <label class="check small" style="margin-top:14px"><input type="checkbox" id="shCardPic" checked> Show a picture in link previews</label>
+                <p class="muted small" style="margin:4px 0 0">If the first file is a picture, chat apps show a small copy of it with the link. They may keep that copy on their servers. Never shown for shares with a password.</p>
+                <label class="check small" style="margin-top:14px"><input type="checkbox" id="shAwake"> Keep this PC awake while links are active</label>
+                <p class="muted small" style="margin:12px 0 0">Hidden files, system files and shortcuts inside folders are left out. Anyone with a link can pass the files on after downloading.</p>
+              </div>
+            </details>
           </section>
         </div>
       </div>
@@ -1103,65 +1077,79 @@
 
     <!-- ============ AirPlay to this PC ============ -->
     <section class="page" id="page-airplay" hidden>
-      <div class="page-head"><div><h1>Screen mirroring</h1><p>Show a phone's or a laptop's screen on this PC, in its own window that you can make full screen.</p></div></div>
-      <h2 class="sm-sec"><svg class="i"><use href="#i-airplay"/></svg><span>iPhone, iPad and Mac</span><small>AirPlay</small></h2>
-      <p class="muted small sm-how">On the device: Control Centre &gt; Screen Mirroring, then pick this PC.</p>
-      <section class="card" id="apGet" hidden>
-        <h2>Get the AirPlay receiver</h2>
-        <p class="muted small" style="margin-top:-6px">UxPlay, an open-source AirPlay receiver, built from its source code on Swiftlane's GitHub and checked before it installs. Windows asks for permission to install it and to let it through the firewall on home networks only.</p>
-        <div class="bar" id="apBar" hidden><i id="apFill"></i></div>
-        <p class="muted small" id="apStep" hidden></p>
-        <button class="btn primary" id="apInstall">Download and install</button> <span class="muted small" id="apSize"></span>
-        <p class="muted small" id="apNotYet" hidden>The receiver isn't ready for download yet.</p>
-      </section>
-      <div id="apMain" hidden>
-        <section class="card">
-          <div class="setting" style="border:0;padding-top:0"><div><b>Available on this network</b><small>When it's off, nothing listens on the network. Phones see it as: <span id="apName" translate="no"></span></small></div><label class="switch"><input type="checkbox" id="apOn"><span></span></label></div>
-          <div class="notice" id="apPublic" hidden><svg class="i"><use href="#i-info"/></svg><span>This network is set to Public, so the firewall keeps phones out. Set it to Private in Windows Settings &gt; Network &amp; internet, if it's your home network.</span></div>
-          <p class="err small" id="apError" hidden></p>
-          <div class="ap-live" id="apLive" hidden>
-            <div class="ap-status"><span class="ap-dot" id="apDot"></span><b id="apStatus"></b></div>
-            <div class="ap-pin"><small>PIN for a new phone</small><b id="apPin" translate="no"></b><small>Asked only the first time a phone connects.</small></div>
-          </div>
-          <p class="muted small" style="margin:12px 0 0">The picture opens in its own window. Alt+Enter in that window switches full screen on and off.</p>
+      <div class="page-head">
+        <div><h1>Screen mirroring</h1><p>Show a phone's or a laptop's screen on this PC, in its own window that you can make full screen.</p></div>
+        <div class="seg" id="smTabs">
+          <button class="on" data-v="airplay">iPhone, iPad &amp; Mac</button>
+          <button data-v="miracast">Android</button>
+          <button data-v="browser">Browser</button>
+        </div>
+      </div>
+
+      <div class="sm-panel" data-sm-panel="airplay">
+        <h2 class="sm-sec"><svg class="i"><use href="#i-airplay"/></svg><span>iPhone, iPad and Mac</span><small>AirPlay</small></h2>
+        <p class="muted small sm-how">On the device: Control Centre &gt; Screen Mirroring, then pick this PC.</p>
+        <section class="card" id="apGet" hidden>
+          <h2>Get the AirPlay receiver</h2>
+          <p class="muted small" style="margin-top:-6px">UxPlay, an open-source AirPlay receiver, built from its source code on Swiftlane's GitHub and checked before it installs. Windows asks for permission to install it and to let it through the firewall on home networks only.</p>
+          <div class="bar" id="apBar" hidden><i id="apFill"></i></div>
+          <p class="muted small" id="apStep" hidden></p>
+          <button class="btn primary" id="apInstall">Download and install</button> <span class="muted small" id="apSize"></span>
+          <p class="muted small" id="apNotYet" hidden>The receiver isn't ready for download yet.</p>
         </section>
-        <section class="card"><h2>Phones that can connect without the PIN<span class="spacer"></span><button class="btn ghost small" id="apForget" hidden>Forget all</button></h2>
-          <div class="list" id="apPhones"></div><div class="empty" id="apNoPhones">None yet. A phone is added once it types the PIN.</div>
+        <div id="apMain" hidden>
+          <section class="card">
+            <div class="setting" style="border:0;padding-top:0"><div><b>Available on this network</b><small>When it's off, nothing listens on the network. Phones see it as: <span id="apName" translate="no"></span></small></div><label class="switch"><input type="checkbox" id="apOn"><span></span></label></div>
+            <div class="notice" id="apPublic" hidden><svg class="i"><use href="#i-info"/></svg><span>This network is set to Public, so the firewall keeps phones out. Set it to Private in Windows Settings &gt; Network &amp; internet, if it's your home network.</span></div>
+            <p class="err small" id="apError" hidden></p>
+            <div class="ap-live" id="apLive" hidden>
+              <div class="ap-status"><span class="ap-dot" id="apDot"></span><b id="apStatus"></b></div>
+              <div class="ap-pin"><small>PIN for a new phone</small><b id="apPin" translate="no"></b><small>Asked only the first time a phone connects.</small></div>
+            </div>
+            <p class="muted small" style="margin:12px 0 0">The picture opens in its own window. Alt+Enter in that window switches full screen on and off.</p>
+          </section>
+          <section class="card"><h2>Phones that can connect without the PIN<span class="spacer"></span><button class="btn ghost small" id="apForget" hidden>Forget all</button></h2>
+            <div class="list" id="apPhones"></div><div class="empty" id="apNoPhones">None yet. A phone is added once it types the PIN.</div>
+          </section>
+        </div>
+        <p class="muted small">Receiver: <a href="#" id="apSource" style="color:var(--cyan)">UxPlay</a> (GPL-3.0), runs as its own program while AirPlay is on.</p>
+      </div>
+
+      <div class="sm-panel" data-sm-panel="miracast" hidden>
+        <h2 class="sm-sec"><svg class="i"><use href="#i-phone"/></svg><span>Android phones</span><small>Miracast</small></h2>
+        <p class="muted small sm-how">On the phone: Smart View, Screen cast or Cast in the quick settings, then pick this PC. Uses Windows' own receiver (Wireless Display).</p>
+        <section class="card" id="mcCard">
+          <div id="mcSetup" hidden>
+            <p class="muted small" style="margin-top:0">Wireless Display is a free part of Windows. Windows asks for permission once and downloads it from Windows Update.</p>
+            <button class="btn primary" id="mcInstall">Set up Wireless Display</button>
+            <div class="bar indeterminate" id="mcBar" hidden><i></i></div>
+          </div>
+          <div id="mcReady" hidden>
+            <div class="setting" style="border:0;padding-top:0"><div><b>Receive from Android</b><small>Opens Windows' Wireless Display window. Phones only see this PC while it's open.</small></div><button class="btn primary" id="mcStart">Start receiving</button></div>
+            <div class="setting"><div><b>PIN and who may connect</b><small>Windows' own settings: ask each time, PIN for new phones, which networks.</small></div><button class="btn" id="mcSettings">Open settings</button></div>
+          </div>
+          <p class="muted small" id="mcNo" hidden style="margin:0">This PC's Wi-Fi can't receive Miracast, so Android phones can't mirror to it directly.</p>
         </section>
       </div>
-      <p class="muted small">Receiver: <a href="#" id="apSource" style="color:var(--cyan)">UxPlay</a> (GPL-3.0), runs as its own program while AirPlay is on.</p>
 
-      <h2 class="sm-sec"><svg class="i"><use href="#i-phone"/></svg><span>Android phones</span><small>Miracast</small></h2>
-      <p class="muted small sm-how">On the phone: Smart View, Screen cast or Cast in the quick settings, then pick this PC. Uses Windows' own receiver (Wireless Display).</p>
-      <section class="card" id="mcCard">
-        <div id="mcSetup" hidden>
-          <p class="muted small" style="margin-top:0">Wireless Display is a free part of Windows. Windows asks for permission once and downloads it from Windows Update.</p>
-          <button class="btn primary" id="mcInstall">Set up Wireless Display</button>
-          <div class="bar indeterminate" id="mcBar" hidden><i></i></div>
-        </div>
-        <div id="mcReady" hidden>
-          <div class="setting" style="border:0;padding-top:0"><div><b>Receive from Android</b><small>Opens Windows' Wireless Display window. Phones only see this PC while it's open.</small></div><button class="btn primary" id="mcStart">Start receiving</button></div>
-          <div class="setting"><div><b>PIN and who may connect</b><small>Windows' own settings: ask each time, PIN for new phones, which networks.</small></div><button class="btn" id="mcSettings">Open settings</button></div>
-        </div>
-        <p class="muted small" id="mcNo" hidden style="margin:0">This PC's Wi-Fi can't receive Miracast, so Android phones can't mirror to it directly.</p>
-      </section>
-
-      <h2 class="sm-sec"><svg class="i"><use href="#i-pc"/></svg><span>Laptops and computers</span><small>From the browser</small></h2>
-      <p class="muted small sm-how">Windows, Mac, Linux or Chromebook: open a link in Chrome, Edge, Firefox or Safari and share the screen. Nothing to install.</p>
-      <section class="card">
-        <div class="setting" style="border:0;padding-top:0"><div><b>Allow casting from a browser</b><small>Each cast still waits for you to click Allow here. A new link is made every time you switch this on, and it switches off when Swiftlane closes.</small></div><label class="switch"><input type="checkbox" id="caOn"><span></span></label></div>
-        <div class="ca-link" id="caLink" hidden>
-          <div class="ca-qr" id="caQr"></div>
-          <div class="ca-info">
-            <small class="muted">Open this on the laptop</small>
-            <code id="caUrl" translate="no"></code>
-            <div><button class="btn small" id="caCopy">Copy link</button></div>
-            <small class="muted">The first time, the browser warns that it doesn't know the certificate. It's Swiftlane's own: check that it shows this fingerprint, then continue.</small>
-            <code class="ca-fp" id="caFp" translate="no"></code>
+      <div class="sm-panel" data-sm-panel="browser" hidden>
+        <h2 class="sm-sec"><svg class="i"><use href="#i-pc"/></svg><span>Laptops and computers</span><small>From the browser</small></h2>
+        <p class="muted small sm-how">Windows, Mac, Linux or Chromebook: open a link in Chrome, Edge, Firefox or Safari and share the screen. Nothing to install.</p>
+        <section class="card">
+          <div class="setting" style="border:0;padding-top:0"><div><b>Allow casting from a browser</b><small>Each cast still waits for you to click Allow here. A new link is made every time you switch this on, and it switches off when Swiftlane closes.</small></div><label class="switch"><input type="checkbox" id="caOn"><span></span></label></div>
+          <div class="ca-link" id="caLink" hidden>
+            <div class="ca-qr" id="caQr"></div>
+            <div class="ca-info">
+              <small class="muted">Open this on the laptop</small>
+              <code id="caUrl" translate="no"></code>
+              <div><button class="btn small" id="caCopy">Copy link</button></div>
+              <small class="muted">The first time, the browser warns that it doesn't know the certificate. It's Swiftlane's own: check that it shows this fingerprint, then continue.</small>
+              <code class="ca-fp" id="caFp" translate="no"></code>
+            </div>
           </div>
-        </div>
-        <p class="err small" id="caError" hidden></p>
-      </section>
+          <p class="err small" id="caError" hidden></p>
+        </section>
+      </div>
     </section>
 
     <!-- ============ Speed test ============ -->
@@ -1250,17 +1238,8 @@
       </div>
     </section>
 
-    <!-- ============ Connect ============ -->    <section class="page" id="page-connect" hidden>
-      <section class="card tls-card" id="tlsCard" hidden>
-        <h2><svg class="i"><use href="#i-lock"/></svg>Encrypted connection<span class="spacer"></span><span class="tls-state" id="tlsState"></span></h2>
-        <p class="muted small" style="margin-top:-6px">Encrypts everything between your phone and this PC, even at home. Set it up once per phone.</p>
-        <div class="tls-steps">
-          <div class="tls-step"><b>1. Install the certificate</b><small>Scan with your phone's camera and follow the steps there.</small><div class="qr tls-qr" id="tlsCertQr"></div></div>
-          <div class="tls-step"><b>2. Check the code</b><small>Your phone shows this code during setup. It must match exactly.</small><code class="tls-fp" id="tlsFp" translate="no"></code></div>
-          <div class="tls-step"><b>3. Open the encrypted Swiftlane</b><small>Scan this one instead of the old code. Click to reveal.</small><div class="qr tls-qr blur" id="tlsSecureQr" title="Click to reveal"></div></div>
-        </div>
-        <div class="setting"><div><b>Only allow encrypted connections</b><small>Turn on once every phone is set up. Unencrypted requests are then refused.</small></div><label class="switch"><input type="checkbox" id="httpsOnly"><span></span></label></div>
-      </section>
+    <!-- ============ Connect ============ -->
+    <section class="page" id="page-connect" hidden>
       <div class="page-head"><div><h1>Connect phone</h1><p>Pair your phone once; it stays paired.</p></div></div>
       <div class="grid2">
         <section class="card">
@@ -1274,18 +1253,32 @@
           <span class="label" style="margin-top:16px">Shortcut address</span>
           <div id="addrs"></div>
         </section>
-        <section class="card">
-          <h2>iPhone: “Send to PC” Shortcut</h2>
-          <p class="muted" style="margin-top:0">Adds Swiftlane to the iPhone share sheet, like AirDrop. On Android (or any phone), just use the web app from the QR code; add it to your home screen from the browser menu.</p>
-          <ol class="steps">
-            <li>Open <b>Shortcuts</b> → <b>+</b>, name it <b>Send to PC</b>, turn on <b>Show in Share Sheet</b>.</li>
-            <li>Add <b>Repeat with Each</b> → <b>Shortcut Input</b>.</li>
-            <li>Inside: <b>URL Encode</b> → <b>Repeat Item</b> → pick its <b>Name</b>.</li>
-            <li>Then <b>Get Contents of URL</b>: the Shortcut address (copy button) + <b>URL Encoded Text</b>. Method <b>POST</b>, header <code>X-Token</code> = pairing code, body <b>File</b> → <b>Repeat Item</b>.</li>
-          </ol>
-          <p class="muted small">The full step-by-step guide is in README.md in the project folder.</p>
-        </section>
+        <details class="card fold" id="shortcutCard">
+          <summary class="fold-head"><svg class="i"><use href="#i-phone"/></svg><span>iPhone: “Send to PC” Shortcut</span><span class="spacer"></span><span class="fold-chev" aria-hidden="true">›</span></summary>
+          <div class="fold-body">
+            <p class="muted" style="margin-top:10px">Adds Swiftlane to the iPhone share sheet, like AirDrop. On Android (or any phone), just use the web app from the QR code; add it to your home screen from the browser menu.</p>
+            <ol class="steps">
+              <li>Open <b>Shortcuts</b> → <b>+</b>, name it <b>Send to PC</b>, turn on <b>Show in Share Sheet</b>.</li>
+              <li>Add <b>Repeat with Each</b> → <b>Shortcut Input</b>.</li>
+              <li>Inside: <b>URL Encode</b> → <b>Repeat Item</b> → pick its <b>Name</b>.</li>
+              <li>Then <b>Get Contents of URL</b>: the Shortcut address (copy button) + <b>URL Encoded Text</b>. Method <b>POST</b>, header <code>X-Token</code> = pairing code, body <b>File</b> → <b>Repeat Item</b>.</li>
+            </ol>
+            <p class="muted small">The full step-by-step guide is in README.md in the project folder.</p>
+          </div>
+        </details>
       </div>
+      <details class="card fold tls-card" id="tlsCard" hidden>
+        <summary class="fold-head"><svg class="i"><use href="#i-lock"/></svg><span>Encrypted connection</span><span class="spacer"></span><span class="tls-state" id="tlsState"></span><span class="fold-chev" aria-hidden="true">›</span></summary>
+        <div class="fold-body">
+          <p class="muted small" style="margin:10px 0 0">Encrypts everything between your phone and this PC, even at home. Set it up once per phone.</p>
+          <div class="tls-steps">
+            <div class="tls-step"><b>1. Install the certificate</b><small>Scan with your phone's camera and follow the steps there.</small><div class="qr tls-qr" id="tlsCertQr"></div></div>
+            <div class="tls-step"><b>2. Check the code</b><small>Your phone shows this code during setup. It must match exactly.</small><code class="tls-fp" id="tlsFp" translate="no"></code></div>
+            <div class="tls-step"><b>3. Open the encrypted Swiftlane</b><small>Scan this one instead of the old code. Click to reveal.</small><div class="qr tls-qr blur" id="tlsSecureQr" title="Click to reveal"></div></div>
+          </div>
+          <div class="setting"><div><b>Only allow encrypted connections</b><small>Turn on once every phone is set up. Unencrypted requests are then refused.</small></div><label class="switch"><input type="checkbox" id="httpsOnly"><span></span></label></div>
+        </div>
+      </details>
     </section>
 
     <!-- ============ Settings ============ -->

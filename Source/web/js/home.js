@@ -1,9 +1,8 @@
-// Full-bleed Home / Greeting screen: recent tools, recent files, live status and updates.
+// Home screen: compact greeting & search, optional recent shortcuts, and grouped tool directory.
 (() => {
   const TOOLS_KEY = 'swiftlane-recent-tools';
   const FILES_KEY = 'swiftlane-recent-files';
-  const IGNORED_PAGES = new Set(['home', 'alltools', 'settings', 'connect']);
-  const DEFAULT_TOOLS = ['findfiles', 'qrstudio', 'duplicates', 'transfer'];
+  const IGNORED_PAGES = new Set(['home', 'settings', 'connect']);
   const JOB_SOURCES = {
     convert: 'File converter',
     images: 'Image editor',
@@ -13,16 +12,9 @@
     shrink: 'Shrink to size',
     pdf: 'PDF tools',
   };
-  const CURRENT_NOTES = [
-    'Fresh Dark and Light look with cleaner cards, sharper contrast, and a polished Home screen',
-    'Redesigned Storage & Cleanup with sortable tables, one-click section selection, and a live space preview',
-    'Resizable Drive map with instant hover details, cleaner corners, and grouped smaller items',
-    'Faster cleanup selection with Shift+click ranges, Ctrl+click toggling, and Ctrl+A shortcuts',
-  ];
 
   let receivedLive = [];
   let filesSeq = 0;
-  let statusObserver = null;
 
   const tr = s => (typeof t === 'function' ? t(s) : s);
 
@@ -52,6 +44,7 @@
 
   function toolEnabled(tl) {
     if (!tl) return false;
+    if (App.isToolEnabled) return App.isToolEnabled(tl);
     if (!tl.feature) return true;
     return !(App.state && App.state.features && App.state.features[tl.feature] === false);
   }
@@ -88,14 +81,16 @@
     g.textContent = tr(greetingPhrase()) + ver;
   }
 
-  function syncStatus() {
-    const srcDot = $('statusDot'), srcText = $('statusText');
-    const dstDot = $('homeStatusDot'), dstText = $('homeStatusText');
-    if (srcDot && dstDot) dstDot.className = srcDot.className;
-    if (srcText && dstText) dstText.textContent = srcText.textContent;
+  function syncRecentWrap() {
+    const wrap = $('homeRecentWrap');
+    const tWrap = $('homeRecentToolsWrap');
+    const fWrap = $('homeRecentFilesWrap');
+    if (!wrap || !tWrap || !fWrap) return;
+    const filtering = !!($('homeSearch') && $('homeSearch').value.trim());
+    wrap.hidden = filtering || (tWrap.hidden && fWrap.hidden);
   }
 
-  // ---------- recent tools
+  // ---------- recent tools (hidden when empty on Day 1)
   function recordToolVisit(id) {
     if (!id || IGNORED_PAGES.has(id) || !toolMeta(id)) return;
     const list = readStore(TOOLS_KEY).filter(x => x && x.id && x.id !== id && !IGNORED_PAGES.has(x.id));
@@ -105,8 +100,9 @@
   App.recordToolVisit = recordToolVisit;
 
   function renderRecentTools() {
+    const wrap = $('homeRecentToolsWrap');
     const box = $('homeRecentTools');
-    if (!box) return;
+    if (!wrap || !box) return;
     box.replaceChildren();
 
     const stored = readStore(TOOLS_KEY)
@@ -115,36 +111,35 @@
       .filter(x => toolEnabled(x.tl));
 
     const seen = new Set();
-    let picks = [];
+    const picks = [];
     for (const item of stored) {
       if (seen.has(item.tl.id)) continue;
       seen.add(item.tl.id);
       picks.push(item);
-      if (picks.length >= 4) break;
+      if (picks.length >= 5) break;
     }
 
-    if (!picks.length) {
-      picks = DEFAULT_TOOLS
-        .map(id => ({ tl: toolMeta(id), ts: 0 }))
-        .filter(x => toolEnabled(x.tl))
-        .slice(0, 4);
-    }
-
+    wrap.hidden = picks.length === 0;
     for (const { tl, ts } of picks) {
-      const row = el('button', 'home-tool-row');
-      row.type = 'button';
+      const chip = el('button', 'home-tool-chip');
+      chip.type = 'button';
       const ico = el('span', 'home-tool-ico cat-' + (tl.cat || 'files'));
       ico.append(icon(tl.icon));
       const name = el('span', 'home-tool-name', tl.name);
-      row.append(ico, name);
+      chip.append(ico, name);
       const age = shortAge(ts);
-      if (age) row.append(el('span', 'home-tool-age', age));
-      row.onclick = () => showPage(tl.id);
-      box.append(row);
+      if (age) {
+        const ageEl = el('span', 'home-tool-age', age);
+        ageEl.setAttribute('translate', 'no');
+        chip.append(ageEl);
+      }
+      chip.onclick = () => showPage(tl.id);
+      box.append(chip);
     }
+    syncRecentWrap();
   }
 
-  // ---------- recent files (Phone transfer + completed non-Vault jobs)
+  // ---------- recent files (Phone transfer + completed non-Vault jobs; hidden when empty)
   function recordJobOutputs(job) {
     if (!job || job.status !== 'done' || job.kind === 'vault') return;
     if (!Array.isArray(job.outputs) || !job.outputs.length) return;
@@ -191,8 +186,9 @@
   }
 
   async function renderRecentFiles() {
+    const wrap = $('homeRecentFilesWrap');
     const box = $('homeRecentFiles');
-    if (!box) return;
+    if (!wrap || !box) return;
     const seq = ++filesSeq;
 
     const received = await fetchReceived();
@@ -216,15 +212,11 @@
       if (seen.has(key)) continue;
       seen.add(key);
       top.push(item);
-      if (top.length >= 5) break;
+      if (top.length >= 4) break;
     }
 
     box.replaceChildren();
-    if (!top.length) {
-      box.append(el('div', 'empty', 'Files you receive or convert show up here.'));
-      return;
-    }
-
+    wrap.hidden = top.length === 0;
     for (const item of top) {
       const row = el('div', 'home-file-row');
       row.setAttribute('role', 'button');
@@ -233,11 +225,13 @@
 
       const k = kindOf(item.name);
       const badge = el('div', 'kind ' + k.cls, k.label);
+      badge.setAttribute('translate', 'no');
       const meta = el('div', 'meta');
       const nameEl = el('div', 'name', item.name);
       nameEl.setAttribute('translate', 'no');
       const subText = item.size > 0 ? tr(item.source) + ' · ' + fmtSize(item.size) : tr(item.source);
       const subEl = el('div', 'sub', subText);
+      subEl.setAttribute('translate', 'no');
       meta.append(nameEl, subEl);
 
       const reveal = miniBtn('folder', tr('Show in folder'), () => App.api.reveal_path(item.path));
@@ -255,108 +249,88 @@
       row.append(badge, meta, reveal);
       box.append(row);
     }
+    syncRecentWrap();
   }
 
-  // ---------- updates & patch notes card
-  function parseBullets(notes, max) {
-    const out = [];
-    for (const raw of String(notes || '').split(/\r?\n/)) {
-      const clean = raw.trim().replace(/^[-*•]+\s+/, '').replace(/^#+\s+/, '').trim();
-      if (!clean || /^[-=_*]{3,}$/.test(clean)) continue;
-      out.push(clean);
-      if (out.length >= max) break;
-    }
-    return out;
-  }
+  // ---------- grouped tool directory (mirrors sidebar groups)
+  function renderGroups() {
+    const host = $('homeGroups');
+    if (!host || !App.getToolGroups) return;
+    const search = $('homeSearch');
+    const q = search ? search.value.trim().toLowerCase() : '';
+    const { pinned, folders } = App.getToolGroups();
+    const sections = [];
+    if (pinned.length) sections.push({ name: 'Pinned', builtIn: true, items: pinned });
+    for (const f of folders) sections.push(f);
 
-  function fillNotesList(listEl, lines) {
-    listEl.replaceChildren();
-    for (const line of lines) listEl.append(el('li', null, line));
-  }
+    host.replaceChildren();
+    let totalShown = 0;
 
-  function openUpdateAction(u) {
-    const modal = $('updModal');
-    if (modal) {
-      if (u && $('umTitle') && !$('umTitle').textContent.trim()) {
-        $('umTitle').textContent = tr('Update available') + ': Swiftlane ' + u.version;
-        if ($('umMeta')) {
-          $('umMeta').textContent = tr('You have') + ' ' + (App.state ? App.state.version : '')
-            + (u.size ? ' · ' + fmtSize(u.size) : '');
+    for (const sec of sections) {
+      const secMatchText = `${sec.builtIn ? tr(sec.name) : ''} ${sec.name}`.toLowerCase();
+      const matched = [];
+      for (const tl of sec.items) {
+        if (!tl) continue;
+        if (q) {
+          const hay = `${tr(tl.name)} ${tl.name} ${tr(tl.desc)} ${tl.desc} ${tl.keys || ''} ${secMatchText}`.toLowerCase();
+          if (!hay.includes(q)) continue;
         }
-        if ($('umNotes') && !$('umNotes').children.length) {
-          const ul = el('ul');
-          fillNotesList(ul, parseBullets(u.notes, 6));
-          $('umNotes').replaceChildren(ul);
-        }
+        matched.push(tl);
       }
-      modal.hidden = false;
-      if ($('umGo')) $('umGo').focus();
-      return;
-    }
-    if ($('updGo')) { $('updGo').click(); return; }
-    showPage('settings');
-  }
+      if (!matched.length) continue;
 
-  async function checkUpdatesFromHome() {
-    const btn = $('homeUpdBtn');
-    if (!btn) return;
-    btn.disabled = true;
-    btn.textContent = 'Checking…';
-    try {
-      const r = await App.api.check_update();
-      if (!r || r.error) {
-        toast(r && r.error ? r.error : 'Could not check for updates');
-        renderUpdate();
-        return;
+      const group = el('section', 'home-group');
+      const head = el('div', 'home-group-head');
+      const title = el('h2', null, sec.name);
+      title.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
+      const count = el('span', 'home-group-count', String(matched.length));
+      count.setAttribute('translate', 'no');
+      head.append(title, count);
+
+      const grid = el('div', 'tool-grid');
+      for (const tl of matched) {
+        const on = toolEnabled(tl);
+        const tile = el('div', 'tool-tile card' + (on ? '' : ' off'));
+        tile.setAttribute('role', 'button');
+        tile.tabIndex = 0;
+
+        const top = el('div', 'tt-top');
+        const ic = el('div', 'tt-icon cat-' + (tl.cat || 'files'));
+        ic.append(icon(tl.icon));
+        const pinnedNow = App.isToolPinned && App.isToolPinned(tl.id);
+        const pin = el('button', 'mini tt-pin' + (pinnedNow ? ' pinned' : ''));
+        pin.type = 'button';
+        pin.title = pinnedNow ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar';
+        pin.setAttribute('aria-label', pin.title);
+        pin.append(icon('star'));
+        pin.onclick = e => {
+          e.stopPropagation();
+          if (App.toggleToolPin) App.toggleToolPin(tl.id);
+        };
+        top.append(ic, pin);
+
+        const openTile = () => showPage(on ? tl.id : 'settings');
+        tile.append(top, el('b', null, tl.name), el('small', null, on ? tl.desc : 'Switched off in Settings'));
+        tile.onclick = openTile;
+        tile.onkeydown = e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openTile();
+          }
+        };
+        grid.append(tile);
+        totalShown++;
       }
-      App.state.update = r.update || null;
-      renderUpdate();
-      if (!r.update) toast('Swiftlane is up to date');
-    } catch (e) {
-      toast('Could not check for updates');
-      renderUpdate();
-    }
-  }
 
-  function renderUpdate() {
-    const card = $('homeUpdCard');
-    const title = $('homeUpdTitle');
-    const sub = $('homeUpdSub');
-    const dot = $('homeUpdDot');
-    const head = $('homeUpdHead');
-    const notes = $('homeUpdNotes');
-    const btn = $('homeUpdBtn');
-    if (!card || !title || !sub || !dot || !head || !notes || !btn) return;
-
-    const u = App.state && App.state.update;
-    if (u) {
-      card.classList.add('home-upd-avail');
-      title.textContent = 'Update available';
-      sub.textContent = 'v' + u.version + (u.size ? ' · ' + fmtSize(u.size) : '');
-      dot.className = 'home-upd-dot avail';
-      head.textContent = "What's new in " + u.version;
-      const bullets = parseBullets(u.notes, 6);
-      fillNotesList(notes, bullets.length ? bullets : ['Improvements and fixes in this release.']);
-      btn.className = 'btn primary';
-      btn.disabled = false;
-      btn.textContent = 'Update now';
-      btn.onclick = () => openUpdateAction(u);
-    } else {
-      card.classList.remove('home-upd-avail');
-      title.textContent = 'Up to date';
-      sub.textContent = App.state && App.state.version ? 'v' + App.state.version : '';
-      dot.className = 'home-upd-dot ok';
-      head.textContent = 'Patch notes';
-      const updatedNotes = App.state && App.state.updated && App.state.updated.notes
-        ? parseBullets(App.state.updated.notes, 6)
-        : [];
-      fillNotesList(notes, updatedNotes.length ? updatedNotes : CURRENT_NOTES);
-      btn.className = 'btn';
-      btn.disabled = false;
-      btn.textContent = 'Check for updates';
-      btn.onclick = checkUpdatesFromHome;
+      group.append(head, grid);
+      host.append(group);
     }
+
+    const empty = $('homeEmpty');
+    if (empty) empty.hidden = totalShown > 0;
+    syncRecentWrap();
   }
+  App.renderHomeTools = renderGroups;
 
   // ---------- live events
   App.on('job', recordJobOutputs);
@@ -369,36 +343,33 @@
     }
   });
 
-  App.on('update-available', u => {
-    if (App.state) App.state.update = u;
-    renderUpdate();
-  });
-
   // ---------- page lifecycle
   App.pages.home = {
     init() {
       receivedLive = Array.isArray(App.state && App.state.received) ? [...App.state.received] : [];
 
-      const menuBtn = $('homeMenuBtn');
-      if (menuBtn) menuBtn.onclick = () => document.body.classList.toggle('nav-open');
-
-      const searchBtn = $('homeSearchBtn');
-      if (searchBtn) searchBtn.onclick = () => { const s = $('searchBtn'); if (s) s.click(); };
-
-      const allTools = $('homeAllTools');
-      if (allTools) allTools.onclick = () => showPage('alltools');
-
-      if (!statusObserver && typeof MutationObserver !== 'undefined') {
-        statusObserver = new MutationObserver(syncStatus);
-        if ($('statusDot')) statusObserver.observe($('statusDot'), { attributes: true, attributeFilter: ['class'] });
-        if ($('statusText')) statusObserver.observe($('statusText'), { childList: true, characterData: true, subtree: true });
+      const search = $('homeSearch');
+      if (search) {
+        search.oninput = renderGroups;
+        search.onkeydown = e => {
+          if (e.key === 'Escape' && search.value) {
+            e.stopPropagation();
+            search.value = '';
+            renderGroups();
+          } else if (e.key === 'Enter' && search.value.trim()) {
+            const first = $('homeGroups') && $('homeGroups').querySelector('.tool-tile:not(.off)');
+            if (first) first.click();
+          }
+        };
       }
 
+      const kbdBtn = $('homeSearchKbd');
+      if (kbdBtn) kbdBtn.onclick = () => { if (App.openPalette) App.openPalette(); };
+
       renderGreeting();
-      syncStatus();
       renderRecentTools();
       renderRecentFiles();
-      renderUpdate();
+      renderGroups();
 
       setInterval(() => {
         if (App.page === 'home') {
@@ -409,17 +380,19 @@
     },
 
     show() {
+      const search = $('homeSearch');
+      if (search && search.value) search.value = '';
       renderGreeting();
-      syncStatus();
       renderRecentTools();
       renderRecentFiles();
-      renderUpdate();
+      renderGroups();
     },
 
     relang() {
       renderGreeting();
       renderRecentTools();
       renderRecentFiles();
+      renderGroups();
     },
   };
 })();

@@ -92,6 +92,9 @@
 
   App.pages.airplay = {
     init() {
+      bindSeg('smTabs', v => {
+        document.querySelectorAll('#page-airplay [data-sm-panel]').forEach(p => { p.hidden = p.dataset.smPanel !== v; });
+      });
       $('mcInstall').onclick = async () => {
         renderMiracast({ supported: true, installed: false, installing: true });
         const r = await App.api.miracast_install();

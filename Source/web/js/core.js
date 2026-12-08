@@ -96,6 +96,7 @@ document.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; docu
 
 // ---------- pages
 function showPage(name) {
+  if (!name || name === 'alltools' || !document.getElementById('page-' + name)) name = 'home';
   const f = App.state.features;
   const navBtn = document.querySelector(`.nav[data-page="${name}"]`);
   if (navBtn && navBtn.dataset.feature && !f[navBtn.dataset.feature]) name = firstPage();
@@ -104,6 +105,7 @@ function showPage(name) {
   document.body.classList.toggle('on-home', name === 'home');
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'page-' + name);
   document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.page === name));
+  if (App.syncSidebarActive) App.syncSidebarActive(name);
   if (App.recordToolVisit) App.recordToolVisit(name);
   try { localStorage.setItem('swiftlane-page', name); } catch (e) {}
   const page = App.pages[name];
