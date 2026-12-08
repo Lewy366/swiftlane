@@ -429,6 +429,42 @@ export const rules = [
       return errs;
     },
   },
+  {
+    name: 'home',
+    run() {
+      const html = readText(DESKTOP_HTML);
+      const m = /<section class="page" id="page-home"[\s\S]*?<\/section>/.exec(html);
+      if (!m) return ['page-home missing'];
+      const errs = [];
+      for (const id of ['homeSearch', 'homeWhatsNew', 'homeGroups']) if (!m[0].includes(`id="${id}"`)) errs.push(`page-home needs #${id}`);
+      for (const id of ['homeGreeting', 'homeMenuBtn', 'homeAllTools', 'homeSearchKbd']) if (m[0].includes(`id="${id}"`)) errs.push(`page-home must not have #${id}`);
+      if (/<kbd/i.test(m[0])) errs.push('page-home must not show keyboard hints');
+      return errs;
+    },
+  },
+  {
+    name: 'pin',
+    run() {
+      const errs = [];
+      if (!/App\.togglePin = /.test(readText(path.join(JS_DIR, 'sidebar.js')))) errs.push('sidebar.js must define App.togglePin');
+      for (const f of ['css/app.css', 'js/home.js']) if (/tt-pin/.test(readText(path.join(ROOT, 'Source/web', f)))) errs.push(`${f} still has the star pin (tt-pin)`);
+      return errs;
+    },
+  },
+  {
+    name: 'logo',
+    run() {
+      const errs = [];
+      const files = ['desktop.html', 'setup.html', 'setup/setup.js', 'uninstall.html', 'phone.html', 'cert.html'];
+      for (const f of files) {
+        const text = readText(path.join(ROOT, 'Source/web', f));
+        if (/wm-l|M 152 60 H 178/.test(text)) errs.push(`${f} still has the old logo`);
+        if (/SWIFT<\/b>/.test(text)) errs.push(`${f} still has the split SWIFT/LANE wordmark`);
+        if (!/aria-label['"]?[:=]\s*['"]Swiftlane['"]/.test(text)) errs.push(`${f} has no labelled Swiftlane logo`);
+      }
+      return errs;
+    },
+  },
 ];
 
 export function runChecks() {

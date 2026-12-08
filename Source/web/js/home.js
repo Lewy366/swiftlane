@@ -1,4 +1,4 @@
-// Home screen: compact greeting & search, optional recent shortcuts, and grouped tool directory.
+// Home screen: logo, name and tool filter, optional recent shortcuts, and every tool as rows by group.
 (() => {
   const TOOLS_KEY = 'swiftlane-recent-tools';
   const FILES_KEY = 'swiftlane-recent-files';
@@ -65,20 +65,6 @@
     if (d.getFullYear() === yest.getFullYear() && d.getMonth() === yest.getMonth() && d.getDate() === yest.getDate()) return tr('Yesterday');
     if (sec < 7 * 86400) return Math.floor(sec / 86400) + 'd';
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  }
-
-  function greetingPhrase() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return 'Good morning';
-    if (h >= 12 && h < 18) return 'Good afternoon';
-    return 'Good evening';
-  }
-
-  function renderGreeting() {
-    const g = $('homeGreeting');
-    if (!g) return;
-    const ver = App.state && App.state.version ? ' · v' + App.state.version : '';
-    g.textContent = tr(greetingPhrase()) + ver;
   }
 
   function syncRecentWrap() {
@@ -285,38 +271,16 @@
       title.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
       head.append(title);
 
-      const grid = el('div', 'tool-grid');
+      const grid = el('div', 'home-tool-grid');
       for (const tl of matched) {
         const on = toolEnabled(tl);
-        const tile = el('div', 'tool-tile card' + (on ? '' : ' off'));
-        tile.setAttribute('role', 'button');
-        tile.tabIndex = 0;
-
-        const top = el('div', 'tt-top');
-        const ic = el('div', 'tt-icon');
-        ic.append(icon(tl.icon));
-        const pinnedNow = App.isToolPinned && App.isToolPinned(tl.id);
-        const pin = el('button', 'mini tt-pin' + (pinnedNow ? ' pinned' : ''));
-        pin.type = 'button';
-        pin.title = pinnedNow ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar';
-        pin.setAttribute('aria-label', pin.title);
-        pin.append(icon('star'));
-        pin.onclick = e => {
-          e.stopPropagation();
-          if (App.toggleToolPin) App.toggleToolPin(tl.id);
-        };
-        top.append(ic, pin);
-
-        const openTile = () => showPage(on ? tl.id : 'settings');
-        tile.append(top, el('b', null, tl.name), el('small', null, on ? tl.desc : 'Switched off in Settings'));
-        tile.onclick = openTile;
-        tile.onkeydown = e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openTile();
-          }
-        };
-        grid.append(tile);
+        const row = el('button', 'home-tool' + (on ? '' : ' off'));
+        row.type = 'button';
+        row.append(icon(tl.icon), el('span', 'home-tool-label', tl.name));
+        row.title = on ? tl.desc : 'Switched off in Settings';
+        row.onclick = () => showPage(on ? tl.id : 'settings');
+        row.oncontextmenu = e => { if (App.toolMenu) App.toolMenu(e, tl.id); };
+        grid.append(row);
         totalShown++;
       }
 
@@ -355,23 +319,21 @@
             search.value = '';
             renderGroups();
           } else if (e.key === 'Enter' && search.value.trim()) {
-            const first = $('homeGroups') && $('homeGroups').querySelector('.tool-tile:not(.off)');
+            const first = $('homeGroups') && $('homeGroups').querySelector('.home-tool:not(.off)');
             if (first) first.click();
           }
         };
       }
 
-      const kbdBtn = $('homeSearchKbd');
-      if (kbdBtn) kbdBtn.onclick = () => { if (App.openPalette) App.openPalette(); };
+      const news = $('homeWhatsNew');
+      if (news) news.onclick = () => { showPage('settings'); $('updatesCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
-      renderGreeting();
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
 
       setInterval(() => {
         if (App.page === 'home') {
-          renderGreeting();
           renderRecentTools();
         }
       }, 60000);
@@ -380,14 +342,12 @@
     show() {
       const search = $('homeSearch');
       if (search && search.value) search.value = '';
-      renderGreeting();
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
     },
 
     relang() {
-      renderGreeting();
       renderRecentTools();
       renderRecentFiles();
       renderGroups();

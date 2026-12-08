@@ -22,12 +22,13 @@ Swiftlane is a toolkit for Windows, organised into five clear groups in the side
 - **Network:** **Speed test**, **Ad blocker test**, **Network devices** (see who's on your home network), and **Is my PC exposed?**.
 - **Everyday:** **QR Studio**, **World clock** (live sun-lit map and time-zone planner), **Screen mirroring** (AirPlay, Miracast and browser casting), **PC remote** (media keys, volume and arrow keys from your phone), **Currency converter**, and **Calculator** (Casio ClassWiz style).
 - Right-click any file in File Explorer and pick *Send to phone*, *Share with a link*, *Convert* or *Shrink to size*.
-- Available in English, Deutsch, Polski and Italiano. You can change the accent colour and use your own background picture.
+- A calm, simple look: warm greys in dark or light, one accent colour you can pick, and the same layout on every tool, so once you know one page you know them all. You can still use your own background picture; the panels stay solid on top of it so text is always easy to read.
+- Available in English, Deutsch, Polski and Italiano.
 - Works in a small window too. Make it as narrow as you like (down to 400 px) and the pages stack into one column; below about 860 px the sidebar tucks away behind a ☰ menu button.
 
 ![Swiftlane Home](docs/screenshots/home.webp)
 
-*Grouped Home screen with live tool filtering, star pinning to the top of the sidebar, and recent shortcuts once you start using tools. Press **Ctrl+K** anywhere to jump to any tool by name.*
+*Home shows the search and every tool by group, plus your recent tools and files once you've used some. Pin a tool to the top of the sidebar with the pin button on its page or by right-clicking it. Press **Ctrl+K** anywhere to jump to any tool by name.*
 
 ![Ctrl+K: jump to any tool](docs/screenshots/command-palette.webp)
 
