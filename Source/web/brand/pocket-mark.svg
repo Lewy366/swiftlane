@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<title>Swiftlane</title>
+<g transform="matrix(1.33 0 0 1.33 -42.69 -34.81)">
+<g transform="rotate(-8 128 116)">
+<path d="M92 34H146L172 60V154H84V42A8 8 0 0 1 92 34Z" fill="#fff3e2" stroke="#0e2747" stroke-width="5" stroke-linejoin="round"/>
+<path d="M146 34V56Q146 60 150 60H172Z" fill="#ff8a3d" stroke="#0e2747" stroke-width="5" stroke-linejoin="round"/>
+<path d="M102 70H138M102 88H154M102 106H146" stroke="#2b6fe0" stroke-width="9" stroke-linecap="round"/>
+</g>
+<path d="M62.01 116L193.99 116A12 12 0 0 1 205.85 129.84L200.57 163.87A20 20 0 0 1 189.85 178.64L137.04 205.41A20 20 0 0 1 118.96 205.41L66.15 178.64A20 20 0 0 1 55.43 163.87L50.15 129.84A12 12 0 0 1 62.01 116Z" fill="#2b6fe0"/>
+<path d="M62.01 116L193.99 116A12 12 0 0 1 205.85 129.84L204.28 140L51.72 140L50.15 129.84A12 12 0 0 1 62.01 116Z" fill="#2360cc"/>
+<path d="M65.42 150L67.29 162.03A8 8 0 0 0 71.57 167.93L124.38 194.71A8 8 0 0 0 131.62 194.71L184.43 167.93A8 8 0 0 0 188.71 162.03L190.58 150" fill="none" stroke="#ffb27a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 12.8"/>
+<circle cx="62.01" cy="128" r="7" fill="#ff8a3d"/>
+<circle cx="193.99" cy="128" r="7" fill="#ff8a3d"/>
+</g>
+</svg>
