@@ -2,6 +2,18 @@
 
 What's new in each version of Swiftlane.
 
+## 2.5.0 (2026-12-08)
+
+- A calmer, simpler Swiftlane: warm greys in dark and light, one accent colour you pick, Windows' own font, and no more glows, patterns or busy boxes.
+- Every tool page now works the same way: the name and a short line on what it does at the top, the main button in the same spot, and the extra options folded away.
+- Tools are sorted into five groups in the sidebar and on Home: Phone & sharing, Files & media, PC & security, Network, and Everyday.
+- Home is back to a simple start screen: the logo, a box to filter tools, and every tool listed by group, plus your recent tools and files once you've used some.
+- Pin a tool to the top of the sidebar with the Pin button on its page, or by right-clicking it in the sidebar or on Home.
+- A new logo: a pocket with a file in it, for your stuff kept close and ready to hand over. It shows on the app, the taskbar, Setup and your phone's home screen.
+- The scientific calculator now works out of the box, with nothing extra to install.
+- Your own background picture still works, and the panels now stay solid on top of it so text is always easy to read.
+- The Setup wizard, the uninstaller and the phone page match the new look.
+
 ## 2.4.2 (2026-11-29)
 
 - Fixed sending photos and files from iPhone to PC so selected photos upload reliably without stalling or failing.
