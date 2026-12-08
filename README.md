@@ -28,7 +28,7 @@ Swiftlane is a toolkit for Windows, organised into five clear groups in the side
 
 ![Swiftlane Home](docs/screenshots/home.webp)
 
-*Home shows the search and every tool by group, plus your recent tools and files once you've used some. Pin a tool to the top of the sidebar with the pin button on its page or by right-clicking it. Press **Ctrl+K** anywhere to jump to any tool by name.*
+*Home shows a tile for each group. Click one to see its tools as tiles, then pick a tool; the **← Home** button or **Esc** takes you back to the groups. Typing in the filter box shows matching tools straight away, and your recent tools and files appear once you've used some. Pin a tool to the top of the sidebar with the pin button on its page or by right-clicking it. Press **Ctrl+K** anywhere to jump to any tool by name.*
 
 ![Ctrl+K: jump to any tool](docs/screenshots/command-palette.webp)
 

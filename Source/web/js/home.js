@@ -1,4 +1,4 @@
-// Home screen: logo, name and tool filter, optional recent shortcuts, and every tool as rows by group.
+// Home screen: logo, name and tool filter, optional recent shortcuts, then group tiles that open into tool tiles.
 (() => {
   const TOOLS_KEY = 'swiftlane-recent-tools';
   const FILES_KEY = 'swiftlane-recent-files';
@@ -73,7 +73,7 @@
     const fWrap = $('homeRecentFilesWrap');
     if (!wrap || !tWrap || !fWrap) return;
     const filtering = !!($('homeSearch') && $('homeSearch').value.trim());
-    wrap.hidden = filtering || (tWrap.hidden && fWrap.hidden);
+    wrap.hidden = filtering || !!openGroup || (tWrap.hidden && fWrap.hidden);
   }
 
   // ---------- recent tools (hidden when empty on Day 1)
@@ -238,7 +238,27 @@
     syncRecentWrap();
   }
 
-  // ---------- grouped tool directory (mirrors sidebar groups)
+  // ---------- tool directory: group tiles first, then the tools inside the group you open (mirrors sidebar groups)
+  let openGroup = null;
+
+  function toolTile(tl) {
+    const on = toolEnabled(tl);
+    const tile = el('button', 'home-tool' + (on ? '' : ' off'));
+    tile.type = 'button';
+    tile.append(icon(tl.icon), el('span', 'home-tool-label', tl.name), el('span', 'home-tool-desc', tl.desc));
+    tile.title = on ? tl.desc : 'Switched off in Settings';
+    tile.onclick = () => showPage(on ? tl.id : 'settings');
+    tile.oncontextmenu = e => { if (App.toolMenu) App.toolMenu(e, tl.id); };
+    return tile;
+  }
+
+  function setGroup(name) {
+    openGroup = name;
+    renderGroups();
+    const first = $('homeGroups') && $('homeGroups').querySelector('button');
+    if (first) first.focus();
+  }
+
   function renderGroups() {
     const host = $('homeGroups');
     if (!host || !App.getToolGroups) return;
@@ -247,49 +267,67 @@
     const { pinned, folders } = App.getToolGroups();
     const sections = [];
     if (pinned.length) sections.push({ name: 'Pinned', builtIn: true, items: pinned });
-    for (const f of folders) sections.push(f);
+    for (const f of folders) if (f.items.length) sections.push(f);
+    if (openGroup && !sections.some(s => s.name === openGroup)) openGroup = null;
 
     host.replaceChildren();
-    let totalShown = 0;
+    let shown = 0;
 
-    for (const sec of sections) {
-      const secMatchText = `${sec.builtIn ? tr(sec.name) : ''} ${sec.name}`.toLowerCase();
-      const matched = [];
-      for (const tl of sec.items) {
-        if (!tl) continue;
-        if (q) {
-          const hay = `${tr(tl.name)} ${tl.name} ${tr(tl.desc)} ${tl.desc} ${tl.keys || ''} ${secMatchText}`.toLowerCase();
-          if (!hay.includes(q)) continue;
-        }
-        matched.push(tl);
-      }
-      if (!matched.length) continue;
-
-      const group = el('section', 'home-group');
-      const head = el('div', 'home-group-head');
-      const title = el('h2', null, sec.name);
-      title.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
-      head.append(title);
-
+    if (q) {
+      // Filtering skips the groups: every matching tool, once.
       const grid = el('div', 'home-tool-grid');
-      for (const tl of matched) {
-        const on = toolEnabled(tl);
-        const row = el('button', 'home-tool' + (on ? '' : ' off'));
-        row.type = 'button';
-        row.append(icon(tl.icon), el('span', 'home-tool-label', tl.name));
-        row.title = on ? tl.desc : 'Switched off in Settings';
-        row.onclick = () => showPage(on ? tl.id : 'settings');
-        row.oncontextmenu = e => { if (App.toolMenu) App.toolMenu(e, tl.id); };
-        grid.append(row);
-        totalShown++;
+      const seen = new Set();
+      for (const sec of sections) {
+        const secText = `${sec.builtIn ? tr(sec.name) : ''} ${sec.name}`.toLowerCase();
+        for (const tl of sec.items) {
+          if (!tl || seen.has(tl.id)) continue;
+          const hay = `${tr(tl.name)} ${tl.name} ${tr(tl.desc)} ${tl.desc} ${tl.keys || ''} ${secText}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+          seen.add(tl.id);
+          grid.append(toolTile(tl));
+          shown++;
+        }
       }
-
-      group.append(head, grid);
-      host.append(group);
+      host.append(grid);
+    } else if (openGroup) {
+      const sec = sections.find(s => s.name === openGroup);
+      const crumb = el('nav', 'home-crumb');
+      crumb.setAttribute('aria-label', 'Where you are');
+      const back = el('button', 'btn ghost home-back');
+      back.type = 'button';
+      back.append(icon('up'), el('span', null, 'Home'));
+      back.title = 'Back to all groups (Esc)';
+      back.onclick = () => setGroup(null);
+      const here = el('h2', null, sec.name);
+      here.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
+      crumb.append(back, el('span', 'home-crumb-sep', '›'), here);
+      const grid = el('div', 'home-tool-grid');
+      for (const tl of sec.items) grid.append(toolTile(tl));
+      shown = sec.items.length;
+      host.append(crumb, grid);
+    } else {
+      const grid = el('div', 'home-cat-grid');
+      for (const sec of sections) {
+        const tile = el('button', 'home-cat');
+        tile.type = 'button';
+        const icons = el('span', 'home-cat-icons');
+        for (const tl of sec.items.slice(0, 4)) icons.append(icon(tl.icon));
+        const name = el('span', 'home-cat-name', sec.name);
+        name.setAttribute('translate', sec.builtIn ? 'yes' : 'no');
+        const count = el('span', 'home-cat-count');
+        const num = el('span', null, String(sec.items.length));
+        num.setAttribute('translate', 'no');
+        count.append(num, ' ', el('span', null, sec.items.length === 1 ? 'tool' : 'tools'));
+        tile.append(icons, name, count);
+        tile.onclick = () => setGroup(sec.name);
+        grid.append(tile);
+        shown++;
+      }
+      host.append(grid);
     }
 
     const empty = $('homeEmpty');
-    if (empty) empty.hidden = totalShown > 0;
+    if (empty) empty.hidden = shown > 0;
     syncRecentWrap();
   }
   App.renderHomeTools = renderGroups;
@@ -325,6 +363,14 @@
         };
       }
 
+      // Esc inside a group goes back to the group tiles (the filter box handles its own Esc first).
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || App.page !== 'home' || !openGroup || e.defaultPrevented) return;
+        if (!$('palette').hidden || document.querySelector('.ctx-menu')) return;
+        if (e.target.closest && e.target.closest('input, textarea, select') && e.target.id !== 'homeSearch') return;
+        setGroup(null);
+      });
+
       const news = $('homeWhatsNew');
       if (news) news.onclick = () => { showPage('settings'); $('updatesCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
@@ -342,6 +388,7 @@
     show() {
       const search = $('homeSearch');
       if (search && search.value) search.value = '';
+      openGroup = null;
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
