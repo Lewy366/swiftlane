@@ -205,8 +205,8 @@ svg.i { width: 17px; height: 17px; fill: currentColor; stroke: none; flex-shrink
 body.light .bg-dim { background: #fff; }
 
 body.has-bg { background: transparent; }
-body.has-bg .main { background: rgba(26, 26, 26, var(--scrim, 0)); transition: background .35s; }
-body.light.has-bg .main { background: rgba(243, 243, 243, var(--scrim, 0)); }
+/* The page stays mostly solid over your picture (like the cards), so text never sits on a busy spot. */
+body.has-bg .main { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); }
 body.has-bg .sidebar {
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(12px);
