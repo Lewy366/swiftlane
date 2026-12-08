@@ -5,6 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DESKTOP_HTML = path.join(ROOT, 'Source/web/desktop.html');
 const JS_DIR = path.join(ROOT, 'Source/web/js');
+const APP_CSS = path.join(ROOT, 'Source/web/css/app.css');
+const STORAGE_CSS = path.join(ROOT, 'Source/web/css/storage.css');
 
 function readText(file) {
   return fs.readFileSync(file, 'utf8');
@@ -102,6 +104,26 @@ export function parseCssRules(css) {
   return out;
 }
 
+function parseCssVars(body) {
+  const vars = new Map();
+  for (const decl of body.split(';')) {
+    const idx = decl.indexOf(':');
+    if (idx === -1) continue;
+    const name = decl.slice(0, idx).trim();
+    const val = decl.slice(idx + 1).trim();
+    if (name.startsWith('--')) vars.set(name, val);
+  }
+  return vars;
+}
+
+function normVal(v) {
+  return String(v || '').trim().toLowerCase().replace(/\s+/g, '');
+}
+
+function normRgba(v) {
+  return normVal(v).replace(/,0\./g, ',.');
+}
+
 const KNOWN = new Set([
   'sEx', // created dynamically by field() helper in Source/web/js/calculator.js
   'sEy', // created dynamically by field() helper in Source/web/js/calculator.js
@@ -160,6 +182,97 @@ export const rules = [
         if (!htmlIds.has(id) && !jsCreated.has(id) && !KNOWN.has(id)) {
           errs.push(`Missing element id="${id}" referenced in ${[...files].join(', ')}`);
         }
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'tokens',
+    run() {
+      const errs = [];
+      const cssRules = parseCssRules(readText(APP_CSS));
+      const rootRule = cssRules.find(r => r.selector === ':root');
+      const lightRule = cssRules.find(r => r.selector === 'body.light');
+      if (!rootRule) return ['Missing :root block in Source/web/css/app.css'];
+      if (!lightRule) return ['Missing body.light block in Source/web/css/app.css'];
+
+      const dark = parseCssVars(rootRule.body);
+      const light = parseCssVars(lightRule.body);
+
+      const checkHex = (scope, vars, key, expected) => {
+        const got = normVal(vars.get(key));
+        if (got !== expected) errs.push(`${scope} ${key} expected ${expected}, got ${vars.get(key) || '(missing)'}`);
+      };
+      checkHex(':root', dark, '--bg', '#1a1a1a');
+      checkHex(':root', dark, '--surface', '#202020');
+      checkHex(':root', dark, '--raised', '#282828');
+      checkHex(':root', dark, '--hover', '#2e2e2e');
+      if (normRgba(dark.get('--line')) !== 'rgba(255,255,255,.08)') {
+        errs.push(`:root --line expected rgba(255, 255, 255, .08), got ${dark.get('--line') || '(missing)'}`);
+      }
+      checkHex(':root', dark, '--text', '#f2f2f2');
+      checkHex(':root', dark, '--muted', '#b3b3b3');
+      if (!/^#[0-9a-f]{6}$/i.test(dark.get('--faint') || '')) {
+        errs.push(`:root --faint expected hex grey, got ${dark.get('--faint') || '(missing)'}`);
+      }
+
+      const sans = dark.get('--sans') || '';
+      if (!sans.includes('Segoe UI Variable Text') || /Geist/i.test(sans)) {
+        errs.push(`:root --sans must use Segoe UI Variable Text without Geist, got ${sans || '(missing)'}`);
+      }
+      const display = dark.get('--display') || '';
+      if (!display.includes('Segoe UI Variable Display') || /Geist/i.test(display)) {
+        errs.push(`:root --display must use Segoe UI Variable Display without Geist, got ${display || '(missing)'}`);
+      }
+      const mono = dark.get('--mono') || '';
+      if (!mono.includes('Geist Mono')) {
+        errs.push(`:root --mono must include Geist Mono, got ${mono || '(missing)'}`);
+      }
+
+      for (const [k, v] of [['--s1', '4px'], ['--s2', '8px'], ['--s3', '12px'], ['--s4', '16px'], ['--s5', '24px'], ['--s6', '32px'], ['--s7', '48px'], ['--r-sm', '4px'], ['--r-md', '8px'], ['--r-pill', '999px']]) {
+        checkHex(':root', dark, k, v);
+      }
+      for (const [k, v] of [['--grad', 'var(--accent)'], ['--cyan', 'var(--accent)'], ['--accent-glow', 'transparent']]) {
+        if (normVal(dark.get(k)) !== v) errs.push(`:root ${k} expected ${v}, got ${dark.get(k) || '(missing)'}`);
+      }
+
+      checkHex('body.light', light, '--bg', '#f3f3f3');
+      checkHex('body.light', light, '--surface', '#fafafa');
+      checkHex('body.light', light, '--raised', '#ffffff');
+      checkHex('body.light', light, '--hover', '#eaeaea');
+      if (normRgba(light.get('--line')) !== 'rgba(0,0,0,.06)') {
+        errs.push(`body.light --line expected rgba(0, 0, 0, .06), got ${light.get('--line') || '(missing)'}`);
+      }
+      checkHex('body.light', light, '--text', '#1a1a1a');
+      checkHex('body.light', light, '--muted', '#5c5c5c');
+      if (!/^#[0-9a-f]{6}$/i.test(light.get('--faint') || '')) {
+        errs.push(`body.light --faint expected hex grey, got ${light.get('--faint') || '(missing)'}`);
+      }
+
+      for (const [scope, vars] of [['dark', dark], ['light', light]]) {
+        for (const fgk of ['--text', '--muted', '--faint']) {
+          const fg = vars.get(fgk);
+          if (!/^#[0-9a-f]{3,6}$/i.test(fg || '')) continue;
+          for (const bgk of ['--bg', '--surface', '--raised']) {
+            const bg = vars.get(bgk);
+            if (!/^#[0-9a-f]{3,6}$/i.test(bg || '')) continue;
+            const c = contrast(fg, bg);
+            if (c < 4.5) errs.push(`${scope} contrast(${fgk}=${fg}, ${bgk}=${bg}) = ${c.toFixed(2)} < 4.50`);
+          }
+        }
+      }
+      return errs;
+    },
+  },
+  {
+    name: 'wall',
+    run() {
+      const errs = [];
+      const html = readText(DESKTOP_HTML);
+      if (/\bclass="wall"/.test(html)) errs.push('desktop.html still contains class="wall"');
+      const cssRules = parseCssRules(readText(APP_CSS));
+      for (const r of cssRules) {
+        if (/\.wall\b/.test(r.selector)) errs.push(`app.css still contains .wall selector: ${r.selector}`);
       }
       return errs;
     },

@@ -1,58 +1,55 @@
 /* =====================================================================
-   SWIFTLANE 3.0 — OBSIDIAN-SLATE & ALABASTER-STUDIO DESIGN SYSTEM
-   Unified native-grade desktop studio stylesheet for Dark (default),
-   Light (body.light), custom user wallpapers (body.has-bg), all accent
-   presets + custom picker, and pop-out calculator (body.popout).
-   Storage & Cleanup page styles live in css/storage.css.
+   SWIFTLANE — CALM DESIGN SYSTEM
+   Unified stylesheet for Dark (default), Light (body.light), custom
+   user wallpapers (body.has-bg), accent presets + custom picker, and
+   pop-out calculator (body.popout). Storage & Cleanup styles live in
+   css/storage.css.
    ===================================================================== */
 
 :root {
   /* Custom wallpaper auto-readability defaults (updated by core.js) */
-  --tint: .84;
-  --tint-side: .84;
+  --tint: .92;
+  --tint-side: .92;
   --scrim: 0;
 
-  /* Layout metrics */
+  /* Layout & spacing scale */
   --sidebar-w: 248px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
 
   /* Radius scale */
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  --r-xs: 4px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 8px;
   --r-pill: 999px;
   --radius: var(--r-sm);
 
   /* Typography */
-  --sans: "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --display: "Geist", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
 
-  /* Dark theme (default): Obsidian-Slate */
-  --bg: #090c12;
-  --sunken: #0d111a;
-  --pane-side: rgba(11, 15, 23, .92);
-  --pane: rgba(19, 25, 37, .94);
-  --pane-hover: rgba(25, 33, 49, .98);
-  --surface: var(--pane);
-  --surface-2: #1b2333;
-  --surface-3: #242f44;
-  --nav-hover: rgba(255, 255, 255, .048);
-  --table-head: #141b29;
-  --row-hover: rgba(255, 255, 255, .04);
-  --menu: #141b29;
+  /* Dark theme (default): warm neutral greys */
+  --bg: #1a1a1a;
+  --surface: #202020;
+  --raised: #282828;
+  --hover: #2e2e2e;
 
   /* Borders & interactions */
-  --line: #1f293b;
-  --line-strong: #2f3d57;
+  --line: rgba(255, 255, 255, .08);
+  --line-strong: rgba(255, 255, 255, .14);
   --line-subtle: rgba(255, 255, 255, .06);
-  --hover: rgba(255, 255, 255, .045);
 
   /* Text */
-  --text: #f0f4fa;
-  --ink: var(--text);
-  --muted: #909eb8;
-  --faint: #63728f;
+  --text: #f2f2f2;
+  --muted: #b3b3b3;
+  --faint: #8f8f8f;
 
   /* Semantic */
   --ok: #2bb487;
@@ -62,21 +59,33 @@
 
   /* Accent defaults (overwritten dynamically on :root by core.js) */
   --violet: #14b8e0;
-  --cyan: #7fdcf2;
   --on-accent: #0b1218;
   --accent: var(--violet);
-  --grad: var(--violet);
+  --cyan: var(--accent);
+  --grad: var(--accent);
+  --accent-glow: transparent;
 
-  /* Elevation & specular highlights */
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, .045);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
-  --shadow: 0 8px 24px -10px rgba(0, 0, 0, .52), 0 2px 6px rgba(0, 0, 0, .24);
-  --shadow-hover: 0 14px 32px -12px rgba(0, 0, 0, .62), 0 4px 10px rgba(0, 0, 0, .30);
-  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, .72), 0 4px 16px rgba(0, 0, 0, .35);
+  /* Neutral elevation (menus and dialogs only) */
+  --highlight: 0 0 #0000;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-hover: none;
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, .45);
 
-  /* Legacy aliases */
+  /* Legacy aliases pointing at the calm tokens */
+  --sunken: var(--bg);
+  --pane-side: var(--bg);
+  --pane: var(--surface);
+  --pane-hover: var(--hover);
+  --surface-2: var(--raised);
+  --surface-3: var(--hover);
+  --nav-hover: var(--hover);
+  --table-head: var(--raised);
+  --row-hover: var(--hover);
+  --menu: var(--raised);
+  --ink: var(--text);
   --panel: var(--surface);
-  --panel-2: var(--surface-2);
+  --panel-2: var(--raised);
   --border: var(--line);
 
   color-scheme: dark;
@@ -85,12 +94,13 @@
 /* Reactive derived tokens on body so Dark/Light & accent switches recompute cleanly */
 body {
   --accent: var(--violet);
-  --accent-ink: var(--cyan);
-  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
-  --accent-line: color-mix(in srgb, var(--accent) 42%, transparent);
-  --accent-glow: color-mix(in srgb, var(--accent) 26%, transparent);
-  --selected: color-mix(in srgb, var(--accent) 15%, var(--surface-2));
-  --nav-active: color-mix(in srgb, var(--accent) 13%, #192233);
+  --cyan: var(--accent);
+  --accent-ink: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 40%, transparent);
+  --accent-glow: transparent;
+  --selected: color-mix(in srgb, var(--accent) 14%, var(--raised));
+  --nav-active: color-mix(in srgb, var(--accent) 14%, var(--bg));
   --ok-soft: color-mix(in srgb, var(--ok) 13%, transparent);
   --ok-line: color-mix(in srgb, var(--ok) 32%, transparent);
   --good-soft: var(--ok-soft);
@@ -99,58 +109,59 @@ body {
   --warn-line: color-mix(in srgb, var(--warn) 34%, transparent);
   --err-soft: color-mix(in srgb, var(--err) 13%, transparent);
   --err-line: color-mix(in srgb, var(--err) 34%, transparent);
-  --row-sel: color-mix(in srgb, var(--ok) 11%, #131925);
+  --row-sel: color-mix(in srgb, var(--ok) 11%, var(--surface));
 }
 
-/* Light theme: Alabaster-Studio */
+/* Light theme: warm light neutrals */
 body.light {
-  --bg: #f3f6fb;
-  --sunken: #edf1f8;
-  --pane-side: rgba(246, 248, 252, .94);
-  --pane: rgba(255, 255, 255, .96);
-  --pane-hover: #ffffff;
-  --surface: var(--pane);
-  --surface-2: #eef2f8;
-  --surface-3: #e2e8f2;
-  --nav-hover: rgba(15, 23, 42, .048);
-  --nav-active: color-mix(in srgb, var(--accent) 11%, #ffffff);
-  --table-head: #f5f8fc;
-  --row-hover: rgba(15, 23, 42, .035);
-  --menu: #ffffff;
+  --bg: #f3f3f3;
+  --surface: #fafafa;
+  --raised: #ffffff;
+  --hover: #eaeaea;
 
-  --line: #dce4f0;
-  --line-strong: #c4d0e2;
-  --line-subtle: rgba(15, 23, 42, .06);
-  --hover: rgba(15, 23, 42, .045);
+  --line: rgba(0, 0, 0, .06);
+  --line-strong: rgba(0, 0, 0, .14);
+  --line-subtle: rgba(0, 0, 0, .05);
 
-  --text: #0f172a;
-  --ink: var(--text);
-  --muted: #4b5a73;
-  --faint: #6e7f9b;
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --faint: #6b6b6b;
 
   --ok: #1a9e74;
   --good: var(--ok);
   --warn: #c47a0b;
   --err: #d9383a;
 
-  /* Deepen accent text tokens on light backgrounds so all presets stay readable */
-  --cyan: color-mix(in oklab, var(--accent) 72%, #0f172a);
-  --accent-ink: color-mix(in oklab, var(--accent) 72%, #0f172a);
+  /* Deepen accent text token on light backgrounds so all presets stay readable */
+  --cyan: var(--accent);
+  --accent-ink: color-mix(in oklab, var(--accent) 72%, #1a1a1a);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
-  --accent-glow: color-mix(in srgb, var(--accent) 18%, transparent);
-  --selected: color-mix(in srgb, var(--accent) 13%, #f4f7fc);
-  --row-sel: color-mix(in srgb, var(--ok) 9%, #ffffff);
+  --accent-glow: transparent;
+  --selected: color-mix(in srgb, var(--accent) 12%, var(--raised));
+  --nav-active: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --row-sel: color-mix(in srgb, var(--ok) 9%, var(--raised));
 
+  --sunken: var(--bg);
+  --pane-side: var(--bg);
+  --pane: var(--surface);
+  --pane-hover: var(--hover);
+  --surface-2: var(--raised);
+  --surface-3: var(--hover);
+  --nav-hover: var(--hover);
+  --table-head: var(--bg);
+  --row-hover: var(--hover);
+  --menu: var(--raised);
+  --ink: var(--text);
   --panel: var(--surface);
-  --panel-2: var(--surface-2);
+  --panel-2: var(--raised);
   --border: var(--line);
 
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, .90);
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
-  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 6px 20px -6px rgba(15, 23, 42, .07);
-  --shadow-hover: 0 2px 6px rgba(15, 23, 42, .07), 0 12px 28px -8px rgba(15, 23, 42, .11);
-  --shadow-modal: 0 24px 60px -12px rgba(15, 23, 42, .22), 0 4px 16px rgba(15, 23, 42, .08);
+  --highlight: 0 0 #0000;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-hover: none;
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, .16);
 
   color-scheme: light;
 }
@@ -161,7 +172,7 @@ html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 13.5px/1.5 var(--sans);
+  font: 400 14px/20px var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
@@ -187,14 +198,7 @@ svg.i { width: 17px; height: 17px; fill: currentColor; stroke: none; flex-shrink
 :focus:not(:focus-visible) { outline: none; }
 .input:focus-visible, .expr:focus-visible { outline: none; }
 
-/* ---------- backdrop & custom user wallpaper */
-.wall { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
-.wall svg { width: 100%; height: 100%; display: block; }
-.wall .day { display: none; }
-body.light .wall .night { display: none; }
-body.light .wall .day { display: block; }
-body.has-bg .wall { display: none; }
-
+/* ---------- custom user wallpaper */
 .bg-image { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
 .bg-pic { position: absolute; inset: -60px; background-size: cover; background-position: center; transition: filter .2s; }
 #bgVid { width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; inset: -60px; }
@@ -202,27 +206,17 @@ body.has-bg .wall { display: none; }
 body.light .bg-dim { background: #fff; }
 
 body.has-bg { background: transparent; }
-body.has-bg .main { background: rgba(9, 12, 18, var(--scrim, 0)); transition: background .35s; }
-body.light.has-bg .main { background: rgba(243, 246, 251, var(--scrim, 0)); }
+body.has-bg .main { background: rgba(26, 26, 26, var(--scrim, 0)); transition: background .35s; }
+body.light.has-bg .main { background: rgba(243, 243, 243, var(--scrim, 0)); }
 body.has-bg .sidebar {
-  background: rgba(11, 15, 23, clamp(.72, var(--tint-side, .82), .94));
-  backdrop-filter: blur(20px) saturate(140%);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
 }
 body.has-bg .card,
 body.has-bg .device,
 body.has-bg .wc-card {
-  background: rgba(19, 25, 37, clamp(.76, var(--tint, .86), .95));
-  backdrop-filter: blur(20px) saturate(140%);
-}
-body.light.has-bg .sidebar {
-  background: rgba(244, 247, 252, clamp(.74, var(--tint-side, .84), .95));
-  backdrop-filter: blur(20px) saturate(140%);
-}
-body.light.has-bg .card,
-body.light.has-bg .device,
-body.light.has-bg .wc-card {
-  background: rgba(255, 255, 255, clamp(.78, var(--tint, .88), .96));
-  backdrop-filter: blur(20px) saturate(140%);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 /* ---------- app shell & 248px docked navigation rail */

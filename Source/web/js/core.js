@@ -170,9 +170,9 @@ function inkOn(hex) {  // white or near-black text, whichever reads better on th
   return .2126 * r + .7152 * g + .0722 * b > .3 ? '#0b1218' : '#fff';
 }
 function applyTheme(theme, background) {
-  const [a, b] = accentPair(theme), root = document.documentElement.style;
+  const [a] = accentPair(theme), root = document.documentElement.style;
   applyMode(theme.mode);
-  root.setProperty('--violet', a); root.setProperty('--cyan', b); root.setProperty('--on-accent', inkOn(a));
+  root.setProperty('--violet', a); root.setProperty('--cyan', a); root.setProperty('--on-accent', inkOn(a));
   if (background !== undefined) setBackground(background);
   document.body.classList.toggle('has-bg', !!App.hasBg);
   $('bgImage').hidden = !App.hasBg;
