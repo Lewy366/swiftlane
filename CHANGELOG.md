@@ -2,6 +2,12 @@
 
 What's new in each version of Swiftlane.
 
+## 2.5.1 (2026-12-08)
+
+- Home now shows a tile for each group. Click one to see its tools as tiles, then pick the tool you want. The ← Home button or Esc takes you back.
+- Typing in the filter box on Home still shows matching tools straight away.
+- Every tool's name and short description is now translated into German, Polish and Italian.
+
 ## 2.5.0 (2026-12-08)
 
 - A calmer, simpler Swiftlane: warm greys in dark and light, one accent colour you pick, Windows' own font, and no more glows, patterns or busy boxes.

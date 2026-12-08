@@ -1,6 +1,6 @@
 [package]
 name = "swiftlane-setup"
-version = "2.5.0"
+version = "2.5.1"
 description = "Swiftlane Setup wizard for Windows"
 edition = "2021"
 publish = false
