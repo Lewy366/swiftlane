@@ -32,29 +32,7 @@ body.light #page-diskmap {
   --st-used-bar: #8f8f8f;
 }
 
-/* ---------- Page Header + Full-Width Underline Tab Strip (DiskCleaner.exe) */
-#page-diskmap .st-page-head {
-  display: block;
-  margin-bottom: 16px;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-#page-diskmap .st-head-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 14px;
-}
-#page-diskmap .st-head-copy h1 {
-  margin: 0;
-}
-#page-diskmap .st-head-copy p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
+/* ---------- Full-Width Underline Tab Strip (DiskCleaner.exe) */
 .st-tabs {
   display: flex;
   align-items: stretch;
@@ -65,6 +43,7 @@ body.light #page-diskmap {
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--line);
+  margin-bottom: var(--s4);
   padding: 0;
   background: none;
 }

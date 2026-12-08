@@ -341,6 +341,94 @@ export const rules = [
       return errs;
     },
   },
+  {
+    name: 'layout',
+    run() {
+      const errs = [];
+      const html = readText(DESKTOP_HTML);
+      const voidTags = new Set([
+        'meta', 'link', 'input', 'img', 'br', 'hr', 'source', 'use', 'path',
+        'rect', 'circle', 'ellipse', 'stop', 'area', 'base', 'col', 'embed',
+        'param', 'track', 'wbr',
+      ]);
+      const stack = [];
+      const pages = [];
+
+      for (const m of html.matchAll(/<(\/)?([a-zA-Z0-9]+)([^>]*)>/g)) {
+        const close = !!m[1];
+        const tag = m[2].toLowerCase();
+        const attrs = m[3] || '';
+        if (voidTags.has(tag) || attrs.trim().endsWith('/')) continue;
+
+        if (!close) {
+          const cls = (/\bclass="([^"]*)"/.exec(attrs) || [, ''])[1].split(/\s+/).filter(Boolean);
+          const id = (/\bid="([^"]*)"/.exec(attrs) || [, ''])[1];
+          const isCard = cls.includes('card');
+          if (isCard && stack.some(s => s.isCard)) {
+            const line = html.slice(0, m.index).split(/\r?\n/).length;
+            errs.push(`Nested .card at desktop.html:${line} (<${tag}${id ? ` id="${id}"` : ''}>)`);
+          }
+          const entry = { tag, isCard, cls, id, startContent: m.index + m[0].length };
+          if (tag === 'section' && cls.includes('page') && id.startsWith('page-')) {
+            entry.isPage = true;
+          }
+          stack.push(entry);
+        } else {
+          for (let i = stack.length - 1; i >= 0; i--) {
+            if (stack[i].tag === tag) {
+              const popped = stack[i];
+              stack.length = i;
+              if (popped.isPage) {
+                pages.push({ id: popped.id, content: html.slice(popped.startContent, m.index) });
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      const extractFirstDiv = str => {
+        const open = /^<div\b([^>]*)>/i.exec(str);
+        if (!open) return null;
+        let depth = 0;
+        for (const m of str.matchAll(/<(\/)?div\b[^>]*>/gi)) {
+          if (!m[1]) depth++;
+          else {
+            depth--;
+            if (depth === 0) return { attrs: open[1], inner: str.slice(open[0].length, m.index) };
+          }
+        }
+        return null;
+      };
+
+      const toolPages = pages.filter(p => p.id !== 'page-home');
+      if (toolPages.length !== 28) {
+        errs.push(`Expected 28 tool pages, found ${toolPages.length}`);
+      }
+
+      for (const page of toolPages) {
+        const trimmed = page.content.replace(/^\s*(?:<!--[\s\S]*?-->\s*)*/, '');
+        const head = extractFirstDiv(trimmed);
+        const headCls = head ? (/\bclass="([^"]*)"/.exec(head.attrs) || [, ''])[1].split(/\s+/) : [];
+        if (!head || !headCls.includes('page-head')) {
+          errs.push(`${page.id} must start with .page-head`);
+          continue;
+        }
+        const firstInner = extractFirstDiv(head.inner.trimStart());
+        if (!firstInner || !/<h1\b/i.test(firstInner.inner) || !/<p\b/i.test(firstInner.inner)) {
+          errs.push(`${page.id} .page-head first child <div> must contain <h1> and <p>`);
+        }
+        if (!/<div\b[^>]*\bclass="[^"]*\bpage-actions\b[^"]*"/i.test(head.inner)) {
+          errs.push(`${page.id} .page-head must contain .page-actions`);
+        }
+        if (/\bclass="[^"]*\bseg\b/i.test(head.inner) || /\bid="stModeTabs"/i.test(head.inner)) {
+          errs.push(`${page.id} .page-head must not contain tab strip (move tabs directly under .page-head)`);
+        }
+      }
+
+      return errs;
+    },
+  },
 ];
 
 export function runChecks() {

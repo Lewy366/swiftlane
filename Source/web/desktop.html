@@ -131,7 +131,7 @@
 
     <!-- ============ Phone transfer ============ -->
     <section class="page" id="page-transfer" hidden>
-      <div class="page-head"><div><h1>Phone transfer</h1><p>Send files to your phone and see what arrives from it.</p></div></div>
+      <div class="page-head"><div><h1>Phone transfer</h1><p>Send files to your phone and see what arrives from it.</p></div><div class="page-actions"></div></div>
       <div class="notice" id="serverNotice" hidden><svg class="i"><use href="#i-info"/></svg><span></span></div>
       <div class="grid2">
         <section class="card">
@@ -153,21 +153,21 @@
 
     <!-- ============ PDF tools ============ -->
     <section class="page" id="page-pdf" hidden>
-      <div class="page-head"><div><h1>PDF tools</h1><p>Merge, reorder, rotate, remove pages, sign, split or make smaller. Your original PDFs never change.</p></div></div>
+      <div class="page-head"><div><h1>PDF tools</h1><p>Merge, reorder, rotate, remove pages, sign, split or make smaller. Your original PDFs never change.</p></div><div class="page-actions"></div></div>
       <section class="card" id="pdfEmpty"><div class="drop" id="pdfDrop"><div class="orb"><svg class="i"><use href="#i-pdf"/></svg></div><strong>Drop PDFs here</strong><span>or click to choose · several PDFs are merged in the order you add them</span></div></section>
       <section class="card" id="pdfWork" hidden>
         <div class="pdf-bar"><b id="pdfCount"></b><span class="muted small" id="pdfSelInfo"></span><span class="spacer"></span>
           <button class="btn small" id="pdfAdd">+ Add PDF</button><button class="btn small ghost" id="pdfRotSel">Rotate selected</button><button class="btn small ghost" id="pdfDelSel">Remove selected</button><button class="btn small ghost" id="pdfClear">Start over</button></div>
         <p class="muted small" style="margin:4px 0 12px">Drag pages to reorder. Hover a page to rotate or remove it.</p>
         <div class="pdf-board" id="pdfBoard"></div>
-        <div class="pdf-bar" style="margin-top:16px"><button class="btn primary" id="pdfSave">Save as new PDF</button><button class="btn" id="pdfSign">Sign…</button><button class="btn" id="pdfSplit" title="Selected pages start a new part; with nothing selected every page becomes its own PDF">Split…</button><button class="btn" id="pdfSmaller">Make smaller…</button></div>
+        <div class="pdf-bar" style="margin-top:16px"><button class="btn" id="pdfSign">Sign…</button><button class="btn" id="pdfSplit" title="Selected pages start a new part; with nothing selected every page becomes its own PDF">Split…</button><button class="btn" id="pdfSmaller">Make smaller…</button><span class="spacer"></span><button class="btn primary" id="pdfSave">Save as new PDF</button></div>
       </section>
       <section class="card"><h2>Saved PDFs<span class="spacer"></span><button class="btn ghost" data-clear-jobs="pdf">Clear</button></h2><div class="list" id="jobs-pdf"></div><div class="empty" data-jobs-empty="pdf">Saved PDFs show up here.</div></section>
     </section>
 
     <!-- ============ Video trimmer ============ -->
     <section class="page" id="page-trimmer" hidden>
-      <div class="page-head"><div><h1>Video trimmer</h1><p>Cut a clip, make it small enough to send, or keep only the sound. The original stays as it is.</p></div></div>
+      <div class="page-head"><div><h1>Video trimmer</h1><p>Cut a clip, make it small enough to send, or keep only the sound. The original stays as it is.</p></div><div class="page-actions"></div></div>
       <section class="card" id="trimEmpty"><div class="drop" id="trimDrop"><div class="orb"><svg class="i"><use href="#i-scissors"/></svg></div><strong>Drop a video here</strong><span>or click to choose · mp4, mov, mkv, webm and more</span></div></section>
       <section class="card" id="trimWork" hidden>
         <div class="pdf-bar"><b id="trimName" translate="no"></b><span class="muted small" id="trimMeta"></span><span class="spacer"></span><button class="btn small ghost" id="trimOther">Other video…</button></div>
@@ -178,21 +178,21 @@
         <div class="field" style="margin-top:14px"><span>How</span><div class="seg" id="trimMode"><button data-v="fast" class="on">Fast cut</button><button data-v="exact">Exact cut</button><button data-v="size">Fit a size</button><button data-v="audio">Sound only</button></div></div>
         <div class="field" id="trimTarget" style="margin-top:12px" hidden><span>Size to fit</span><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="seg" id="trimPreset"><button data-v="10" class="on">Discord 10 MB</button><button data-v="20">Email 20 MB</button><button data-v="64">WhatsApp 64 MB</button><button data-v="custom">Other</button></div><input class="input" id="trimMB" type="number" min="1" value="10" style="width:90px"><span class="muted small">MB</span></div></div>
         <p class="muted small" id="trimHint" style="margin:10px 0 0"></p>
-        <div class="pdf-bar" style="margin-top:14px"><button class="btn primary" id="trimSave">Save clip…</button><span class="muted small" id="trimEst"></span></div>
+        <div class="pdf-bar" style="margin-top:14px"><span class="muted small" id="trimEst"></span><span class="spacer"></span><button class="btn primary" id="trimSave">Save clip…</button></div>
       </section>
       <section class="card"><h2>Saved clips<span class="spacer"></span><button class="btn ghost" data-clear-jobs="trim">Clear</button></h2><div class="list" id="jobs-trim"></div><div class="empty" data-jobs-empty="trim">Saved clips show up here.</div></section>
     </section>
 
     <!-- ============ Shrink to size ============ -->
     <section class="page" id="page-shrink" hidden>
-      <div class="page-head"><div><h1>Shrink to size</h1><p>Make a video or picture small enough to send. When it's ready it's on your clipboard: press Ctrl+V in Discord, WhatsApp or Explorer. The original stays as it is.</p></div></div>
+      <div class="page-head"><div><h1>Shrink to size</h1><p>Make a video or picture small enough to send. When it's ready it's on your clipboard: press Ctrl+V in Discord, WhatsApp or Explorer. The original stays as it is.</p></div><div class="page-actions"></div></div>
       <section class="card" id="shrinkEmpty"><div class="drop" id="shrinkDrop"><div class="orb"><svg class="i"><use href="#i-shrink"/></svg></div><strong>Drop a video or picture here</strong><span>or click to choose · you can also right-click a file in Explorer</span></div></section>
       <section class="card" id="shrinkWork" hidden>
         <div class="pdf-bar"><b id="shrinkName" translate="no"></b><span class="muted small" id="shrinkMeta"></span><span class="spacer"></span><button class="btn small ghost" id="shrinkOther">Other file…</button></div>
         <div class="field" style="margin-top:14px"><span>Make it fit</span><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="seg" id="shrinkPreset"></div><input class="input" id="shrinkMB" type="number" min="0.5" step="0.5" value="10" style="width:90px" aria-label="Size limit in MB"><span class="muted small">MB</span></div></div>
         <p class="muted small" id="shrinkPlan" style="margin:12px 0 0"></p>
         <div class="vault-warn" id="shrinkWarn" hidden role="alert"><svg class="i"><use href="#i-info"/></svg><div><div id="shrinkWarnText"></div><div class="pdf-bar" style="margin-top:10px"><button class="btn small" id="shrinkTrim">Trim it first…</button><button class="btn small ghost" id="shrinkAnyway">Shrink anyway</button></div></div></div>
-        <div class="pdf-bar" style="margin-top:14px"><button class="btn primary" id="shrinkGo">Shrink</button><button class="btn" id="shrinkCancel" hidden>Cancel</button></div>
+        <div class="pdf-bar" style="margin-top:14px"><span class="spacer"></span><button class="btn" id="shrinkCancel" hidden>Cancel</button><button class="btn primary" id="shrinkGo">Shrink</button></div>
         <div class="shrink-prog" id="shrinkProg" hidden><div class="bar"><i id="shrinkFill"></i></div><span class="muted small" id="shrinkProgText"></span></div>
       </section>
       <section class="card" id="shrinkResult" hidden>
@@ -204,7 +204,7 @@
     </section>
     <!-- ============ Encrypted vault ============ -->
     <section class="page" id="page-vault" hidden>
-      <div class="page-head"><div><h1>Vault</h1><p>Files locked with your password (AES-256). Only this password opens them, on this PC or any other.</p></div><button class="btn" id="vaultLockBtn" hidden><svg class="i"><use href="#i-lock"/></svg> Lock now</button></div>
+      <div class="page-head"><div><h1>Vault</h1><p>Files locked with your password (AES-256). Only this password opens them, on this PC or any other.</p></div><div class="page-actions"><button class="btn" id="vaultLockBtn" hidden><svg class="i"><use href="#i-lock"/></svg> Lock now</button></div></div>
 
       <section class="card" id="vaultSetup" hidden>
         <h2>Create your vault</h2>
@@ -216,7 +216,7 @@
         </div>
         <div class="vault-warn"><svg class="i"><use href="#i-info"/></svg><div><b>There is no "forgot password".</b> Swiftlane never stores or sends your password, so if you lose it, nobody can open these files. Write it down somewhere safe.</div></div>
         <label class="check" style="margin-top:12px"><input type="checkbox" id="vaultUnderstand"> I understand: without this password the files are gone for good</label>
-        <div class="pdf-bar" style="margin-top:14px"><button class="btn primary" id="vaultCreate">Create vault</button><span class="spacer"></span><span class="muted small">Folder: <span id="vaultFolder" translate="no"></span></span><button class="btn small ghost" id="vaultOther">Change…</button></div>
+        <div class="pdf-bar" style="margin-top:14px"><span class="muted small">Folder: <span id="vaultFolder" translate="no"></span></span><button class="btn small ghost" id="vaultOther">Change…</button><span class="spacer"></span><button class="btn primary" id="vaultCreate">Create vault</button></div>
       </section>
 
       <section class="card vault-locked" id="vaultLocked" hidden>
@@ -246,17 +246,18 @@
 
     <!-- ============ Storage & Cleanup (DiskCleaner-inspired workspace: Drive map + Quick clean + Downloads + Games) ============ -->
     <section class="page" id="page-diskmap" hidden>
-      <div class="page-head st-page-head">
-        <div class="st-head-copy">
+      <div class="page-head">
+        <div>
           <h1>Storage &amp; Cleanup</h1>
           <p>Tick what you want gone. Everything unticked is kept. Nothing is removed until you click Remove and confirm.</p>
         </div>
-        <div class="st-tabs" id="stModeTabs" role="tablist" aria-label="Storage &amp; Cleanup sections">
-          <button data-v="map" class="on" role="tab" aria-selected="true"><svg class="i"><use href="#i-disk"/></svg><span>Drive map</span></button>
-          <button data-v="quick" role="tab" aria-selected="false"><svg class="i"><use href="#i-shield"/></svg><span>Quick clean</span><span class="st-tab-badge good" id="stBadgeQuick" hidden></span></button>
-          <button data-v="downloads" role="tab" aria-selected="false"><svg class="i"><use href="#i-download"/></svg><span>Downloads</span><span class="st-tab-badge" id="stBadgeDownloads" hidden></span></button>
-          <button data-v="games" role="tab" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg><span>Games</span><span class="st-tab-badge" id="stBadgeGames" hidden></span></button>
-        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="st-tabs" id="stModeTabs" role="tablist" aria-label="Storage &amp; Cleanup sections">
+        <button data-v="map" class="on" role="tab" aria-selected="true"><svg class="i"><use href="#i-disk"/></svg><span>Drive map</span></button>
+        <button data-v="quick" role="tab" aria-selected="false"><svg class="i"><use href="#i-shield"/></svg><span>Quick clean</span><span class="st-tab-badge good" id="stBadgeQuick" hidden></span></button>
+        <button data-v="downloads" role="tab" aria-selected="false"><svg class="i"><use href="#i-download"/></svg><span>Downloads</span><span class="st-tab-badge" id="stBadgeDownloads" hidden></span></button>
+        <button data-v="games" role="tab" aria-selected="false"><svg class="i"><use href="#i-grid"/></svg><span>Games</span><span class="st-tab-badge" id="stBadgeGames" hidden></span></button>
       </div>
 
       <section class="card cl-space-card" id="clSpaceCard" hidden>
@@ -472,7 +473,7 @@
 
     <!-- ============ Duplicate file finder ============ -->
     <section class="page" id="page-duplicates" hidden>
-      <div class="page-head"><div><h1>Duplicate finder</h1><p>Find exact byte-for-byte duplicate files using multi-core SHA-256 hashing. Nothing is touched until you choose it, and deleted copies only go to the Recycle Bin.</p></div></div>
+      <div class="page-head"><div><h1>Duplicate finder</h1><p>Find exact byte-for-byte duplicate files using multi-core SHA-256 hashing. Nothing is touched until you choose it, and deleted copies only go to the Recycle Bin.</p></div><div class="page-actions"></div></div>
       <section class="card">
         <h2>Choose where to scan</h2>
         <div class="dm-drives" id="dupDrives"></div>
@@ -513,7 +514,7 @@
 
     <!-- ============ Instant file search ============ -->
     <section class="page" id="page-findfiles" hidden>
-      <div class="page-head"><div><h1>Find files</h1><p>Search hundreds of thousands of files in milliseconds. Scans your folders with zero elevation, or run an optional read-only NTFS MFT scan as admin.</p></div></div>
+      <div class="page-head"><div><h1>Find files</h1><p>Search hundreds of thousands of files in milliseconds. Scans your folders with zero elevation, or run an optional read-only NTFS MFT scan as admin.</p></div><div class="page-actions"><button class="btn primary" id="findIndexHome"><svg class="i"><use href="#i-refresh"/></svg> Index my files</button></div></div>
       <section class="card">
         <div class="ff-bar">
           <div class="ff-input-wrap">
@@ -530,7 +531,6 @@
           </div>
         </div>
         <div class="pdf-bar" style="margin-top:12px">
-          <button class="btn primary" id="findIndexHome"><svg class="i"><use href="#i-refresh"/></svg> Index my files</button>
           <button class="btn" id="findPick"><svg class="i"><use href="#i-folder"/></svg> Index folder…</button>
           <span class="spacer"></span>
           <select class="input" id="findMftDrive" style="width:auto;padding:6px 28px 6px 10px" title="NTFS drive for full MFT scan"></select>
@@ -548,7 +548,7 @@
     <section class="page" id="page-startup" hidden>
       <div class="page-head">
         <div><h1>Startup check</h1><p>Everything that runs automatically when Windows starts. Toggles are reversible and match Task Manager — nothing is deleted.</p></div>
-        <button class="btn primary" id="stRefresh"><svg class="i"><use href="#i-refresh"/></svg> Refresh</button>
+        <div class="page-actions"><button class="btn primary" id="stRefresh"><svg class="i"><use href="#i-refresh"/></svg> Refresh</button></div>
       </div>
       <div class="dup-stats">
         <div class="card dup-stat"><small>Total entries</small><b id="stTotal">0</b></div>
@@ -582,6 +582,7 @@
           <h1>BIOS update USB</h1>
           <p>Detect your motherboard, verify the BIOS file, and copy it safely to a FAT32 USB stick.</p>
         </div>
+        <div class="page-actions"></div>
       </div>
 
       <div class="bios-flow">
@@ -685,8 +686,9 @@
     <section class="page" id="page-qrstudio" hidden>
       <div class="page-head">
         <div><h1>QR Studio</h1><p>Create offline Wi-Fi, link, and contact QR codes — or drop or paste a screenshot to decode any QR locally.</p></div>
-        <div class="seg" id="qrTab"><button data-v="make" class="on">Make QR</button><button data-v="scan">Decode image</button></div>
+        <div class="page-actions"></div>
       </div>
+      <div class="seg page-tabs" id="qrTab"><button data-v="make" class="on">Make QR</button><button data-v="scan">Decode image</button></div>
       <div id="qrMakePanel">
         <div class="grid-side">
           <section class="card">
@@ -745,7 +747,7 @@
 
     <!-- ============ Network scanner ============ -->
     <section class="page" id="page-netscan" hidden>
-      <div class="page-head"><div><h1>Network devices</h1><p>Who's on your home network right now. Only your own network is checked, with one ping per address: no ports are tried and nothing is sent anywhere else.</p></div><button class="btn primary" id="netScan">Scan now</button></div>
+      <div class="page-head"><div><h1>Network devices</h1><p>Who's on your home network right now. Only your own network is checked, with one ping per address: no ports are tried and nothing is sent anywhere else.</p></div><div class="page-actions"><button class="btn primary" id="netScan">Scan now</button></div></div>
       <section class="card">
         <div class="setting" style="border:0;padding-top:0"><div><b>Tell me when a new device joins</b><small>Checks every 10 minutes while Swiftlane runs and shows a notification.</small></div><label class="switch"><input type="checkbox" id="netWatch"><span></span></label></div>
       </section>
@@ -761,7 +763,7 @@
 
     <!-- ============ Is my PC exposed? ============ -->
     <section class="page" id="page-exposure" hidden>
-      <div class="page-head"><div><h1>Is my PC exposed?</h1><p>A look at the ways into this PC: firewall, open doors, remote access and your router. Only reads; nothing changes unless you click a fix.</p></div><button class="btn primary" id="xpRun">Check now</button></div>
+      <div class="page-head"><div><h1>Is my PC exposed?</h1><p>A look at the ways into this PC: firewall, open doors, remote access and your router. Only reads; nothing changes unless you click a fix.</p></div><div class="page-actions"><button class="btn primary" id="xpRun">Check now</button></div></div>
       <div id="xpResult" hidden>
         <section class="card xp-verdict" id="xpVerdict"><div class="xp-badge"><svg class="i"><use href="#i-radar"/></svg></div><div><h2 id="xpVerdictTitle" style="margin:0 0 4px"></h2><p class="muted small" id="xpVerdictText" style="margin:0"></p></div></section>
         <section class="card"><h2>What was checked</h2><div class="xp-list" id="xpFindings"></div></section>
@@ -774,14 +776,14 @@
 
     <!-- ============ Send to contacts ============ -->
     <section class="page" id="page-contacts" hidden>
-      <div class="page-head"><div><h1>Send to contacts</h1><p>Straight from this PC to another Swiftlane: no link, no upload, no ports to open. For people without Swiftlane, make a link instead.</p></div></div>
+      <div class="page-head"><div><h1>Send to contacts</h1><p>Straight from this PC to another Swiftlane: no link, no upload, no ports to open. For people without Swiftlane, make a link instead.</p></div><div class="page-actions"></div></div>
       <p class="rm-status" id="pcStatus" style="margin:0 0 16px"></p>
       <div class="grid2">
         <section class="card"><h2>Send</h2>
           <div class="drop" id="pcDrop"><div class="orb"><svg class="i"><use href="#i-up"/></svg></div><strong>Drop files here</strong><span>or click to choose</span></div>
           <div id="pcFilesWrap" hidden><div class="pdf-bar" style="margin:12px 0 6px"><b id="pcFilesInfo"></b><span class="spacer"></span><button class="btn small ghost" id="pcClear">Clear</button></div><div class="list" id="pcFiles"></div></div>
           <div class="field" style="margin-top:14px"><span>To</span><div class="chips" id="pcPick"></div><small class="muted" id="pcPickEmpty">Add a contact below first.</small></div>
-          <div class="pdf-bar" style="margin-top:14px"><button class="btn primary" id="pcSend" disabled>Send</button><span class="spacer"></span><button class="btn ghost" id="pcLink"><svg class="i"><use href="#i-link"/></svg> Make a link instead</button></div>
+          <div class="pdf-bar" style="margin-top:14px"><button class="btn ghost" id="pcLink"><svg class="i"><use href="#i-link"/></svg> Make a link instead</button><span class="spacer"></span><button class="btn primary" id="pcSend" disabled>Send</button></div>
         </section>
         <section class="card"><h2>Transfers</h2><div class="list" id="pcTransfers"></div><div class="empty" id="pcTransfersEmpty">Sending and receiving shows up here. Received files also go to your Received list.</div></section>
       </div>
@@ -802,7 +804,7 @@
 
     <!-- ============ World clock ============ -->
     <section class="page" id="page-worldclock" hidden>
-      <div class="page-head"><div><h1>World clock</h1><p>Live times around the world. Drag along the planner to see any moment everywhere.</p></div><button class="btn" id="wcAddBtn"><svg class="i"><use href="#i-plus"/></svg> Add city</button></div>
+      <div class="page-head"><div><h1>World clock</h1><p>Live times around the world. Drag along the planner to see any moment everywhere.</p></div><div class="page-actions"><button class="btn primary" id="wcAddBtn"><svg class="i"><use href="#i-plus"/></svg> Add city</button></div></div>
       <section class="card wc-add" id="wcAdd" hidden><input class="input" id="wcSearch" placeholder="Search a city or country" autocomplete="off" spellcheck="false"><div class="wc-results" id="wcResults"></div></section>
       <section class="card wc-mapcard"><div class="wc-map" id="wcMap"><canvas id="wcCanvas"></canvas><div class="wc-sun" id="wcSun" title="Where the sun is overhead right now"></div><div class="wc-pins" id="wcPins"></div></div></section>
       <div class="wc-cards" id="wcCards"></div>
@@ -814,7 +816,7 @@
 
     <!-- ============ PC remote ============ -->
     <section class="page" id="page-remote" hidden>
-      <div class="page-head"><div><h1>PC remote</h1><p>Control music, volume and slides on this PC from your phone.</p></div></div>
+      <div class="page-head"><div><h1>PC remote</h1><p>Control music, volume and slides on this PC from your phone.</p></div><div class="page-actions"></div></div>
       <section class="card">
         <div class="setting" style="border:0;padding-top:0"><div><b>Let paired phones use the remote</b><small>Only phones with your pairing code. Off until you switch it on.</small></div><label class="switch"><input type="checkbox" id="rmOn"><span></span></label></div>
         <div class="setting" id="rmPowerRow" hidden><div><b>Also allow sleep and shut down</b><small>Shutting down always gives a 60-second warning you can cancel. Locking the PC works without this.</small></div><label class="switch"><input type="checkbox" id="rmPower"><span></span></label></div>
@@ -835,7 +837,7 @@
 
     <!-- ============ Share links ============ -->
     <section class="page" id="page-share" hidden>
-      <div class="page-head"><div><h1>Share links</h1><p>Send files to anyone with a link. Files stay on this PC and are sent from here while Swiftlane is open.</p></div></div>
+      <div class="page-head"><div><h1>Share links</h1><p>Send files to anyone with a link. Files stay on this PC and are sent from here while Swiftlane is open.</p></div><div class="page-actions"></div></div>
       <div class="notice" id="shNotice" hidden><svg class="i"><use href="#i-info"/></svg><div class="sh-notice-body"><span id="shNoticeText"></span><div class="sh-notice-acts" id="shNoticeActs"></div></div></div>
       <div class="grid-side">
         <section class="card">
@@ -878,7 +880,7 @@
 
     <!-- ============ File converter ============ -->
     <section class="page" id="page-converter" hidden>
-      <div class="page-head"><div><h1>File converter</h1><p>Images, videos, audio and PDFs. Originals are never changed.</p></div></div>
+      <div class="page-head"><div><h1>File converter</h1><p>Images, videos, audio and PDFs. Originals are never changed.</p></div><div class="page-actions"></div></div>
       <div class="grid-side">
         <div>
           <section class="card">
@@ -909,7 +911,7 @@
 
     <!-- ============ Image tools ============ -->
     <section class="page" id="page-images" hidden>
-      <div class="page-head"><div><h1>Image editor</h1><p>Crop and resize with the mouse, straighten, adjust colours, compress. Saved as “name (edited)”.</p></div></div>
+      <div class="page-head"><div><h1>Image editor</h1><p>Crop and resize with the mouse, straighten, adjust colours, compress. Saved as “name (edited)”.</p></div><div class="page-actions"></div></div>
       <div class="editor">
         <section class="card editor-main">
           <div class="ed-toolbar">
@@ -963,7 +965,7 @@
     </section>
 
     <section class="page" id="page-downloader" hidden>
-      <div class="page-head"><div><h1>Video downloader</h1><p>YouTube and many other sites. You choose where each download is saved.</p></div></div>
+      <div class="page-head"><div><h1>Video downloader</h1><p>YouTube and many other sites. You choose where each download is saved.</p></div><div class="page-actions"></div></div>
       <section class="card">
         <div class="url-row">
           <input class="input" id="dlUrl" placeholder="Paste a video or playlist link" spellcheck="false">
@@ -976,7 +978,7 @@
           <span class="label" style="margin-top:16px">Download as</span>
           <div class="chips" id="dlChoices"></div>
           <label class="check" id="dlPlaylistWrap" style="margin-top:12px" hidden><input type="checkbox" id="dlPlaylist"> Download the whole playlist</label>
-          <div style="margin-top:16px; display:flex; gap:10px; align-items:center"><button class="btn primary big" id="dlGo">Download</button><span class="muted small">Only download videos you have the right to save.</span></div>
+          <div style="margin-top:16px; display:flex; gap:10px; align-items:center"><span class="muted small">Only download videos you have the right to save.</span><span class="spacer"></span><button class="btn primary big" id="dlGo">Download</button></div>
         </div>
         <div class="notice" id="dlNode" style="margin-top:14px" hidden><svg class="i"><use href="#i-info"/></svg><span>Node.js wasn't found. YouTube may only offer some formats without it.</span></div>
       </section>
@@ -989,14 +991,14 @@
 
     <!-- ============ Currency ============ -->
     <section class="page" id="page-currency" hidden>
-      <div class="page-head"><div><h1>Currency converter</h1><p>European Central Bank reference rates, updated every working day.</p></div></div>
+      <div class="page-head"><div><h1>Currency converter</h1><p>European Central Bank reference rates, updated every working day.</p></div><div class="page-actions"><button class="btn" id="curRefresh"><svg class="i"><use href="#i-refresh"/></svg>Update rates</button></div></div>
       <section class="card">
         <div class="money">
           <div class="field"><span>Amount</span><input class="input amount" id="curAmount" type="number" value="100" step="any"><select class="input" id="curFrom"></select></div>
           <button class="btn swap" id="curSwap" title="Swap"><svg class="i"><use href="#i-swap"/></svg></button>
           <div class="field"><span>Converted</span><div class="result" id="curResult">—</div><select class="input" id="curTo"></select></div>
         </div>
-        <div class="rate-line"><span id="curRate"></span><span class="spacer"></span><span id="curDate"></span><button class="btn ghost" id="curRefresh"><svg class="i"><use href="#i-refresh"/></svg>Update rates</button></div>
+        <div class="rate-line"><span id="curRate"></span><span class="spacer"></span><span id="curDate"></span></div>
         <div class="notice" id="curError" style="margin-top:12px" hidden><svg class="i"><use href="#i-info"/></svg><span></span></div>
       </section>
       <section class="card"><h2 id="curQuickTitle">Quick view</h2><div class="quick" id="curQuick"></div></section>
@@ -1004,7 +1006,7 @@
 
     <!-- ============ Calculator ============ -->
     <section class="page" id="page-calculator" hidden>
-      <div class="page-head"><div><h1>Calculator</h1><p>Scientific, modelled on the Casio fx-87DE X ClassWiz.</p></div><button class="btn" id="calcPop" title="Open the calculator in its own small window that stays on top of other windows"><svg class="i"><use href="#i-popout"/></svg>Pop out</button><button class="btn" id="calcTop" hidden title="Keep this window above other windows"><svg class="i"><use href="#i-pin"/></svg>Keep on top</button></div>
+      <div class="page-head"><div><h1>Calculator</h1><p>Scientific, modelled on the Casio fx-87DE X ClassWiz.</p></div><div class="page-actions"><button class="btn" id="calcPop" title="Open the calculator in its own small window that stays on top of other windows"><svg class="i"><use href="#i-popout"/></svg>Pop out</button><button class="btn" id="calcTop" hidden title="Keep this window above other windows"><svg class="i"><use href="#i-pin"/></svg>Keep on top</button></div></div>
       <div class="seg calc-modes" id="calcModes"></div>
       <div id="calcBody"></div>
     </section>
@@ -1013,11 +1015,12 @@
     <section class="page" id="page-airplay" hidden>
       <div class="page-head">
         <div><h1>Screen mirroring</h1><p>Show a phone's or a laptop's screen on this PC, in its own window that you can make full screen.</p></div>
-        <div class="seg" id="smTabs">
-          <button class="on" data-v="airplay">iPhone, iPad &amp; Mac</button>
-          <button data-v="miracast">Android</button>
-          <button data-v="browser">Browser</button>
-        </div>
+        <div class="page-actions"></div>
+      </div>
+      <div class="seg page-tabs" id="smTabs">
+        <button class="on" data-v="airplay">iPhone, iPad &amp; Mac</button>
+        <button data-v="miracast">Android</button>
+        <button data-v="browser">Browser</button>
       </div>
 
       <div class="sm-panel" data-sm-panel="airplay">
@@ -1088,7 +1091,7 @@
 
     <!-- ============ Speed test ============ -->
     <section class="page" id="page-speedtest" hidden>
-      <div class="page-head"><div><h1>Speed test</h1><p>Download, upload and ping, measured against Cloudflare's nearest server.</p></div></div>
+      <div class="page-head"><div><h1>Speed test</h1><p>Download, upload and ping, measured against Cloudflare's nearest server.</p></div><div class="page-actions"><button class="btn primary" id="spStart">Start test</button></div></div>
       <section class="card speed-card">
         <div class="gauge-wrap">
           <svg class="gauge" viewBox="0 0 300 200"><path class="gauge-bg" d=""/><path class="gauge-fg" id="gaugeFg" d=""/><g id="gaugeTicks"></g></svg>
@@ -1100,8 +1103,7 @@
           <div><small>↓ Download</small><b id="spDown">–</b><span>Mbps</span></div>
           <div><small>↑ Upload</small><b id="spUp">–</b><span>Mbps</span></div>
         </div>
-        <div style="display:flex; justify-content:center; gap:10px; margin-top:18px"><button class="btn primary big" id="spStart">Start test</button></div>
-        <p class="muted small" id="spServer" style="text-align:center; margin:12px 0 0"></p>
+        <p class="muted small" id="spServer" style="text-align:center; margin:16px 0 0"></p>
         <p class="err small" id="spError" style="text-align:center" hidden></p>
       </section>
       <section class="card"><h2>Earlier results</h2><div class="list" id="spHistory"></div><div class="empty" id="spEmpty">Your results show up here.</div></section>
@@ -1109,14 +1111,13 @@
 
     <!-- ============ Ad blocker test ============ -->
     <section class="page" id="page-adblock" hidden>
-      <div class="page-head"><div><h1>Ad blocker test</h1><p>Checks whether ad, tracker and analytics domains are blocked on this PC or your network.</p></div></div>
+      <div class="page-head"><div><h1>Ad blocker test</h1><p>Checks whether ad, tracker and analytics domains are blocked on this PC or your network.</p></div><div class="page-actions"><button class="btn primary" id="abRun">Run test</button></div></div>
       <section class="card">
         <div class="ab-top">
           <div class="score-ring gauge-ring" id="abRing"><b id="abScore">–</b><small>blocked</small></div>
           <div class="ab-summary">
             <h2 id="abHeadline" style="margin-bottom:6px">Not tested yet</h2>
-            <p class="muted" id="abDetail" style="margin:0 0 12px">Takes a couple of seconds.</p>
-            <button class="btn primary" id="abRun">Run test</button>
+            <p class="muted" id="abDetail" style="margin:0">Takes a couple of seconds.</p>
           </div>
         </div>
         <div class="notice" style="margin-top:16px"><svg class="i"><use href="#i-info"/></svg><span>This tests blocking for the whole PC or network: DNS services like AdGuard DNS or NextDNS, a Pi-hole, your router or the hosts file. Browser extensions such as uBlock Origin only work inside your browser, so no app can see them.</span></div>
@@ -1127,7 +1128,7 @@
 
     <!-- ============ Phone camera ============ -->
     <section class="page" id="page-phonecam" hidden>
-      <div class="page-head"><div><h1>Phone camera</h1><p>Photos you take with Camera / Scan on your phone wait here. Use one as a photo, or flatten a page into a clean scan. Nothing is saved until you click.</p></div></div>
+      <div class="page-head"><div><h1>Phone camera</h1><p>Photos you take with Camera / Scan on your phone wait here. Use one as a photo, or flatten a page into a clean scan. Nothing is saved until you click.</p></div><div class="page-actions"></div></div>
       <div id="camListView">
         <section class="card">
           <h2>Photos<span class="spacer"></span><button class="btn ghost" id="camClear" hidden>Remove all</button><button class="btn" id="camAddPc">Add pictures from this PC…</button></h2>
@@ -1174,7 +1175,7 @@
 
     <!-- ============ Connect ============ -->
     <section class="page" id="page-connect" hidden>
-      <div class="page-head"><div><h1>Connect phone</h1><p>Pair your phone once; it stays paired.</p></div></div>
+      <div class="page-head"><div><h1>Connect phone</h1><p>Pair your phone once; it stays paired.</p></div><div class="page-actions"></div></div>
       <div class="grid2">
         <section class="card">
           <h2>Pair your phone</h2>
@@ -1217,7 +1218,7 @@
 
     <!-- ============ Settings ============ -->
     <section class="page" id="page-settings" hidden>
-      <div class="page-head"><div><h1>Settings</h1><p id="settingsSub"></p></div></div>
+      <div class="page-head"><div><h1>Settings</h1><p id="settingsSub"></p></div><div class="page-actions"></div></div>
       <div class="grid2">
         <div>
           <section class="card">
