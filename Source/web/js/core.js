@@ -106,6 +106,7 @@ function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'page-' + name);
   document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.page === name));
   if (App.syncSidebarActive) App.syncSidebarActive(name);
+  if (App.syncPinButton) App.syncPinButton(name);
   if (App.recordToolVisit) App.recordToolVisit(name);
   try { localStorage.setItem('swiftlane-page', name); } catch (e) {}
   const page = App.pages[name];

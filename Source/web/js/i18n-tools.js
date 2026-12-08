@@ -123,7 +123,7 @@ Object.assign(I18N.de, { 'Encrypted connection': 'Verschlüsselte Verbindung', '
   '+ New folder': '+ Neuer Ordner', 'Folder name:': 'Ordnername:', 'Folder made · drag tools onto it': 'Ordner erstellt · zieh Werkzeuge darauf', 'Folder deleted': 'Ordner gelöscht',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Ordner umbenennen oder leer lassen zum Löschen (die Werkzeuge wandern nach oben):',
   'Files & media': 'Dateien & Medien', 'Everyday': 'Alltag', 'Network': 'Netzwerk', 'More': 'Mehr', 'Switched off in Settings': 'In den Einstellungen ausgeschaltet',
-  'Pin to the top of the sidebar': 'Oben in der Seitenleiste anheften', 'Unpin from the top of the sidebar': 'Nicht mehr oben anheften', 'Check for updates': 'Nach Updates suchen', 'Change background': 'Hintergrund ändern',
+  'Pin': 'Anheften', 'Unpin': 'Lösen', 'Pin to the top of the sidebar': 'Oben in der Seitenleiste anheften', 'Unpin from the top of the sidebar': 'Nicht mehr oben anheften', 'Check for updates': 'Nach Updates suchen', 'Change background': 'Hintergrund ändern',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ wählen · Enter öffnen · Esc schließen', 'Click to open or close · right-click to rename or delete': 'Klicken zum Öffnen/Schließen · Rechtsklick zum Umbenennen oder Löschen' });
 Object.assign(I18N.pl, { 'Encrypted connection': 'Szyfrowane połączenie', 'Encrypts everything between your phone and this PC, even at home. Set it up once per phone.': 'Szyfruje wszystko między telefonem a komputerem, także w domu. Ustaw raz na każdym telefonie.',
   '1. Install the certificate': '1. Zainstaluj certyfikat', "Scan with your phone's camera and follow the steps there.": 'Zeskanuj aparatem telefonu i wykonaj kroki.',
@@ -141,7 +141,7 @@ Object.assign(I18N.pl, { 'Encrypted connection': 'Szyfrowane połączenie', 'Enc
   '+ New folder': '+ Nowy folder', 'Folder name:': 'Nazwa folderu:', 'Folder made · drag tools onto it': 'Folder utworzony · przeciągnij na niego narzędzia', 'Folder deleted': 'Folder usunięty',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Zmień nazwę folderu albo zostaw puste, aby go usunąć (narzędzia trafią na górę):',
   'Files & media': 'Pliki i media', 'Everyday': 'Na co dzień', 'Network': 'Sieć', 'More': 'Więcej', 'Switched off in Settings': 'Wyłączone w ustawieniach',
-  'Pin to the top of the sidebar': 'Przypnij na górze paska', 'Unpin from the top of the sidebar': 'Odepnij z góry paska', 'Check for updates': 'Sprawdź aktualizacje', 'Change background': 'Zmień tło',
+  'Pin': 'Przypnij', 'Unpin': 'Odepnij', 'Pin to the top of the sidebar': 'Przypnij na górze paska', 'Unpin from the top of the sidebar': 'Odepnij z góry paska', 'Check for updates': 'Sprawdź aktualizacje', 'Change background': 'Zmień tło',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ wybór · Enter otwiera · Esc zamyka', 'Click to open or close · right-click to rename or delete': 'Kliknij, aby otworzyć/zamknąć · prawy przycisk, aby zmienić nazwę lub usunąć' });
 Object.assign(I18N.it, { 'Encrypted connection': 'Connessione cifrata', 'Encrypts everything between your phone and this PC, even at home. Set it up once per phone.': 'Cifra tutto tra telefono e PC, anche a casa. Da configurare una volta per telefono.',
   '1. Install the certificate': '1. Installa il certificato', "Scan with your phone's camera and follow the steps there.": 'Inquadra con la fotocamera e segui i passaggi.',
@@ -159,7 +159,7 @@ Object.assign(I18N.it, { 'Encrypted connection': 'Connessione cifrata', 'Encrypt
   '+ New folder': '+ Nuova cartella', 'Folder name:': 'Nome cartella:', 'Folder made · drag tools onto it': 'Cartella creata · trascinaci gli strumenti', 'Folder deleted': 'Cartella eliminata',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Rinomina la cartella o lascia vuoto per eliminarla (gli strumenti vanno in cima):',
   'Files & media': 'File e media', 'Everyday': 'Quotidiano', 'Network': 'Rete', 'More': 'Altro', 'Switched off in Settings': 'Disattivato nelle impostazioni',
-  'Pin to the top of the sidebar': 'Fissa in cima alla barra', 'Unpin from the top of the sidebar': 'Rimuovi dalla cima della barra', 'Check for updates': 'Cerca aggiornamenti', 'Change background': 'Cambia sfondo',
+  'Pin': 'Fissa', 'Unpin': 'Stacca', 'Pin to the top of the sidebar': 'Fissa in cima alla barra', 'Unpin from the top of the sidebar': 'Rimuovi dalla cima della barra', 'Check for updates': 'Cerca aggiornamenti', 'Change background': 'Cambia sfondo',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ scegli · Invio apre · Esc chiude', 'Click to open or close · right-click to rename or delete': 'Clic per aprire/chiudere · clic destro per rinominare o eliminare' });
 
 Object.assign(I18N.de, { 'Swiftlane in the right-click menu': 'Swiftlane im Rechtsklickmenü', 'Share, send to phone or convert files straight from File Explorer. On Windows 11 they\'re under “Show more options”.': 'Dateien direkt im Explorer teilen, ans Handy senden oder umwandeln. Unter Windows 11 unter „Weitere Optionen anzeigen“.', 'Added to the right-click menu': 'Zum Rechtsklickmenü hinzugefügt', 'Removed from the right-click menu': 'Aus dem Rechtsklickmenü entfernt' });

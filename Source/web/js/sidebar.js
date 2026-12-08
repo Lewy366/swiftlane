@@ -94,6 +94,7 @@ const DEFAULT_LAYOUT = {
       const badge = el('span', 'badge'); badge.id = BADGE_IDS[t.id]; badge.hidden = true; b.append(badge);
     }
     b.onclick = () => showPage(t.id);
+    b.oncontextmenu = e => toolMenu(e, t.id);
     b.ondragstart = e => { e.dataTransfer.setData('text/x-swiftlane-tool', t.id); e.dataTransfer.effectAllowed = 'move'; b.classList.add('dragging-tool'); };
     b.ondragend = () => b.classList.remove('dragging-tool');
     dropTarget(b, id => moveTool(id, place(t.id)));
@@ -187,7 +188,35 @@ const DEFAULT_LAYOUT = {
       if (!dest) { dest = { name: (tl && tl.home) || 'More', items: [], open: true }; layout.folders.push(dest); }
       dest.items.push(id);
     } else { p.list.splice(p.index, 1); layout.pinned.push(id); }
-    save(); render();
+    save(); render(); syncPinButton(App.page);
+  }
+  // Right-click a tool (sidebar or Home) to pin or unpin it.
+  function closeToolMenu() { document.querySelectorAll('.ctx-menu').forEach(m => m.remove()); }
+  function toolMenu(e, id) {
+    e.preventDefault(); closeToolMenu();
+    const m = el('div', 'ctx-menu'); m.setAttribute('role', 'menu');
+    const b = el('button', null, App.isToolPinned(id) ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar');
+    b.setAttribute('role', 'menuitem');
+    b.onclick = () => { closeToolMenu(); togglePin(id); };
+    m.append(b); document.body.append(m);
+    m.style.left = Math.max(8, Math.min(e.clientX, innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
+    b.focus();
+  }
+  document.addEventListener('click', closeToolMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeToolMenu(); });
+  window.addEventListener('blur', closeToolMenu);
+  // The pin button in a tool page's head.
+  function syncPinButton(page) {
+    document.querySelectorAll('.pin-btn').forEach(b => b.remove());
+    const slot = tool(page) && document.querySelector(`#page-${page} .page-actions`);
+    if (!slot) return;
+    const on = App.isToolPinned(page);
+    const b = el('button', 'btn ghost pin-btn', on ? 'Unpin' : 'Pin');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar';
+    b.onclick = () => togglePin(page);
+    slot.append(b);
   }
   App.renderSidebar = render;
   App.getToolGroups = () => {
@@ -200,6 +229,9 @@ const DEFAULT_LAYOUT = {
   };
   App.isToolPinned = id => ensureLayout().pinned.includes(id);
   App.toggleToolPin = togglePin;
+  App.togglePin = togglePin;
+  App.toolMenu = toolMenu;
+  App.syncPinButton = syncPinButton;
   App.isToolEnabled = enabled;
   App.syncSidebarActive = page => {
     document.querySelectorAll('#navTools .folder').forEach(f => {
