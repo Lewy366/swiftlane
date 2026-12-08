@@ -98,7 +98,10 @@
   }
   function renderBackground() {
     const has = !!App.hasBg, th = App.state.theme;
-    $('bgInfo').textContent = !has ? 'Swiftlane wallpaper' : App.bgKind === 'video' ? 'Your video' : App.bgKind === 'anim' ? 'Your animation' : 'Your picture';
+    $('bgInfo').textContent = !has ? 'Plain' : App.bgKind === 'video' ? 'Your video' : App.bgKind === 'anim' ? 'Your animation' : 'Your picture';
+    let note = $('bgNote');
+    if (!note) { note = el('small', 'muted', 'Panels stay solid on top of it, so text is always easy to read.'); note.id = 'bgNote'; note.style.display = 'block'; $('bgInfo').after(note); }
+    note.hidden = !has;
     $('bgClear').hidden = !has; $('bgControls').hidden = !has;
     $('bgBlurOn').checked = th.blur_on !== false; $('bgBlurRow').hidden = th.blur_on === false;
     $('bgBlur').value = th.blur; $('bgBlurVal').textContent = th.blur;

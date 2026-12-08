@@ -56,19 +56,19 @@ I18N_PATTERNS.it.push([/^(\d+) of (\d+) ad and tracker domains are blocked on th
 
 // Appearance: light/dark, backgrounds, readability
 Object.assign(I18N.de, { 'Light, dark, or follow Windows': 'Hell, dunkel oder wie Windows', 'Dark': 'Dunkel', 'Light': 'Hell', 'Auto': 'Auto',
-  'Background': 'Hintergrund', 'Swiftlane wallpaper': 'Swiftlane-Hintergrund', 'Your video': 'Dein Video', 'Your animation': 'Deine Animation',
+  'Background': 'Hintergrund', 'Plain': 'Schlicht', 'Panels stay solid on top of it, so text is always easy to read.': 'Die Flächen bleiben darüber deckend, damit Text immer gut lesbar ist.', 'Your video': 'Dein Video', 'Your animation': 'Deine Animation',
   'Blur the background': 'Hintergrund weichzeichnen', "The glass always blurs what's behind it; this blurs the whole background too": 'Das Glas zeichnet immer weich, was dahinter liegt; das hier zeichnet den ganzen Hintergrund weich',
   'Swiftlane toned down the background behind the text so everything stays readable.': 'Swiftlane hat den Hintergrund hinter dem Text abgeschwächt, damit alles lesbar bleibt.',
   'This background is very bright, so some text may still be hard to read. Turn up “Darken” or pick a calmer background.': 'Dieser Hintergrund ist sehr hell, manche Texte sind vielleicht schwer lesbar. Erhöhe „Abdunkeln“ oder wähle einen ruhigeren Hintergrund.',
   'This background is very dark, so some text may still be hard to read. Turn up “Darken” or pick a calmer background.': 'Dieser Hintergrund ist sehr dunkel, manche Texte sind vielleicht schwer lesbar. Erhöhe „Abdunkeln“ oder wähle einen ruhigeren Hintergrund.' });
 Object.assign(I18N.pl, { 'Light, dark, or follow Windows': 'Jasny, ciemny lub jak Windows', 'Dark': 'Ciemny', 'Light': 'Jasny', 'Auto': 'Auto',
-  'Background': 'Tło', 'Swiftlane wallpaper': 'Tapeta Swiftlane', 'Your video': 'Twój film', 'Your animation': 'Twoja animacja',
+  'Background': 'Tło', 'Plain': 'Zwykłe', 'Panels stay solid on top of it, so text is always easy to read.': 'Panele pozostają na nim pełne, więc tekst jest zawsze czytelny.', 'Your video': 'Twój film', 'Your animation': 'Twoja animacja',
   'Blur the background': 'Rozmyj tło', "The glass always blurs what's behind it; this blurs the whole background too": 'Szkło zawsze rozmywa to, co pod nim; to rozmywa całe tło',
   'Swiftlane toned down the background behind the text so everything stays readable.': 'Swiftlane przyciemnił tło pod tekstem, żeby wszystko było czytelne.',
   'This background is very bright, so some text may still be hard to read. Turn up “Darken” or pick a calmer background.': 'To tło jest bardzo jasne, część tekstu może być nieczytelna. Zwiększ „Przyciemnienie” albo wybierz spokojniejsze tło.',
   'This background is very dark, so some text may still be hard to read. Turn up “Darken” or pick a calmer background.': 'To tło jest bardzo ciemne, część tekstu może być nieczytelna. Zwiększ „Przyciemnienie” albo wybierz spokojniejsze tło.' });
 Object.assign(I18N.it, { 'Light, dark, or follow Windows': 'Chiaro, scuro o come Windows', 'Dark': 'Scuro', 'Light': 'Chiaro', 'Auto': 'Auto',
-  'Background': 'Sfondo', 'Swiftlane wallpaper': 'Sfondo Swiftlane', 'Your video': 'Il tuo video', 'Your animation': 'La tua animazione',
+  'Background': 'Sfondo', 'Plain': 'Semplice', 'Panels stay solid on top of it, so text is always easy to read.': 'I pannelli restano pieni sopra lo sfondo, così il testo è sempre facile da leggere.', 'Your video': 'Il tuo video', 'Your animation': 'La tua animazione',
   'Blur the background': 'Sfoca lo sfondo', "The glass always blurs what's behind it; this blurs the whole background too": 'Il vetro sfoca sempre ciò che c’è dietro; questo sfoca tutto lo sfondo',
   'Swiftlane toned down the background behind the text so everything stays readable.': 'Swiftlane ha attenuato lo sfondo dietro il testo perché tutto resti leggibile.',
   'This background is very bright, so some text may still be hard to read. Turn up “Darken” or pick a calmer background.': 'Questo sfondo è molto chiaro, alcuni testi potrebbero essere difficili da leggere. Aumenta “Scurisci” o scegli uno sfondo più tranquillo.',
