@@ -2,6 +2,15 @@
 
 What's new in each version of Swiftlane.
 
+## 2.6.0 (2026-12-09)
+
+- New Apps tool (in PC & security): tick the apps you want from about 150 popular ones and install them in one go, quietly in the background.
+- The Updates tab lists every app on your PC that has a newer version. Tick the ones you want and press Update selected.
+- Windows tweaks: switch on handy settings like showing file extensions, the classic right-click menu or End task in the taskbar. Switching one off puts back exactly what you had before.
+- Apps are installed with Microsoft's own winget installer, from official sources only. WhatsApp and Apple Music come from the Microsoft Store.
+- If an app needs administrator rights, Apps tells you and offers Retry as administrator. Nothing runs as administrator without your Yes.
+- Tweaks change only your own Windows account, never other users or system-wide settings.
+
 ## 2.5.1 (2026-12-08)
 
 - Home now shows a tile for each group. Click one to see its tools as tiles, then pick the tool you want. The ← Home button or Esc takes you back.
