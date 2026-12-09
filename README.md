@@ -18,7 +18,7 @@ Swiftlane is a toolkit for Windows, organised into five clear groups in the side
 
 - **Phone & sharing:** **Phone transfer**, **Phone camera & document scan**, **Share links** (via [Tailscale](https://tailscale.com)), **Request files**, and **Send to contacts** (direct PC-to-PC transfer without a link or account).
 - **Files & media:** **Storage & Cleanup** (drive map, quick cache cleaner, Downloads tidy and Steam games), **Find files**, **Duplicate finder**, **PDF tools**, **File converter**, **Image editor**, **Video trimmer**, **Shrink to size**, and **Video downloader**.
-- **PC & security:** encrypted **Vault**, **Startup check** (see and toggle apps that start with Windows), and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
+- **PC & security:** encrypted **Vault**, **Startup check** (see and toggle apps that start with Windows), **Apps** (install apps from a curated list, see and apply updates, and a few Windows tweaks you can undo), and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
 - **Network:** **Speed test**, **Ad blocker test**, **Network devices** (see who's on your home network), and **Is my PC exposed?**.
 - **Everyday:** **QR Studio**, **World clock** (live sun-lit map and time-zone planner), **Screen mirroring** (AirPlay, Miracast and browser casting), **PC remote** (media keys, volume and arrow keys from your phone), **Currency converter**, and **Calculator** (Casio ClassWiz style).
 - Right-click any file in File Explorer and pick *Send to phone*, *Share with a link*, *Convert* or *Shrink to size*.
@@ -213,6 +213,16 @@ Scan folders for exact byte-for-byte duplicate files, review every group side by
 
 See every app configured to start when you sign in to Windows and toggle them on or off without digging through Task Manager or the registry.
 
+### Apps
+
+Install, update and tune your PC from one page with three tabs.
+
+- **Install:** tick apps from about 150 picks in groups (browsers, chat, music and video, office, security, gaming and more) and press **Install**. They install one after another, and each row shows how it's going. Apps you already have carry an **Installed** tag. If an app needs admin rights, its row offers **Retry as administrator**, and Windows asks you first. WhatsApp and Apple Music come from the Microsoft Store, which shares your PC's region code with Microsoft and keeps them updated.
+- **Updates:** see every app that has an update, tick the ones you want (or press **Select all**), then press **Update**.
+- **Tweaks:** eight on/off switches: show file extensions, show hidden files, open File Explorer to *This PC*, the classic right-click menu, taskbar icons on the left, *End task* in the taskbar right-click menu, dark mode, and turning off mouse acceleration. Turning a switch off puts back your exact previous setting.
+
+Apps uses Windows' own app installer (winget). If it's missing, the page links you to **App Installer** in the Microsoft Store. Tweaks still work without it.
+
 ### BIOS update USB
 ![BIOS update USB](docs/screenshots/bios-update-usb.webp)
 
@@ -278,4 +288,5 @@ The first time you run it, iOS asks whether to let Shortcuts find devices on you
 - Casting from a browser runs only while you have it switched on, and it switches off when Swiftlane closes. The link carries a random code that's new every time you switch it on (it's separate from the phone pairing code), and wrong codes count towards the same 15-minute lockout. Every cast waits for you to click *Allow*. At most 3 requests can wait at once, and they expire after 2 minutes. The picture goes straight from the laptop's browser to Swiftlane's window over WebRTC, which is always encrypted, with no outside servers. Swiftlane replaces the addresses in the connection details with the one the request actually came from, so the picture can't be steered anywhere else. The cast page only works over the encrypted (HTTPS) connection.
 - The vault never stores or sends your password. See *Vault* above for how files are encrypted.
 - Network devices only pings your own home /24 network. Is my PC exposed? only reads, and talks to nothing except your router (and only at its own address).
+- Apps installs only from the official winget source with exact package IDs, plus WhatsApp and Apple Music from the Microsoft Store. winget checks each installer's fingerprint (hash), and Swiftlane never downloads an installer itself. Swiftlane never runs as admin: Windows asks you for each app that needs it. Tweaks change only your own user settings, keep a backup so turning one off restores exactly what you had, and never touch Defender, Windows Update, UAC, the firewall or SmartScreen.
 - Share links run on a separate small server that listens on this PC only (127.0.0.1:8766). It's reachable from outside only through Tailscale Funnel, and only while something is shared. It's download only, links are random 128-bit IDs and never contain file paths, pages have no scripts and every file is sent as a download. Passwords are stored as scrypt hashes, and 5 wrong tries from one address (40 on one link) means a 15-minute wait. There's a limit of 48 connections at once. Keep in mind that anyone who downloads a file can pass it on: the limits control the link, not the file.
