@@ -356,16 +356,15 @@ pub fn parse_table(text: &str) -> Vec<Vec<String>> {
         }
         prev_space = c == ' ';
     }
-    let Some(&last) = starts.last() else { return vec![] };
     if starts.len() < 2 {
         return vec![];
     }
     let mut rows = vec![];
     for line in &lines[dash + 1..] {
         let ch: Vec<char> = line.chars().collect();
-        // A blank line, or a line too short to reach the last column (the "N upgrades available."
-        // summary), ends the table.
-        if line.trim().is_empty() || ch.len() <= last {
+        // A blank line, or a line too short to reach the Id column (the "N upgrades available."
+        // summary), ends the table. Rows may leave the last columns blank (up-to-date apps in "list").
+        if line.trim().is_empty() || ch.len() <= starts[1] {
             break;
         }
         let row = starts
@@ -735,6 +734,20 @@ Pinned Pin.It 1.0\n";
         let ids: Vec<&str> = u.iter().map(|x| x.id.as_str()).collect();
         assert_eq!(ids, vec!["Good.App", "Unity.UnityHub"]);
         assert_eq!(u[1].version, "< 3.21.0.65535");
+    }
+
+    #[test]
+    fn parse_table_keeps_rows_with_blank_last_columns() {
+        let text = "\
+Name                      Id                   Version    Available
+-------------------------------------------------------------------
+Adobe Acrobat (64-bit)    Adobe.Reader         1.0        2.0
+Audacity 3.7.5            Audacity.Audacity    3.7.5
+Bitwarden                 Bitwarden.Bitwarden  2026.10.0
+2 upgrades available.
+";
+        let ids: Vec<String> = parse_table(text).into_iter().map(|r| r[1].clone()).collect();
+        assert_eq!(ids, ["Adobe.Reader", "Audacity.Audacity", "Bitwarden.Bitwarden"]);
     }
 
     #[test]
