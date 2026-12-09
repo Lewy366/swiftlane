@@ -57,7 +57,7 @@ struct TweakSpec {
     desc: &'static str,
     effect: &'static str,
     create_keys: &'static [&'static str],
-    changes: &'static [RegChange],
+    changes: Vec<RegChange>,
 }
 
 fn d(n: u32) -> RegVal {
@@ -76,7 +76,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Shows \".pdf\", \".exe\" after file names.",
             effect: "explorer",
             create_keys: &[EXPLORER_ADV],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: EXPLORER_ADV,
                 name: "HideFileExt",
                 on: d(0),
@@ -89,7 +89,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Shows hidden files and folders in File Explorer.",
             effect: "explorer",
             create_keys: &[EXPLORER_ADV],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: EXPLORER_ADV,
                 name: "Hidden",
                 on: d(1),
@@ -102,7 +102,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Opens new File Explorer windows to your drives instead of Home.",
             effect: "now",
             create_keys: &[EXPLORER_ADV],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: EXPLORER_ADV,
                 name: "LaunchTo",
                 on: d(1),
@@ -115,7 +115,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Shows the full Windows 10 right-click menu on Windows 11.",
             effect: "explorer",
             create_keys: &[CLASSIC_MENU_PARENT, CLASSIC_MENU_KEY],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: CLASSIC_MENU_KEY,
                 name: "",
                 on: s(""),
@@ -128,7 +128,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Aligns Start and taskbar icons to the left on Windows 11.",
             effect: "now",
             create_keys: &[EXPLORER_ADV],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: EXPLORER_ADV,
                 name: "TaskbarAl",
                 on: d(0),
@@ -141,7 +141,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Adds an \"End task\" button when right-clicking an app on the taskbar.",
             effect: "now",
             create_keys: &[TASKBAR_DEV],
-            changes: &[RegChange {
+            changes: vec![RegChange {
                 key: TASKBAR_DEV,
                 name: "TaskbarEndTask",
                 on: d(1),
@@ -154,7 +154,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Uses dark mode for Windows and apps.",
             effect: "now",
             create_keys: &[PERSONALIZE],
-            changes: &[
+            changes: vec![
                 RegChange {
                     key: PERSONALIZE,
                     name: "AppsUseLightTheme",
@@ -175,7 +175,7 @@ fn specs() -> Vec<TweakSpec> {
             desc: "Disables \"Enhance pointer precision\" for 1:1 mouse movement.",
             effect: "signout",
             create_keys: &[MOUSE_KEY],
-            changes: &[
+            changes: vec![
                 RegChange {
                     key: MOUSE_KEY,
                     name: "MouseSpeed",
