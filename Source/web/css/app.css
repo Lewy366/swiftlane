@@ -1761,12 +1761,13 @@ body.light .wc-hr.work { background: #eef4ff; color: #162447; }
 }
 .apps-tile:hover { background: var(--hover); border-color: var(--line-strong); }
 .apps-tile.checked { background: var(--selected); border-color: var(--accent-line); }
-.apps-tile.installed { opacity: .82; cursor: default; }
-.apps-tile.installed:hover { background: var(--bg); border-color: var(--line); }
+.apps-tile.disabled { opacity: .68; cursor: default; }
+.apps-tile.disabled:hover { background: var(--bg); border-color: var(--line); }
 .apps-tile input[type="checkbox"] {
   width: 15px; height: 15px; accent-color: var(--accent); margin: 0; flex-shrink: 0; cursor: pointer;
 }
-.apps-tile.installed input[type="checkbox"] { cursor: default; }
+.apps-tile.disabled input[type="checkbox"] { cursor: default; }
+.apps-licence { margin: 8px 0 0; }
 .apps-tile-name {
   flex: 1; min-width: 0; font: 500 13.5px/18px var(--sans); color: var(--text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

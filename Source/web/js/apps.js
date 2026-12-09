@@ -28,7 +28,7 @@
   const retryingKind = new Map(); // id -> 'install' | 'update'
 
   function isBusy() {
-    return activeRun !== null;
+    return activeRun !== null || retryingKind.size > 0;
   }
 
   function queryText() {
@@ -123,12 +123,13 @@
         q.state = 'waiting';
         q.code = null;
       }
-      renderInstallQueue();
     } else {
       const prev = updateStates.get(id) || {};
       updateStates.set(id, { ...prev, state: 'waiting', code: null });
-      renderUpdates();
     }
+    renderInstallCatalog();
+    renderInstallQueue();
+    renderUpdates();
 
     let r;
     try {
@@ -143,11 +144,12 @@
       if (kind === 'install') {
         const q = installQueue.find(x => x.id === id);
         if (q) Object.assign(q, errState);
-        renderInstallQueue();
       } else {
         updateStates.set(id, errState);
-        renderUpdates();
       }
+      renderInstallCatalog();
+      renderInstallQueue();
+      renderUpdates();
       toast(r.error);
     }
   }
@@ -170,7 +172,7 @@
     if (!installRunning) $('appsInstallStop').disabled = false;
 
     if (selCount > 0) {
-      $('appsInstallSummary').textContent = selCount === 1 ? '1 app selected' : `${selCount} apps selected`;
+      $('appsInstallSummary').textContent = selCount === 1 ? 'Will install 1 app' : `Will install ${selCount} apps`;
     } else if (!hasWinget && info) {
       $('appsInstallSummary').textContent = 'Install App Installer (winget) from the Microsoft Store to begin.';
     } else {
@@ -200,6 +202,8 @@
 
     if (!hasWinget && info) {
       $('appsUpdatesSummary').textContent = 'Install App Installer (winget) from the Microsoft Store to check for updates.';
+    } else if (checkedUpd > 0) {
+      $('appsUpdatesSummary').textContent = checkedUpd === 1 ? 'Will update 1 app' : `Will update ${checkedUpd} apps`;
     } else if (updatesLoading) {
       $('appsUpdatesSummary').textContent = 'Checking installed apps for updates…';
     } else if (updates === null) {
@@ -243,16 +247,17 @@
       const grid = el('div', 'apps-grid');
       for (const app of visibleApps) {
         const installed = installedIds.has(app.id);
-        const checked = !installed && selectedInstall.has(app.id);
+        const checked = selectedInstall.has(app.id);
+        const disabled = isBusy();
         const tile = el(
           'label',
-          'apps-tile' + (checked ? ' checked' : '') + (installed ? ' installed' : ''),
+          'apps-tile' + (checked ? ' checked' : '') + (disabled ? ' disabled' : ''),
         );
 
         const cb = el('input');
         cb.type = 'checkbox';
-        cb.checked = installed || checked;
-        cb.disabled = installed;
+        cb.checked = checked;
+        cb.disabled = disabled;
         cb.onchange = () => {
           if (cb.checked) selectedInstall.add(app.id);
           else selectedInstall.delete(app.id);
@@ -505,7 +510,6 @@
         installedIds.clear();
         for (const id of r.ids) {
           installedIds.add(id);
-          selectedInstall.delete(id);
         }
         renderInstallCatalog();
       }
@@ -534,9 +538,6 @@
           if (!presentIds.has(id) && st && st.state !== 'needs_admin' && st.state !== 'failed') {
             updateStates.delete(id);
           }
-        }
-        if (updates === null) {
-          for (const it of items) selectedUpdates.add(it.id);
         }
         updates = items;
       }
@@ -610,8 +611,9 @@
       return { id, name: app.name, store: !!app.store, state: 'waiting', code: null };
     });
     activeRun = { kind: 'install', ids: new Set(ids) };
+    renderInstallCatalog();
     renderInstallQueue();
-    updateButtons();
+    renderUpdates();
 
     let r;
     try {
@@ -622,8 +624,9 @@
     if (r && r.error) {
       activeRun = null;
       installQueue = [];
+      renderInstallCatalog();
       renderInstallQueue();
-      updateButtons();
+      renderUpdates();
       toast(r.error);
     }
   }
@@ -639,6 +642,7 @@
       updateStates.set(id, { state: 'waiting', code: null, store: !!(cat && cat.store) });
     }
     activeRun = { kind: 'update', ids: new Set(ids) };
+    renderInstallCatalog();
     renderUpdates();
 
     let r;
@@ -650,6 +654,7 @@
     if (r && r.error) {
       activeRun = null;
       updateStates.clear();
+      renderInstallCatalog();
       renderUpdates();
       toast(r.error);
     }
@@ -709,13 +714,20 @@
 
     if (targetKind === 'install') {
       applyProgressToInstall(ev);
-      if (terminal && !activeRun && (ev.state === 'done' || ev.state === 'done_restart' || ev.state === 'up_to_date')) {
-        loadInstalled();
+      if (terminal && !activeRun) {
+        renderInstallCatalog();
+        renderUpdates();
+        if (ev.state === 'done' || ev.state === 'done_restart' || ev.state === 'up_to_date') {
+          loadInstalled();
+        }
       }
     } else {
       applyProgressToUpdate(ev);
-      if (terminal && !activeRun && (ev.state === 'done' || ev.state === 'done_restart' || ev.state === 'up_to_date')) {
-        loadUpdates();
+      if (terminal && !activeRun) {
+        renderInstallCatalog();
+        if (ev.state === 'done' || ev.state === 'done_restart' || ev.state === 'up_to_date') {
+          loadUpdates();
+        }
       }
     }
   });
@@ -731,8 +743,9 @@
           if (q.state === 'waiting') q.state = 'cancelled';
         }
       }
+      renderInstallCatalog();
       renderInstallQueue();
-      updateButtons();
+      renderUpdates();
       loadInstalled();
       loadUpdates();
     } else if (finished && finished.kind === 'update') {
@@ -741,10 +754,12 @@
           if (st.state === 'waiting') st.state = 'cancelled';
         }
       }
+      renderInstallCatalog();
       renderUpdates();
       loadUpdates();
     } else {
-      updateButtons();
+      renderInstallCatalog();
+      renderUpdates();
     }
 
     if (stopped) toast(t('Stopped'));
@@ -764,7 +779,7 @@
     if (next === 'updates' && info && info.winget && updates === null && !updatesLoading) {
       loadUpdates();
     }
-    if (next === 'tweaks' && tweaks === null && !tweaksLoading) {
+    if (next === 'tweaks') {
       loadTweaks();
     }
   }
@@ -815,6 +830,7 @@
       };
 
       $('appsRestartExplorerBtn').onclick = async () => {
+        if (!confirm(t('Restart File Explorer? Open File Explorer windows will close.'))) return;
         const btn = $('appsRestartExplorerBtn');
         btn.disabled = true;
         let r;
@@ -841,11 +857,9 @@
         syncNotices();
         renderInstallCatalog();
         renderUpdates();
-        if (tab === 'tweaks' && tweaks === null && !tweaksLoading) {
-          await loadTweaks();
-        } else if (tweaks !== null) {
-          renderTweaks();
-        }
+      }
+      if (tab === 'tweaks') {
+        await loadTweaks();
       }
     },
   };

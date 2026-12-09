@@ -18,7 +18,7 @@
     ]],
     ['PC & security', [
       ['vault', 'lock', 'Vault', 'Files only your password opens'],
-      ['apps', 'apps', 'Apps', 'Install popular apps, update everything, and adjust useful Windows settings'],
+      ['apps', 'apps', 'Apps', 'Install apps, update them and tune Windows'],
       ['startup', 'bolt', 'Startup check', 'See and toggle apps that start with Windows'],
       ['biosusb', 'bios', 'BIOS update USB', 'Prepare and verify a FAT32 USB stick for a motherboard BIOS update'],
     ]],
