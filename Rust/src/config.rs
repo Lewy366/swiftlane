@@ -23,7 +23,7 @@ fn defaults() -> Value {
             "calculator": true, "speedtest": true, "adblock": true, "share": true, "pdf": true,
             "trimmer": true, "vault": true, "diskmap": true, "duplicates": true, "findfiles": true,
             "startup": true, "qrstudio": true, "netscan": true, "exposure": true,
-            "contacts": true, "worldclock": true, "remote": false, "airplay": true, "biosusb": true
+            "contacts": true, "worldclock": true, "remote": false, "airplay": true, "biosusb": true, "apps": true
         },
         "airplay_on": false,
         "remote_power": false,
@@ -219,6 +219,11 @@ pub fn apply_installer_choices(cfg: &mut Value, path: &std::path::Path) -> bool 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn apps_is_on_by_default() {
+        assert_eq!(defaults()["features"]["apps"], true);
+    }
 
     #[test]
     fn utc_dates() {
