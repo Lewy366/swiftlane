@@ -1,8 +1,7 @@
 // Apps: silent winget installer catalogue, available app updates, and reversible HKCU Windows tweaks.
 (() => {
   const EFFECT_LABELS = {
-    now: 'Applies immediately',
-    explorer: 'Restart Explorer',
+    explorer: 'Needs Explorer restart',
     signout: 'Sign out to finish',
   };
 
