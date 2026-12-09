@@ -260,8 +260,19 @@ impl Winget for RealWinget {
 /// winget's fixed location (the App Installer alias), never PATH or the current folder.
 fn winget_path() -> Option<PathBuf> {
     let p = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Microsoft\WindowsApps\winget.exe");
-    // The alias is a special reparse point that `exists()` can't follow, so ask for its own metadata.
-    std::fs::symlink_metadata(&p).is_ok().then_some(p)
+    // The alias is a special reparse point that `exists()` can't follow, so ask for its own metadata,
+    // and accept only a reparse point there (not a plain .exe someone dropped in its place).
+    let md = std::fs::symlink_metadata(&p).ok()?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if md.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+            return None;
+        }
+    }
+    let _ = md;
+    Some(p)
 }
 
 fn real_winget() -> Option<RealWinget> {
@@ -367,6 +378,11 @@ pub fn parse_table(text: &str) -> Vec<Vec<String>> {
         if line.trim().is_empty() || ch.len() <= starts[1] {
             break;
         }
+        let id_end = starts.get(2).copied().unwrap_or(ch.len()).min(ch.len());
+        // Prose in the Id column is a footer sentence, not a package: the table is over.
+        if ch[starts[1]..id_end].iter().collect::<String>().trim().contains(' ') {
+            break;
+        }
         let row = starts
             .iter()
             .enumerate()
@@ -417,7 +433,10 @@ pub fn parse_updates(text: &str, full_ids: &mut dyn FnMut() -> Vec<String>) -> V
 
 /// Full package IDs from `winget export` (only used when a table clipped an ID).
 fn exported_ids(w: &dyn Winget) -> Vec<String> {
-    let file = std::env::temp_dir().join(format!("swiftlane-winget-export-{}.json", std::process::id()));
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let file = std::env::temp_dir().join(format!("swiftlane-winget-export-{}-{n}.json", std::process::id()));
+    let _ = std::fs::remove_file(&file); // never read a stale file if export fails
     let path = file.to_string_lossy().into_owned();
     let _ = w.run(&["export", "-o", &path, "--source", "winget", "--accept-source-agreements", "--disable-interactivity", "--nowarn"]);
     let text = std::fs::read_to_string(&file).unwrap_or_default();
@@ -441,9 +460,33 @@ static STOP: AtomicBool = AtomicBool::new(false);
 /// IDs from the last update list: the only IDs `update` accepts.
 static LAST_UPDATES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-/// Takes the one queue slot; false if a queue or admin retry is already running.
-fn claim_busy() -> bool {
-    BUSY.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_ok()
+/// Holds the one queue slot; dropping it (even on a panic) frees the slot.
+struct Busy;
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Takes the one queue slot; None if a queue or admin retry is already running.
+fn claim_busy() -> Option<Busy> {
+    BUSY.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst).is_ok().then_some(Busy)
+}
+
+/// An admin retry that still fails is final: never offer the same retry again.
+fn after_admin(state: &'static str) -> &'static str {
+    if state == "needs_admin" { "failed" } else { state }
+}
+
+/// The catalogue ID behind a table ID clipped with "…", if exactly one matches.
+fn unclip_catalogue(id: &str) -> Option<&'static str> {
+    let prefix = id.strip_suffix('…')?;
+    let mut hits = CATALOGUE.iter().filter(|a| a.id.starts_with(prefix));
+    match (hits.next(), hits.next()) {
+        (Some(a), None) => Some(a.id),
+        _ => None,
+    }
 }
 
 /// Refuses anything that isn't a well-formed ID from the catalogue (install) or the last update list.
@@ -581,16 +624,23 @@ fn info() -> Value {
     json!({ "winget": real_winget().is_some(), "arm": is_arm(), "groups": groups })
 }
 
+/// Catalogue IDs found in a `winget list` table (clipped IDs matched by their unique prefix).
+fn installed_ids(text: &str) -> Vec<&'static str> {
+    let found: Vec<&'static str> = parse_table(text)
+        .iter()
+        .filter_map(|r| r.get(1))
+        .filter_map(|id| unclip_catalogue(id).or_else(|| catalogue_app(id).map(|a| a.id)))
+        .collect();
+    CATALOGUE.iter().map(|a| a.id).filter(|id| found.contains(id)).collect()
+}
+
 fn installed() -> Value {
     let Some(w) = real_winget() else { return json!({ "error": NO_WINGET }) };
     let mut args = vec!["list"];
     args.extend(LIST_ARGS);
     match w.run(&args) {
         Ok((_, text)) => {
-            let rows = parse_table(&text);
-            let ids: Vec<&str> =
-                CATALOGUE.iter().filter(|a| rows.iter().any(|r| r.get(1).is_some_and(|id| id == a.id))).map(|a| a.id).collect();
-            json!({ "ids": ids })
+            json!({ "ids": installed_ids(&text) })
         }
         Err(_) => json!({ "error": "Couldn't read the list of installed apps." }),
     }
@@ -618,14 +668,14 @@ fn start(app: &AppHandle, kind: Option<Kind>, ids: Vec<String>) -> Value {
         return json!({ "error": e });
     }
     let Some(w) = real_winget() else { return json!({ "error": NO_WINGET }) };
-    if !claim_busy() {
+    let Some(busy) = claim_busy() else {
         return json!({ "error": "Apps are already being installed. Wait until that finishes." });
-    }
+    };
     STOP.store(false, Ordering::SeqCst);
     let app = app.clone();
     std::thread::spawn(move || {
+        let _busy = busy;
         run_queue(&w, kind, &ids, &STOP, &mut |event, data| crate::api::push(&app, event, data));
-        BUSY.store(false, Ordering::SeqCst);
     });
     json!({ "ok": true })
 }
@@ -636,20 +686,20 @@ fn retry_admin(app: &AppHandle, kind: Option<Kind>, id: String) -> Value {
         return json!({ "error": e });
     }
     let Some(w) = real_winget() else { return json!({ "error": NO_WINGET }) };
-    if !claim_busy() {
+    let Some(busy) = claim_busy() else {
         return json!({ "error": "Apps are already being installed. Wait until that finishes." });
-    }
+    };
     let app = app.clone();
     std::thread::spawn(move || {
+        let _busy = busy;
         crate::api::push(&app, "apps_progress", progress(&id, "running", None));
         // IDs passed valid_id (no spaces, quotes or flags), so joining with spaces is exact.
         let params = action_args(kind, &id).join(" ");
         let p = match run_elevated_wait(&w.0, &params) {
-            Ok(code) => progress(&id, exit_state(code), Some(code)),
+            Ok(code) => progress(&id, after_admin(exit_state(code)), Some(code)),
             Err(state) => progress(&id, state, None),
         };
         crate::api::push(&app, "apps_progress", p);
-        BUSY.store(false, Ordering::SeqCst);
     });
     json!({ "ok": true })
 }
@@ -900,10 +950,33 @@ Twin      Twin.Pk…          1.0      2.0
     }
 
     #[test]
-    fn second_queue_is_refused() {
-        assert!(claim_busy());
-        assert!(!claim_busy());
-        BUSY.store(false, Ordering::SeqCst);
+    fn second_queue_is_refused_and_slot_frees_on_drop() {
+        let first = claim_busy();
+        assert!(first.is_some());
+        assert!(claim_busy().is_none());
+        drop(first);
+        assert!(claim_busy().is_some(), "dropping the guard (also on a panic) frees the slot");
+    }
+
+    #[test]
+    fn admin_retry_never_loops() {
+        assert_eq!(after_admin(exit_state(1603)), "failed");
+        assert_eq!(after_admin(exit_state(0)), "done");
+    }
+
+    #[test]
+    fn installed_ids_match_clipped_catalogue_ids_and_stop_at_footer() {
+        let text = "\
+Name                      Id                          Version    Available
+--------------------------------------------------------------------------
+7-Zip 24.06 (x64)         7zip.7zip                   24.06      26.06
+Moonlight                 MoonlightGameStreamingPro…  6.1.0
+Visual Studio             Microsoft.VisualStudio.…    17.0
+Some App                  Some.Other.App              1.0
+2 packages have version numbers that cannot be determined. Use --include-unknown to see all.
+Ghost                     Valve.Steam                 1.0
+";
+        assert_eq!(installed_ids(text), ["7zip.7zip", "MoonlightGameStreamingProject.Moonlight"]);
     }
 
     #[test]
