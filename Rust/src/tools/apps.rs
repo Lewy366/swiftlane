@@ -252,6 +252,8 @@ struct RealWinget(PathBuf);
 
 impl Winget for RealWinget {
     fn run(&self, args: &[&str]) -> Result<(u32, String), String> {
+        // shortcut: no time limit, so an installer that ignores --silent keeps Apps busy until restart;
+        // add a timeout only if users hit it (killing an installer mid-run can leave a broken install).
         let out = super::command(&self.0).args(args).output().map_err(|e| e.to_string())?;
         Ok((out.status.code().unwrap_or(-1) as u32, String::from_utf8_lossy(&out.stdout).into_owned()))
     }
@@ -565,7 +567,7 @@ fn run_elevated_wait(exe: &Path, params: &str) -> Result<u32, &'static str> {
         if info.hProcess.is_null() {
             return Err("failed");
         }
-        WaitForSingleObject(info.hProcess, INFINITE);
+        WaitForSingleObject(info.hProcess, INFINITE); // same no-time-limit shortcut as RealWinget::run
         let mut code = 1u32;
         GetExitCodeProcess(info.hProcess, &mut code);
         CloseHandle(info.hProcess);
