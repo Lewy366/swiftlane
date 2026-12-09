@@ -402,8 +402,8 @@ export const rules = [
       };
 
       const toolPages = pages.filter(p => p.id !== 'page-home');
-      if (toolPages.length !== 28) {
-        errs.push(`Expected 28 tool pages, found ${toolPages.length}`);
+      if (toolPages.length !== 29) {
+        errs.push(`Expected 29 tool pages, found ${toolPages.length}`);
       }
 
       for (const page of toolPages) {
