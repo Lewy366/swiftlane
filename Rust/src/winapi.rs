@@ -95,9 +95,33 @@ pub fn reveal(path: &std::path::Path) -> bool {
     if !path.exists() {
         return false;
     }
-    let mut arg = std::ffi::OsString::from("/select,");
+    let mut cmd = std::process::Command::new("explorer");
+    #[cfg(windows)]
+    {
+        // Explorer only understands `/select,"path"`; Rust's own quoting ("/select,path") makes it open Documents.
+        use std::os::windows::process::CommandExt;
+        cmd.raw_arg(select_arg(path));
+    }
+    #[cfg(not(windows))]
+    cmd.arg(select_arg(path));
+    cmd.spawn().is_ok()
+}
+
+/// Explorer's select argument; Windows paths can't contain `"`, so quoting the path alone is safe.
+fn select_arg(path: &std::path::Path) -> std::ffi::OsString {
+    let mut arg = std::ffi::OsString::from("/select,\"");
     arg.push(path.as_os_str());
-    std::process::Command::new("explorer").arg(arg).spawn().is_ok()
+    arg.push("\"");
+    arg
+}
+
+#[cfg(test)]
+mod reveal_tests {
+    #[test]
+    fn select_arg_quotes_only_the_path() {
+        let a = super::select_arg(std::path::Path::new(r"C:\Program Files\Windows NT\Accessories"));
+        assert_eq!(a, r#"/select,"C:\Program Files\Windows NT\Accessories""#);
+    }
 }
 
 /// Opens a folder in File Explorer (only folders that exist).
