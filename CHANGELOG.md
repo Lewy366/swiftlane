@@ -2,6 +2,10 @@
 
 What's new in each version of Swiftlane.
 
+## 2.6.1 (2026-12-11)
+
+- "Show in File Explorer" now opens the right folder with the item selected. Before, it could open your Documents folder instead when the path had a space in it. This affected Storage & Cleanup, Find files, Duplicate finder, Startup check and received phone files.
+
 ## 2.6.0 (2026-12-09)
 
 - New Apps tool (in PC & security): tick the apps you want from about 150 popular ones and install them in one go, quietly in the background.
