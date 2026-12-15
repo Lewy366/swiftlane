@@ -3,7 +3,7 @@
 
 use serde_json::{json, Value};
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -24,6 +24,7 @@ pub struct Sharing {
     link_ready: Mutex<Option<bool>>, // None: not checked yet / checking
     checking: Mutex<bool>,
     sync_lock: Mutex<()>,
+    shutting_down: AtomicBool,
 }
 
 fn st(app: &AppHandle) -> tauri::State<'_, AppState> {
@@ -75,7 +76,7 @@ fn needed(app: &AppHandle) -> bool {
 }
 
 fn ensure_server(app: &AppHandle) {
-    if share_server::server(app).is_some() {
+    if st(app).sharing.is_shutting_down() || share_server::server(app).is_some() {
         return;
     }
     if st(app).sharing.host.lock().unwrap().is_none() {
@@ -87,36 +88,119 @@ fn ensure_server(app: &AppHandle) {
     }
 }
 
+trait SyncDriver {
+    fn needed(&self) -> bool;
+    fn ensure_server(&self);
+    fn funnel_on(&self) -> Result<Value, String>;
+    fn funnel_off(&self);
+    fn stop_server(&self);
+    fn start_ready_check(&self);
+    fn refresh_funnel(&self);
+    fn push_shares(&self);
+}
+
+impl Sharing {
+    fn is_shutting_down(&self) -> bool {
+        self.shutting_down.load(Ordering::SeqCst)
+    }
+
+    fn sync_with(&self, driver: &impl SyncDriver) {
+        {
+            if self.is_shutting_down() {
+                return;
+            }
+            let _one_at_a_time = self.sync_lock.lock().unwrap();
+            if self.is_shutting_down() {
+                return;
+            }
+            if driver.needed() {
+                driver.ensure_server();
+                if self.is_shutting_down() {
+                    driver.funnel_off();
+                    driver.stop_server();
+                    return;
+                }
+                let res = driver.funnel_on();
+                if self.is_shutting_down() {
+                    driver.funnel_off();
+                    driver.stop_server();
+                    return;
+                }
+                match res {
+                    Ok(r) => {
+                        *self.note.lock().unwrap() = r.get("approve").map(|a| json!({ "approve": a }));
+                        if r["ok"] == true && *self.link_ready.lock().unwrap() != Some(true) {
+                            *self.link_ready.lock().unwrap() = None;
+                            driver.start_ready_check();
+                        }
+                    }
+                    Err(e) => *self.note.lock().unwrap() = Some(json!({ "error": e })),
+                }
+            } else {
+                driver.funnel_off();
+                driver.stop_server();
+                *self.note.lock().unwrap() = None;
+                *self.link_ready.lock().unwrap() = None; // check again next time it's switched on
+            }
+            if self.is_shutting_down() {
+                driver.funnel_off();
+                driver.stop_server();
+                return;
+            }
+            driver.refresh_funnel();
+        }
+        if !self.is_shutting_down() {
+            driver.push_shares();
+        }
+    }
+
+    fn shutdown_with(&self, funnel_off: impl FnOnce(), stop_server: impl FnOnce()) {
+        self.shutting_down.store(true, Ordering::SeqCst);
+        let _one_at_a_time = self.sync_lock.lock().unwrap();
+        funnel_off();
+        stop_server();
+    }
+}
+
+struct AppSyncDriver<'a>(&'a AppHandle);
+
+impl SyncDriver for AppSyncDriver<'_> {
+    fn needed(&self) -> bool {
+        needed(self.0)
+    }
+    fn ensure_server(&self) {
+        ensure_server(self.0);
+    }
+    fn funnel_on(&self) -> Result<Value, String> {
+        funnel::on()
+    }
+    fn funnel_off(&self) {
+        funnel::off();
+    }
+    fn stop_server(&self) {
+        share_server::stop(self.0);
+    }
+    fn start_ready_check(&self) {
+        let app2 = self.0.clone();
+        std::thread::spawn(move || check_link_ready(&app2));
+    }
+    fn refresh_funnel(&self) {
+        refresh_funnel(self.0);
+    }
+    fn push_shares(&self) {
+        push_shares(self.0);
+    }
+}
+
 /// Server and Funnel on while a link can be used (or a download is running), off otherwise.
 pub fn sync(app: &AppHandle) {
-    {
-        let s = st(app);
-        let _one_at_a_time = s.sharing.sync_lock.lock().unwrap();
-        if needed(app) {
-            ensure_server(app);
-            match funnel::on() {
-                Ok(r) => {
-                    *s.sharing.note.lock().unwrap() = r.get("approve").map(|a| json!({ "approve": a }));
-                    if r["ok"] == true && *s.sharing.link_ready.lock().unwrap() != Some(true) {
-                        *s.sharing.link_ready.lock().unwrap() = None;
-                        let app2 = app.clone();
-                        std::thread::spawn(move || check_link_ready(&app2));
-                    }
-                }
-                Err(e) => *s.sharing.note.lock().unwrap() = Some(json!({ "error": e })),
-            }
-        } else {
-            funnel::off();
-            share_server::stop(app);
-            *s.sharing.note.lock().unwrap() = None;
-            *s.sharing.link_ready.lock().unwrap() = None; // check again next time it's switched on
-        }
-        refresh_funnel(app);
-    }
-    push_shares(app);
+    st(app).sharing.sync_with(&AppSyncDriver(app));
 }
 
 fn sync_later(app: &AppHandle) {
+    if st(app).sharing.is_shutting_down() {
+        return;
+    }
     let app = app.clone();
     std::thread::spawn(move || sync(&app));
 }
@@ -141,7 +225,7 @@ fn check_link_ready(app: &AppHandle) {
         let deadline = std::time::Instant::now() + READY_WAIT;
         let mut why = String::new();
         let result = loop {
-            if std::time::Instant::now() > deadline || share_server::server(app).map_or(true, |x| !Arc::ptr_eq(&x, &srv)) {
+            if s.sharing.is_shutting_down() || std::time::Instant::now() > deadline || share_server::server(app).is_none_or(|x| !Arc::ptr_eq(&x, &srv)) {
                 break Some(false);
             }
             let (ok, w) = funnel::reachable(&host, &nonce);
@@ -165,7 +249,9 @@ fn check_link_ready(app: &AppHandle) {
         *srv.ready_nonce.lock().unwrap() = None;
     }
     *s.sharing.checking.lock().unwrap() = false;
-    push_shares(app);
+    if !s.sharing.is_shutting_down() {
+        push_shares(app);
+    }
 }
 
 /// Every 30 s: forget old shares, close everything once nothing is shared, keep the PC awake.
@@ -173,6 +259,9 @@ pub fn share_loop(app: AppHandle) {
     sync(&app); // also closes a Funnel left open by a crash
     loop {
         std::thread::sleep(Duration::from_secs(30));
+        if st(&app).sharing.is_shutting_down() {
+            break;
+        }
         st(&app).shares.prune();
         let need = needed(&app);
         if need != share_server::server(&app).is_some() {
@@ -180,7 +269,7 @@ pub fn share_loop(app: AppHandle) {
         } else if st(&app).shares.has_any() {
             push_shares(&app);
         }
-        if need && st(&app).cfg.lock().unwrap()["share"]["keep_awake"].as_bool().unwrap_or(true) {
+        if need && !st(&app).sharing.is_shutting_down() && st(&app).cfg.lock().unwrap()["share"]["keep_awake"].as_bool().unwrap_or(true) {
             funnel::keep_awake();
         }
     }
@@ -188,8 +277,7 @@ pub fn share_loop(app: AppHandle) {
 
 /// Swiftlane is closing: links stop working until it runs again, so close Funnel too.
 pub fn shutdown(app: &AppHandle) {
-    funnel::off();
-    share_server::stop(app);
+    st(app).sharing.shutdown_with(funnel::off, || share_server::stop(app));
 }
 
 pub fn downloaded(app: &AppHandle, s: &Value, link: &Value) {
@@ -349,4 +437,137 @@ pub fn feature_switched(app: &AppHandle, on: bool) {
         st(app).shares.end_all();
     }
     sync_later(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicUsize;
+
+    #[derive(Default)]
+    struct MockDriver {
+        needed: AtomicBool,
+        server_on: AtomicBool,
+        funnel_on_state: AtomicBool,
+        ensure_calls: AtomicUsize,
+        funnel_on_calls: AtomicUsize,
+        funnel_off_calls: AtomicUsize,
+        stop_calls: AtomicUsize,
+        ready_calls: AtomicUsize,
+        refresh_calls: AtomicUsize,
+        push_calls: AtomicUsize,
+        on_funnel_enter: Option<Arc<(Mutex<bool>, std::sync::Condvar)>>,
+        wait_for_shutdown: Option<Arc<AtomicBool>>,
+    }
+
+    impl SyncDriver for MockDriver {
+        fn needed(&self) -> bool {
+            self.needed.load(Ordering::SeqCst)
+        }
+        fn ensure_server(&self) {
+            self.ensure_calls.fetch_add(1, Ordering::SeqCst);
+            self.server_on.store(true, Ordering::SeqCst);
+        }
+        fn funnel_on(&self) -> Result<Value, String> {
+            self.funnel_on_calls.fetch_add(1, Ordering::SeqCst);
+            self.funnel_on_state.store(true, Ordering::SeqCst);
+            if let Some(entered) = &self.on_funnel_enter {
+                let (lock, cv) = &**entered;
+                *lock.lock().unwrap() = true;
+                cv.notify_all();
+            }
+            if let Some(flag) = &self.wait_for_shutdown {
+                while !flag.load(Ordering::SeqCst) {
+                    std::thread::yield_now();
+                }
+            }
+            Ok(json!({ "ok": true }))
+        }
+        fn funnel_off(&self) {
+            self.funnel_off_calls.fetch_add(1, Ordering::SeqCst);
+            self.funnel_on_state.store(false, Ordering::SeqCst);
+        }
+        fn stop_server(&self) {
+            self.stop_calls.fetch_add(1, Ordering::SeqCst);
+            self.server_on.store(false, Ordering::SeqCst);
+        }
+        fn start_ready_check(&self) {
+            self.ready_calls.fetch_add(1, Ordering::SeqCst);
+        }
+        fn refresh_funnel(&self) {
+            self.refresh_calls.fetch_add(1, Ordering::SeqCst);
+        }
+        fn push_shares(&self) {
+            self.push_calls.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn sync_bails_out_when_already_shutting_down() {
+        let sh = Sharing::default();
+        let driver = MockDriver::default();
+        driver.needed.store(true, Ordering::SeqCst);
+
+        sh.shutdown_with(|| driver.funnel_off(), || driver.stop_server());
+        assert!(sh.is_shutting_down());
+        let off_before = driver.funnel_off_calls.load(Ordering::SeqCst);
+        let stop_before = driver.stop_calls.load(Ordering::SeqCst);
+
+        sh.sync_with(&driver);
+
+        assert_eq!(driver.ensure_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.funnel_on_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.ready_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.refresh_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.push_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.funnel_off_calls.load(Ordering::SeqCst), off_before);
+        assert_eq!(driver.stop_calls.load(Ordering::SeqCst), stop_before);
+    }
+
+    #[test]
+    fn sync_undoes_server_and_funnel_if_shutdown_starts_mid_flight() {
+        let sh = Arc::new(Sharing::default());
+        let entered = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
+        let shutdown_started = Arc::new(AtomicBool::new(false));
+        let driver = Arc::new(MockDriver {
+            needed: AtomicBool::new(true),
+            on_funnel_enter: Some(entered.clone()),
+            wait_for_shutdown: Some(shutdown_started.clone()),
+            ..Default::default()
+        });
+
+        let sh_sync = sh.clone();
+        let drv_sync = driver.clone();
+        let t_sync = std::thread::spawn(move || sh_sync.sync_with(&*drv_sync));
+
+        {
+            let (lock, cv) = &*entered;
+            let mut guard = lock.lock().unwrap();
+            while !*guard {
+                guard = cv.wait(guard).unwrap();
+            }
+        }
+
+        let sh_down = sh.clone();
+        let drv_down = driver.clone();
+        let t_down = std::thread::spawn(move || {
+            sh_down.shutdown_with(|| drv_down.funnel_off(), || drv_down.stop_server());
+        });
+        while !sh.is_shutting_down() {
+            std::thread::yield_now();
+        }
+        shutdown_started.store(true, Ordering::SeqCst);
+
+        t_sync.join().unwrap();
+        t_down.join().unwrap();
+
+        assert!(sh.is_shutting_down());
+        assert!(!driver.server_on.load(Ordering::SeqCst));
+        assert!(!driver.funnel_on_state.load(Ordering::SeqCst));
+        assert_eq!(driver.ready_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.refresh_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(driver.push_calls.load(Ordering::SeqCst), 0);
+        assert!(driver.funnel_off_calls.load(Ordering::SeqCst) >= 2);
+        assert!(driver.stop_calls.load(Ordering::SeqCst) >= 2);
+    }
 }

@@ -25,8 +25,12 @@ const ALLOWED: &[([u8; 4], [u8; 4])] = &[
     ([127, 0, 0, 0], [255, 0, 0, 0]),
 ];
 
-fn allowed(ip: Ipv4Addr) -> bool {
-    let o = u32::from(ip);
+/// Whether `ip` is in the private/loopback/CGNAT IPv4 ranges permitted by Swiftlane's CA.
+pub fn allowed(ip: IpAddr) -> bool {
+    let IpAddr::V4(v4) = ip else {
+        return false;
+    };
+    let o = u32::from(v4);
     ALLOWED.iter().any(|(net, mask)| o & u32::from_be_bytes(*mask) == u32::from_be_bytes(*net))
 }
 
@@ -137,7 +141,7 @@ impl Authority {
 
     /// A TLS setup with a fresh certificate for these addresses (private/Tailscale ones only).
     pub fn acceptor(&self, addresses: &[String]) -> Result<tokio_rustls::TlsAcceptor, String> {
-        let mut ips: Vec<Ipv4Addr> = addresses.iter().filter_map(|a| a.parse().ok()).filter(|ip| allowed(*ip)).collect();
+        let mut ips: Vec<Ipv4Addr> = addresses.iter().filter_map(|a| a.parse().ok()).filter(|ip| allowed(IpAddr::V4(*ip))).collect();
         ips.push(Ipv4Addr::LOCALHOST);
         ips.sort();
         ips.dedup();
@@ -264,9 +268,15 @@ mod tests {
 
     #[test]
     fn only_home_addresses() {
+        assert!(super::allowed("127.0.0.1".parse().unwrap()));
+        assert!(super::allowed("10.0.0.1".parse().unwrap()));
+        assert!(super::allowed("172.16.0.1".parse().unwrap()));
         assert!(super::allowed("192.168.1.4".parse().unwrap()));
+        assert!(super::allowed("100.64.0.1".parse().unwrap()));
         assert!(super::allowed("100.100.1.1".parse().unwrap()));
+        assert!(!super::allowed("100.128.0.1".parse().unwrap()));
         assert!(!super::allowed("8.8.8.8".parse().unwrap()));
         assert!(!super::allowed("172.32.0.1".parse().unwrap()));
+        assert!(!super::allowed("::1".parse().unwrap()));
     }
 }

@@ -257,7 +257,11 @@ impl Ctx {
     /// Tailscale adds the visitor's address as the last X-Forwarded-For entry. Only programs on
     /// this PC can reach this server, so the header can be trusted that far.
     fn client_ip(&self) -> String {
-        let f = self.headers.get("X-Forwarded-For").and_then(|v| v.to_str().ok()).unwrap_or("");
+        Self::client_ip_from(&self.headers)
+    }
+
+    fn client_ip_from(headers: &HeaderMap) -> String {
+        let f = headers.get("X-Forwarded-For").and_then(|v| v.to_str().ok()).unwrap_or("");
         let last = f.rsplit(',').next().unwrap_or("").trim();
         if last.is_empty() { "127.0.0.1".into() } else { last.chars().take(64).collect() }
     }
@@ -606,7 +610,7 @@ async fn send_preview(ctx: &Ctx, s: &Value, link: &Value, index: usize, q: &Hash
 // ------------------------------------------------------------------ sending files
 
 /// Ok(()) if this download may start (and it is counted), else the answer to send.
-fn allowed(ctx: &Ctx, s: &Value, link: &Value, sid: Option<String>, item: Option<usize>, resume: bool) -> Result<(), Response> {
+fn allowed(ctx: &Ctx, s: &Value, link: &Value, sid: Option<String>, item: Option<usize>, resume: bool) -> Result<(), Box<Response>> {
     let sid = sid.or_else(|| ctx.cookie(link));
     let (share_id, link_id) = (s["id"].as_str().unwrap_or(""), link["id"].as_str().unwrap_or(""));
     match ctx.shares().start_download(share_id, link_id, sid.as_deref(), item, resume) {
@@ -616,8 +620,8 @@ fn allowed(ctx: &Ctx, s: &Value, link: &Value, sid: Option<String>, item: Option
             }
             Ok(())
         }
-        Err("password") | Err("no-session") => Err(redirect(&format!("/s/{}", link["token"].as_str().unwrap_or("")))),
-        Err(_) => Err(gone()),
+        Err("password") | Err("no-session") => Err(Box::new(redirect(&format!("/s/{}", link["token"].as_str().unwrap_or(""))))),
+        Err(_) => Err(Box::new(gone())),
     }
 }
 
@@ -661,7 +665,7 @@ async fn send_file(ctx: &Ctx, s: &Value, link: &Value, index: usize, sid: Option
         }
     };
     if let Err(r) = allowed(ctx, s, link, sid, Some(index), ranged.is_some_and(|(a, _)| a > 0)) {
-        return r;
+        return *r;
     }
     let (start, end) = ranged.unwrap_or((0, size.saturating_sub(1)));
     let length = if size == 0 { 0 } else { end - start + 1 };
@@ -719,7 +723,7 @@ async fn send_zip(ctx: &Ctx, s: &Value, link: &Value, sid: Option<String>) -> Re
         return gone();
     }
     if let Err(r) = allowed(ctx, s, link, sid, None, false) {
-        return r;
+        return *r;
     }
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(8);
     let (title, label) = (s["title"].as_str().unwrap_or("").to_string(), link["label"].as_str().unwrap_or("").to_string());
@@ -926,5 +930,24 @@ mod tests {
         assert_eq!((img.width(), img.height()), (96, 64));
         assert!(!jpg.windows(4).any(|w| w == b"Exif"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn client_ip_multi_hop_forwarded_for() {
+        let mut h = HeaderMap::new();
+        assert_eq!(Ctx::client_ip_from(&h), "127.0.0.1");
+
+        h.insert("X-Forwarded-For", HeaderValue::from_static("203.0.113.9"));
+        assert_eq!(Ctx::client_ip_from(&h), "203.0.113.9");
+
+        h.insert("X-Forwarded-For", HeaderValue::from_static("1.2.3.4, 10.0.0.5, 198.51.100.42"));
+        assert_eq!(Ctx::client_ip_from(&h), "198.51.100.42");
+
+        h.insert("X-Forwarded-For", HeaderValue::from_static(" 192.0.2.1 ,  2001:db8::77 "));
+        assert_eq!(Ctx::client_ip_from(&h), "2001:db8::77");
+
+        let long_ip = "a".repeat(80);
+        h.insert("X-Forwarded-For", HeaderValue::from_str(&format!("1.2.3.4, {long_ip}")).unwrap());
+        assert_eq!(Ctx::client_ip_from(&h).len(), 64);
     }
 }

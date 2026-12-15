@@ -29,6 +29,7 @@ use tokio::io::AsyncWriteExt;
 use crate::api::{push, AppState};
 use crate::{config, tls};
 
+const MAX_CONNECTIONS: usize = 48;
 const FAIL_LIMIT: u32 = 10;
 const LOCKOUT: Duration = Duration::from_secs(15 * 60);
 const LINK_SECONDS: u64 = 10 * 60;
@@ -206,16 +207,16 @@ pub fn record_created(path: &Path) {
 // ------------------------------------------------------------------ helpers (same rules as server.py)
 
 /// Only your own network, this PC, or your Tailscale network.
+/// Reuses `tls::allowed` as the single source of truth for IPv4 private/loopback/CGNAT CIDRs;
+/// IPv4 link-local (169.254/16) and local IPv6 (`::1`, ULA `fc00::/7`, link-local `fe80::/10`)
+/// are outside the TLS CA's IPv4 constraints and remain allowed for local clients here.
 pub fn allowed_client(ip: IpAddr) -> bool {
     let ip = match ip {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(v6)),
         other => other,
     };
     match ip {
-        IpAddr::V4(v4) => {
-            let o = v4.octets();
-            v4.is_loopback() || v4.is_private() || v4.is_link_local() || (o[0] == 100 && (64..=127).contains(&o[1]))
-        }
+        IpAddr::V4(v4) => tls::allowed(IpAddr::V4(v4)) || v4.is_link_local(),
         IpAddr::V6(v6) => v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80,
     }
 }
@@ -846,10 +847,10 @@ struct CastQuery {
 
 /// The cast hub if casting from a browser is on and the link's code is right (constant time; wrong
 /// codes count towards the same lockout as wrong pairing codes).
-fn cast_hub(app: &AppHandle, ip: IpAddr, headers: &HeaderMap) -> Result<&'static crate::tools::casting::hub::CastHub, Response> {
+fn cast_hub(app: &AppHandle, ip: IpAddr, headers: &HeaderMap) -> Result<&'static crate::tools::casting::hub::CastHub, Box<Response>> {
     let hub = crate::tools::casting::cast_hub();
     if !hub.on() {
-        return Err(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Casting to this PC is switched off in Swiftlane." })));
+        return Err(Box::new(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Casting to this PC is switched off in Swiftlane." }))));
     }
     let st = app.state::<AppState>();
     if hub.check(headers.get("X-Cast-Token").and_then(|v| v.to_str().ok()).unwrap_or("")) {
@@ -859,13 +860,13 @@ fn cast_hub(app: &AppHandle, ip: IpAddr, headers: &HeaderMap) -> Result<&'static
     if st.transfer.fail(ip) {
         config::log(&format!("Locked out {ip} for 15 minutes after {FAIL_LIMIT} wrong codes"));
     }
-    Err(json_resp(StatusCode::UNAUTHORIZED, json!({ "error": "This link is out of date. Open the new one Swiftlane shows." })))
+    Err(Box::new(json_resp(StatusCode::UNAUTHORIZED, json!({ "error": "This link is out of date. Open the new one Swiftlane shows." }))))
 }
 
 async fn cast_offer(State(app): State<AppHandle>, Extension(c): Extension<Conn>, req: Request) -> Response {
     let hub = match cast_hub(&app, c.ip, req.headers()) {
         Ok(h) => h,
-        Err(r) => return r,
+        Err(r) => return *r,
     };
     let bad = || json_resp(StatusCode::BAD_REQUEST, json!({ "error": "Bad request." }));
     let length = req.headers().get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
@@ -895,7 +896,7 @@ async fn cast_offer(State(app): State<AppHandle>, Extension(c): Extension<Conn>,
 async fn cast_answer(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Query(q): Query<CastQuery>, headers: HeaderMap) -> Response {
     match cast_hub(&app, c.ip, &headers) {
         Ok(hub) => json_resp(StatusCode::OK, hub.status(&q.id.unwrap_or_default(), c.ip, c.local.ip())),
-        Err(r) => r,
+        Err(r) => *r,
     }
 }
 
@@ -908,7 +909,7 @@ async fn cast_end(State(app): State<AppHandle>, Extension(c): Extension<Conn>, Q
             }
             json_resp(StatusCode::OK, json!({ "ok": true }))
         }
-        Err(r) => r,
+        Err(r) => *r,
     }
 }
 
@@ -1001,15 +1002,19 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             Err(_) => return,
         };
         let svc = router(app2.clone());
+        let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
         loop {
             tokio::select! {
                 _ = &mut stop_rx => break,
                 accepted = listener.accept() => {
                     let Ok((stream, peer)) = accepted else { continue };
                     let Ok(local) = stream.local_addr() else { continue };
+                    // too many at once: drop instead of queueing
+                    let Ok(permit) = slots.clone().try_acquire_owned() else { continue };
                     let svc = svc.clone();
                     let acceptor = app2.state::<AppState>().transfer.acceptor.lock().unwrap().clone();
                     tokio::spawn(async move {
+                        let _permit = permit;
                         // Encrypted and plain connections share the port: a TLS connection starts with byte 0x16.
                         if let Some(acceptor) = acceptor {
                             let mut first = [0u8; 1];
@@ -1109,6 +1114,39 @@ mod tests {
         assert!(allowed_client("::ffff:10.0.0.2".parse().unwrap()));
         assert!(!allowed_client("8.8.8.8".parse().unwrap()));
         assert!(!allowed_client("100.128.0.1".parse().unwrap()));
+
+        // Link-local IPv4 and local IPv6 ranges remain explicitly allowed for HTTP clients.
+        assert!(allowed_client("169.254.1.1".parse().unwrap()));
+        assert!(!tls::allowed("169.254.1.1".parse().unwrap()));
+        assert!(allowed_client("::1".parse().unwrap()));
+        assert!(allowed_client("fd00::1".parse().unwrap()));
+        assert!(allowed_client("fe80::1".parse().unwrap()));
+        assert!(!allowed_client("2001:4860:4860::8888".parse().unwrap()));
+        assert!(!allowed_client("::ffff:8.8.8.8".parse().unwrap()));
+    }
+
+    #[test]
+    fn ipv4_classes_agree_with_tls_allowed() {
+        let cases = [
+            ("127.0.0.1", true),
+            ("10.0.0.1", true),
+            ("10.255.255.254", true),
+            ("172.16.0.1", true),
+            ("172.31.255.254", true),
+            ("172.32.0.1", false),
+            ("192.168.0.1", true),
+            ("192.168.255.254", true),
+            ("100.64.0.1", true),
+            ("100.127.255.254", true),
+            ("100.128.0.1", false),
+            ("8.8.8.8", false),
+        ];
+        for (raw, expected) in cases {
+            let ip: IpAddr = raw.parse().unwrap();
+            assert_eq!(tls::allowed(ip), expected, "tls::allowed mismatch for {raw}");
+            assert_eq!(allowed_client(ip), expected, "allowed_client mismatch for {raw}");
+            assert_eq!(allowed_client(ip), tls::allowed(ip), "disagreement on {raw}");
+        }
     }
 
     #[test]

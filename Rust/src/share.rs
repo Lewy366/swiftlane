@@ -18,6 +18,7 @@ pub const SHARE_PORT: u16 = 8766;
 pub const MAX_HOURS: f64 = 24.0 * 365.0;
 pub const MAX_LINKS: usize = 100;
 const OPEN_SESSIONS_PER_LINK: usize = 300; // uncounted page visits remembered per link (link previews, bots)
+const MIN_PASSWORD_LEN: usize = 6;
 pub const RESUME_SECONDS: f64 = 15.0 * 60.0; // a used-up link stays reachable this long after its last download
 
 pub fn now() -> f64 {
@@ -213,6 +214,13 @@ pub fn hash_password(password: &str) -> Value {
     json!({ "salt": hex::encode(salt), "hash": hex::encode(scrypt_hash(password, &salt)) })
 }
 
+fn validate_password(password: &str) -> Result<(), String> {
+    if !password.is_empty() && password.chars().count() < MIN_PASSWORD_LEN {
+        return Err("Password must be at least 6 characters.".into());
+    }
+    Ok(())
+}
+
 fn scrypt_hash(password: &str, salt: &[u8]) -> [u8; 32] {
     let params = scrypt::Params::new(14, 8, 1, 32).expect("valid scrypt settings");
     let mut out = [0u8; 32];
@@ -355,6 +363,8 @@ impl Shares {
         if !(hours > 0.0 && hours <= MAX_HOURS) {
             return Err("Choose a time between a few minutes and one year.".into());
         }
+        let raw_pw = o["password"].as_str().unwrap_or("");
+        validate_password(raw_pw)?;
         let found = collect(paths)?;
         if !found.warnings.is_empty() && !confirmed {
             return Ok(json!({ "confirm": found.warnings, "files": found.items.len(), "total": found.total }));
@@ -379,7 +389,7 @@ impl Shares {
             }
         }
         let title = if roots.len() == 1 { roots[0].clone() } else { format!("{} + {} more", roots[0], roots.len() - 1) };
-        let password = o["password"].as_str().filter(|p| !p.is_empty()).map(hash_password);
+        let password = (!raw_pw.is_empty()).then(|| hash_password(raw_pw));
         let id = token_hex(6);
         let share = json!({
             "id": id, "title": title, "created": now(), "expires": now() + hours * 3600.0, "ended": null,
@@ -404,6 +414,8 @@ impl Shares {
         if !(1..=1024 * 1024).contains(&max_mb) || !(1..=10000).contains(&max_files) {
             return Err("Check the size and file limits.".into());
         }
+        let raw_pw = o["password"].as_str().unwrap_or("");
+        validate_password(raw_pw)?;
         let title: String = title.chars().filter(|c| !c.is_control()).collect::<String>().trim().chars().take(80).collect();
         let title = if title.is_empty() { "Files for me".to_string() } else { title };
         let id = token_hex(6);
@@ -411,7 +423,7 @@ impl Shares {
             "id": id, "kind": "request", "title": title, "created": now(), "expires": now() + hours * 3600.0,
             "ended": null, "items": [], "total": 0, "skipped": {}, "folder": folder.to_string_lossy(),
             "max_bytes": max_mb * 1024 * 1024, "max_files": max_files,
-            "password": o["password"].as_str().filter(|p| !p.is_empty()).map(hash_password),
+            "password": (!raw_pw.is_empty()).then(|| hash_password(raw_pw)),
             "links": [new_link("Anyone with the link", None, "uploads")], "sessions": {},
         });
         let mut inner = self.inner.lock().unwrap();
@@ -462,6 +474,7 @@ impl Shares {
     }
 
     pub fn set_password(&self, id: &str, password: &str) -> Result<(), String> {
+        validate_password(password)?;
         self.edit(id, |inner, id| {
             let s = inner.shares.get_mut(id).unwrap();
             s["password"] = if password.is_empty() { Value::Null } else { hash_password(password) };
@@ -557,12 +570,14 @@ impl Shares {
     pub fn new_session(&self, share_id: &str, link_id: &str) -> String {
         let sid = token_urlsafe(18);
         let mut inner = self.inner.lock().unwrap();
-        let mut mine: Vec<(String, f64)> = inner.open_sessions.iter()
-            .filter(|(_, v)| v["link"] == link_id).map(|(k, v)| (k.clone(), v["created"].as_f64().unwrap_or(0.0))).collect();
+        let mut mine: Vec<(String, bool, f64)> = inner.open_sessions.iter()
+            .filter(|(_, v)| v["link"] == link_id)
+            .map(|(k, v)| (k.clone(), v["unlocked"].as_bool().unwrap_or(false), v["created"].as_f64().unwrap_or(0.0)))
+            .collect();
         if mine.len() + 1 > OPEN_SESSIONS_PER_LINK {
-            mine.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
-            for (k, _) in mine.iter().take(mine.len() + 1 - OPEN_SESSIONS_PER_LINK) {
-                inner.open_sessions.remove(k); // forget the oldest previews/bots
+            mine.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal)));
+            for (k, _, _) in mine.iter().take(mine.len() + 1 - OPEN_SESSIONS_PER_LINK) {
+                inner.open_sessions.remove(k); // forget the oldest unauthenticated previews/bots first
             }
         }
         inner.open_sessions.insert(sid.clone(), json!({ "share": share_id, "link": link_id, "created": now(), "counted": false, "unlocked": false }));
@@ -743,12 +758,68 @@ mod tests {
         assert_eq!(sh.start_download(&id, &link, Some(&sid), Some(0), false), Ok(true));
         assert_eq!(sh.start_download(&id, &link, Some(&sid), Some(0), false), Err("used-up"));
         assert_eq!(sh.start_download(&id, &link, None, Some(0), false), Err("no-session"));
-        sh.set_password(&id, "pw").unwrap();
+        sh.set_password(&id, "secret1").unwrap();
         let sid2 = sh.new_session(&id, &link);
         assert_eq!(sh.start_download(&id, &link, Some(&sid2), Some(0), false), Err("password"));
         sh.end(&id).unwrap();
         assert_eq!(sh.start_download(&id, &link, Some(&sid), Some(0), true), Err("ended"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn short_passwords_rejected() {
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let sh = test_shares();
+
+        let err_msg = "Password must be at least 6 characters.";
+        for bad in ["a", "12345", "äöüäö"] {
+            assert_eq!(
+                sh.create(std::slice::from_ref(&sample), &json!({ "hours": 1, "password": bad }), false),
+                Err(err_msg.into())
+            );
+            assert_eq!(
+                sh.create_request(Path::new("req"), "Req", &json!({ "hours": 1, "password": bad })),
+                Err(err_msg.into())
+            );
+        }
+
+        let id = sh.create(std::slice::from_ref(&sample), &json!({ "hours": 1, "password": "123456" }), false)
+            .unwrap()["share"].as_str().unwrap().to_string();
+        assert_eq!(sh.set_password(&id, "short"), Err(err_msg.into()));
+        sh.set_password(&id, "").unwrap();
+        assert!(sh.get(&id).unwrap()["password"].is_null());
+        sh.set_password(&id, "abcdef").unwrap();
+        assert!(!sh.get(&id).unwrap()["password"].is_null());
+
+        let req_id = sh.create_request(Path::new("req"), "Req", &json!({ "hours": 1, "password": "" }))
+            .unwrap()["share"].as_str().unwrap().to_string();
+        assert!(sh.get(&req_id).unwrap()["password"].is_null());
+
+        let _ = std::fs::remove_file(&sh.path);
+    }
+
+    #[test]
+    fn unlocked_session_survives_unauthenticated_flood() {
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let sh = test_shares();
+        let id = sh.create(&[sample], &json!({ "hours": 1, "password": "secret1" }), false)
+            .unwrap()["share"].as_str().unwrap().to_string();
+        let link = sh.get(&id).unwrap()["links"][0]["id"].as_str().unwrap().to_string();
+
+        let unlocked_sid = sh.new_session(&id, &link);
+        sh.unlock(&id, &unlocked_sid);
+
+        for _ in 0..(OPEN_SESSIONS_PER_LINK + 50) {
+            sh.new_session(&id, &link);
+        }
+
+        let count = sh.inner.lock().unwrap().open_sessions.values().filter(|v| v["link"] == link).count();
+        assert_eq!(count, OPEN_SESSIONS_PER_LINK);
+        let sess = sh.session(&id, &link, Some(&unlocked_sid)).expect("unlocked session must survive flood");
+        assert_eq!(sess["unlocked"], true);
+        assert_eq!(sh.start_download(&id, &link, Some(&unlocked_sid), Some(0), false), Ok(true));
+
+        let _ = std::fs::remove_file(&sh.path);
     }
 
     /// Checks the rules only; nothing on disk is created or removed.

@@ -692,19 +692,82 @@ struct AppInfo {
     share_links: usize,
 }
 
+fn add_finding(found: &mut Vec<Value>, id: &str, level: &str, title: String, detail: String, fix: Option<Value>) {
+    found.push(json!({
+        "id": id,
+        "level": level,
+        "title": title,
+        "detail": detail,
+        "fix": fix,
+    }));
+}
+
+fn append_app_findings(app_info: &AppInfo, found: &mut Vec<Value>) {
+    if app_info.share_links > 0 {
+        let s = if app_info.share_links == 1 { " is" } else { "s are" };
+        add_finding(
+            found,
+            "swiftlane-share",
+            "info",
+            format!("{} Swiftlane share link{s} reachable from the internet", app_info.share_links),
+            "Only through Tailscale Funnel, only the files you shared, until the links expire.".into(),
+            Some(json!({ "action": "page", "args": ["share"], "label": "Open Share links" })),
+        );
+    }
+    if app_info.server_port.is_some() {
+        let level = if app_info.https_only { "ok" } else { "warn" };
+        let detail = if app_info.https_only {
+            "Phones need the pairing code. Only encrypted connections are allowed."
+        } else {
+            "Pairing code and transfers are unencrypted on your network until HTTPS-only is turned on in Connect phone."
+        };
+        let fix = if app_info.https_only {
+            None
+        } else {
+            Some(json!({ "action": "page", "args": ["connect"], "label": "Open Connect phone" }))
+        };
+        add_finding(
+            found,
+            "swiftlane-transfer",
+            level,
+            "Swiftlane phone transfer is listening on your network".into(),
+            detail.into(),
+            fix,
+        );
+    }
+    if app_info.remote && app_info.remote_power {
+        add_finding(
+            found,
+            "swiftlane-remote",
+            "info",
+            "Paired phones can sleep or shut down this PC".into(),
+            "From the PC remote. You can turn that off in Settings.".into(),
+            Some(json!({ "action": "page", "args": ["settings"], "label": "Open Settings" })),
+        );
+    }
+}
+
+fn sort_and_verdict(found: &mut [Value]) -> &'static str {
+    let worst = found
+        .iter()
+        .map(|f| level_rank(f["level"].as_str().unwrap_or("ok")))
+        .max()
+        .unwrap_or(0);
+    found.sort_by_key(|f| std::cmp::Reverse(level_rank(f["level"].as_str().unwrap_or("ok"))));
+    match worst {
+        0 | 1 => "ok",
+        2 => "warn",
+        _ => "bad",
+    }
+}
+
 fn run_check(app_info: &AppInfo) -> Value {
     let ip = netscan::primary_ip();
     let gw = ip.as_deref().and_then(netscan::gateway);
     let mut found: Vec<Value> = Vec::new();
 
     let mut add = |id: &str, level: &str, title: String, detail: String, fix: Option<Value>| {
-        found.push(json!({
-            "id": id,
-            "level": level,
-            "title": title,
-            "detail": detail,
-            "fix": fix,
-        }));
+        add_finding(&mut found, id, level, title, detail, fix);
     };
 
     match firewall() {
@@ -868,57 +931,8 @@ fn run_check(app_info: &AppInfo) -> Value {
         }
     }
 
-    if app_info.share_links > 0 {
-        let s = if app_info.share_links == 1 { " is" } else { "s are" };
-        add(
-            "swiftlane-share",
-            "info",
-            format!("{} Swiftlane share link{s} reachable from the internet", app_info.share_links),
-            "Only through Tailscale Funnel, only the files you shared, until the links expire.".into(),
-            Some(json!({ "action": "page", "args": ["share"], "label": "Open Share links" })),
-        );
-    }
-    if app_info.server_port.is_some() {
-        let level = if app_info.https_only { "ok" } else { "info" };
-        let detail = if app_info.https_only {
-            "Phones need the pairing code. Only encrypted connections are allowed."
-        } else {
-            "Phones need the pairing code. Unencrypted connections are still allowed; you can turn them off in Settings once phones are set up."
-        };
-        let fix = if app_info.https_only {
-            None
-        } else {
-            Some(json!({ "action": "page", "args": ["settings"], "label": "Open Settings" }))
-        };
-        add(
-            "swiftlane-transfer",
-            level,
-            "Swiftlane phone transfer is listening on your network".into(),
-            detail.into(),
-            fix,
-        );
-    }
-    if app_info.remote && app_info.remote_power {
-        add(
-            "swiftlane-remote",
-            "info",
-            "Paired phones can sleep or shut down this PC".into(),
-            "From the PC remote. You can turn that off in Settings.".into(),
-            Some(json!({ "action": "page", "args": ["settings"], "label": "Open Settings" })),
-        );
-    }
-
-    let worst = found
-        .iter()
-        .map(|f| level_rank(f["level"].as_str().unwrap_or("ok")))
-        .max()
-        .unwrap_or(0);
-    found.sort_by_key(|f| std::cmp::Reverse(level_rank(f["level"].as_str().unwrap_or("ok"))));
-    let verdict = match worst {
-        0 | 1 => "ok",
-        2 => "warn",
-        _ => "bad",
-    };
+    append_app_findings(app_info, &mut found);
+    let verdict = sort_and_verdict(&mut found);
 
     json!({
         "findings": found,
@@ -1201,5 +1215,51 @@ mod tests {
         assert!(view["upnp"].get("control").is_none());
         assert!(view["upnp"].get("service").is_none());
         assert_eq!(view["upnp"]["forwards"][0]["external"], 8080);
+    }
+
+    #[test]
+    fn transfer_https_only_finding_and_verdict() {
+        let mut warn_findings = Vec::new();
+        append_app_findings(
+            &AppInfo {
+                server_port: Some(8765),
+                https_only: false,
+                remote: false,
+                remote_power: false,
+                share_links: 0,
+            },
+            &mut warn_findings,
+        );
+        let warn_verdict = sort_and_verdict(&mut warn_findings);
+        assert_eq!(warn_verdict, "warn");
+        assert_eq!(warn_findings.len(), 1);
+        assert_eq!(warn_findings[0]["id"], "swiftlane-transfer");
+        assert_eq!(warn_findings[0]["level"], "warn");
+        assert_eq!(
+            warn_findings[0]["detail"],
+            "Pairing code and transfers are unencrypted on your network until HTTPS-only is turned on in Connect phone."
+        );
+        assert_eq!(
+            warn_findings[0]["fix"],
+            json!({ "action": "page", "args": ["connect"], "label": "Open Connect phone" })
+        );
+
+        let mut ok_findings = Vec::new();
+        append_app_findings(
+            &AppInfo {
+                server_port: Some(8765),
+                https_only: true,
+                remote: false,
+                remote_power: false,
+                share_links: 0,
+            },
+            &mut ok_findings,
+        );
+        let ok_verdict = sort_and_verdict(&mut ok_findings);
+        assert_eq!(ok_verdict, "ok");
+        assert_eq!(ok_findings.len(), 1);
+        assert_eq!(ok_findings[0]["id"], "swiftlane-transfer");
+        assert_eq!(ok_findings[0]["level"], "ok");
+        assert!(ok_findings[0]["fix"].is_null());
     }
 }
