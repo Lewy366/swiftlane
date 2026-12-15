@@ -1948,7 +1948,8 @@ mod platform {
         match r {
             SHFMT_NOFORMAT => Err("Windows reported that this drive cannot be formatted.".into()),
             SHFMT_ERROR => Err("Windows couldn't format this drive.".into()),
-            SHFMT_CANCEL | _ => Ok(()),
+            SHFMT_CANCEL => Ok(()),
+            _ => Ok(()),
         }
     }
 

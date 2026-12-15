@@ -174,7 +174,7 @@ pub fn check_password(password: &str) -> Option<String> {
 pub fn safe_name(name: &str) -> String {
     let b = name.as_bytes();
     let name = if b.len() >= 2 && b[1] == b':' && b[0].is_ascii_alphabetic() { &name[2..] } else { name }; // "C:" drive
-    let last = name.split(['/', '\\']).filter(|s| !s.is_empty()).last().unwrap_or("");
+    let last = name.split(['/', '\\']).rfind(|s| !s.is_empty()).unwrap_or("");
     let cleaned: String = last.chars().map(|c| if "<>:\"/\\|?*".contains(c) || (c as u32) < 0x20 { '_' } else { c }).collect();
     let cleaned: String = cleaned.trim_matches([' ', '.']).chars().take(200).collect();
     if cleaned.is_empty() { "file".into() } else { cleaned }

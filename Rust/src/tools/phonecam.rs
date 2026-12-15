@@ -42,6 +42,7 @@ const WORK_SIDE: u32 = 1800; // the picture shown while placing corners
 const THUMB_SIDE: u32 = 220;
 const IDLE: Duration = Duration::from_secs(120);
 const DISK_HEADROOM: u64 = 256 * 1024 * 1024;
+const SPACE_CHECK_INTERVAL: u64 = 4 * 1024 * 1024;
 
 pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> {
     Some(match method {
@@ -83,9 +84,85 @@ struct Capture {
     thumb: Option<String>,
 }
 
-static STORE: Mutex<Vec<Capture>> = Mutex::new(Vec::new());
+struct Store {
+    items: Vec<Capture>,
+    inflight_bytes: u64,
+}
+
+impl Store {
+    const fn new() -> Self {
+        Self { items: Vec::new(), inflight_bytes: 0 }
+    }
+
+    fn used_bytes(&self) -> u64 {
+        self.items.iter().map(|c| c.size).sum()
+    }
+}
+
+static STORE: Mutex<Store> = Mutex::new(Store::new());
 static DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+struct InflightGuard<'a> {
+    store: &'a Mutex<Store>,
+    reserved: u64,
+}
+
+impl<'a> InflightGuard<'a> {
+    fn reserve(
+        store: &'a Mutex<Store>,
+        bytes: u64,
+        max_captures: usize,
+        max_store_bytes: u64,
+    ) -> Result<Self, &'static str> {
+        let mut s = store.lock().unwrap_or_else(|e| e.into_inner());
+        if s.items.len() >= max_captures {
+            return Err("Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page.");
+        }
+        let total = s.used_bytes().saturating_add(s.inflight_bytes);
+        let fits = if bytes == 0 {
+            total < max_store_bytes
+        } else {
+            total.saturating_add(bytes) <= max_store_bytes
+        };
+        if !fits {
+            return Err("Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page.");
+        }
+        s.inflight_bytes = s.inflight_bytes.saturating_add(bytes);
+        Ok(Self { store, reserved: bytes })
+    }
+
+    fn try_extend(&mut self, extra: u64, max_store_bytes: u64) -> bool {
+        if extra == 0 {
+            return true;
+        }
+        let mut s = self.store.lock().unwrap_or_else(|e| e.into_inner());
+        let total = s.used_bytes().saturating_add(s.inflight_bytes);
+        if total.saturating_add(extra) > max_store_bytes {
+            return false;
+        }
+        s.inflight_bytes = s.inflight_bytes.saturating_add(extra);
+        self.reserved = self.reserved.saturating_add(extra);
+        true
+    }
+
+    fn release_locked(&mut self, s: &mut Store) {
+        if self.reserved > 0 {
+            s.inflight_bytes = s.inflight_bytes.saturating_sub(self.reserved);
+            self.reserved = 0;
+        }
+    }
+}
+
+impl Drop for InflightGuard<'_> {
+    fn drop(&mut self) {
+        if self.reserved > 0 {
+            let mut s = self.store.lock().unwrap_or_else(|e| e.into_inner());
+            s.inflight_bytes = s.inflight_bytes.saturating_sub(self.reserved);
+            self.reserved = 0;
+        }
+    }
+}
 
 fn token(bytes: usize) -> String {
     let mut b = vec![0u8; bytes];
@@ -119,7 +196,7 @@ pub fn shutdown() {
     if let Some(Some(p)) = DIR.get() {
         let _ = std::fs::remove_dir_all(p);
     }
-    STORE.lock().unwrap().clear();
+    STORE.lock().unwrap().items.clear();
 }
 
 fn entry(c: &Capture) -> Value {
@@ -127,27 +204,27 @@ fn entry(c: &Capture) -> Value {
 }
 
 fn list() -> Value {
-    json!(STORE.lock().unwrap().iter().map(entry).collect::<Vec<_>>())
+    json!(STORE.lock().unwrap().items.iter().map(entry).collect::<Vec<_>>())
 }
 
 fn path_of(id: &str) -> Option<PathBuf> {
-    STORE.lock().unwrap().iter().find(|c| c.id == id).map(|c| c.path.clone())
+    STORE.lock().unwrap().items.iter().find(|c| c.id == id).map(|c| c.path.clone())
 }
 
 fn remove(id: &str) {
     let mut s = STORE.lock().unwrap();
-    if let Some(i) = s.iter().position(|c| c.id == id) {
-        let _ = std::fs::remove_file(&s[i].path);
-        s.remove(i);
+    if let Some(i) = s.items.iter().position(|c| c.id == id) {
+        let _ = std::fs::remove_file(&s.items[i].path);
+        s.items.remove(i);
     }
 }
 
 fn clear() {
     let mut s = STORE.lock().unwrap();
-    for c in s.iter() {
+    for c in s.items.iter() {
         let _ = std::fs::remove_file(&c.path);
     }
-    s.clear();
+    s.items.clear();
 }
 
 // ------------------------------------------------------------------ receiving (called by transfer.rs)
@@ -171,9 +248,10 @@ async fn stream_capture_body(
     mut body: axum::body::BodyDataStream,
     tmp: &Path,
     announced: Option<u64>,
-    store_bytes_snapshot: u64,
+    guard: &mut InflightGuard<'_>,
     max_capture_bytes: u64,
     max_store_bytes: u64,
+    disk_headroom: u64,
 ) -> Result<u64, (StatusCode, &'static str)> {
     let mut f = tokio::fs::OpenOptions::new()
         .write(true)
@@ -182,21 +260,37 @@ async fn stream_capture_body(
         .await
         .map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
     let mut done = 0u64;
+    let mut last_space_check = 0u64;
+    let space_dir = tmp
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
     while let Some(chunk) = tokio::time::timeout(IDLE, body.next())
         .await
         .map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?
     {
         let chunk = chunk.map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
-        done = done.saturating_add(chunk.len() as u64);
+        let chunk_len = chunk.len() as u64;
+        done = done.saturating_add(chunk_len);
         if done > max_capture_bytes {
             return Err((StatusCode::PAYLOAD_TOO_LARGE, "That photo is too big for Phone camera (40 MB at most)."));
-        }
-        if store_bytes_snapshot.saturating_add(done) > max_store_bytes {
-            return Err((StatusCode::CONFLICT, "Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page."));
         }
         if let Some(len) = announced {
             if done > len {
                 return Err((StatusCode::BAD_REQUEST, "Upload failed."));
+            }
+        } else {
+            if !guard.try_extend(chunk_len, max_store_bytes) {
+                return Err((StatusCode::CONFLICT, "Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page."));
+            }
+            if done.saturating_sub(last_space_check) >= SPACE_CHECK_INTERVAL {
+                if fs4::available_space(space_dir)
+                    .map(|free| free < chunk_len.saturating_add(disk_headroom))
+                    .unwrap_or(true)
+                {
+                    return Err((StatusCode::INSUFFICIENT_STORAGE, "Not enough disk space on the PC."));
+                }
+                last_space_check = done;
             }
         }
         f.write_all(&chunk).await.map_err(|_| (StatusCode::BAD_REQUEST, "Upload failed."))?;
@@ -232,17 +326,9 @@ pub async fn receive(app: &AppHandle, ip: IpAddr, headers: HeaderMap, req: Reque
     let Some(dir) = private_dir() else {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "Swiftlane couldn't make its temporary folder.");
     };
-    let store_bytes_snapshot = {
-        let s = STORE.lock().unwrap();
-        let used: u64 = s.iter().map(|c| c.size).sum();
-        let too_full = match announced {
-            Some(len) => used.saturating_add(len) > MAX_STORE_BYTES,
-            None => used >= MAX_STORE_BYTES,
-        };
-        if s.len() >= MAX_CAPTURES || too_full {
-            return err(StatusCode::CONFLICT, "Too many photos are waiting on the PC. Remove some in Swiftlane's Phone camera page.");
-        }
-        used
+    let mut guard = match InflightGuard::reserve(&STORE, announced.unwrap_or(0), MAX_CAPTURES, MAX_STORE_BYTES) {
+        Ok(g) => g,
+        Err(msg) => return err(StatusCode::CONFLICT, msg),
     };
     let needed = announced.map(|len| len.saturating_add(DISK_HEADROOM)).unwrap_or(DISK_HEADROOM);
     if fs4::available_space(dir).map(|free| free < needed).unwrap_or(true) {
@@ -253,21 +339,23 @@ pub async fn receive(app: &AppHandle, ip: IpAddr, headers: HeaderMap, req: Reque
         req.into_body().into_data_stream(),
         &tmp,
         announced,
-        store_bytes_snapshot,
+        &mut guard,
         MAX_CAPTURE_BYTES,
         MAX_STORE_BYTES,
+        DISK_HEADROOM,
     )
     .await
     {
         Ok(done) => done,
         Err((code, msg)) => {
+            drop(guard);
             let _ = tokio::fs::remove_file(&tmp).await;
             crate::config::log(&format!("Failed receiving a camera photo from {ip}"));
             return err(code, msg);
         }
     };
     let t2 = tmp.clone();
-    let registered = tokio::task::spawn_blocking(move || register(&t2, done)).await.unwrap_or_else(|_| Err("failed".into()));
+    let registered = tokio::task::spawn_blocking(move || register(&t2, done, guard)).await.unwrap_or_else(|_| Err("failed".into()));
     match registered {
         Ok(e) => {
             crate::config::log(&format!("Camera photo received from {ip} ({} bytes)", done));
@@ -320,7 +408,24 @@ fn load_upright(path: &Path) -> Result<RgbaImage, String> {
     Ok(img)
 }
 
-fn register(tmp: &Path, size: u64) -> Result<Value, String> {
+fn commit_capture(
+    c: Capture,
+    guard: &mut InflightGuard<'_>,
+    max_captures: usize,
+    max_store_bytes: u64,
+) -> Result<Value, String> {
+    let mut s = guard.store.lock().unwrap_or_else(|e| e.into_inner());
+    guard.release_locked(&mut s);
+    let used = s.used_bytes();
+    if s.items.len() >= max_captures || used.saturating_add(s.inflight_bytes).saturating_add(c.size) > max_store_bytes {
+        return Err("Too many photos are waiting on the PC.".into());
+    }
+    let e = entry(&c);
+    s.items.push(c);
+    Ok(e)
+}
+
+fn register(tmp: &Path, size: u64, mut guard: InflightGuard<'_>) -> Result<Value, String> {
     let mut head = [0u8; 16];
     if let Ok(mut f) = std::fs::File::open(tmp) {
         let _ = std::io::Read::read(&mut f, &mut head);
@@ -344,14 +449,9 @@ fn register(tmp: &Path, size: u64) -> Result<Value, String> {
         }
     };
     let c = Capture { id, n: COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed), path: path.clone(), size, time: now(), w, h, thumb };
-    let mut s = STORE.lock().unwrap();
-    if s.len() >= MAX_CAPTURES {
+    commit_capture(c, &mut guard, MAX_CAPTURES, MAX_STORE_BYTES).inspect_err(|_| {
         let _ = std::fs::remove_file(&path);
-        return Err("Too many photos are waiting on the PC.".into());
-    }
-    let e = entry(&c);
-    s.push(c);
-    Ok(e)
+    })
 }
 
 // ------------------------------------------------------------------ pictures already on the PC
@@ -402,13 +502,9 @@ fn copy_in(src: &Path) -> Result<Value, String> {
         return Err("Pictures can be 40 MB at most.".into());
     }
     let dir = private_dir().ok_or("Swiftlane couldn't make its temporary folder.")?;
-    {
-        let s = STORE.lock().unwrap();
-        if s.len() >= MAX_CAPTURES || s.iter().map(|c| c.size).sum::<u64>() + size > MAX_STORE_BYTES {
-            return Err("Too many pictures are waiting. Remove some first.".into());
-        }
-    }
-    if fs4::available_space(dir).map(|free| free < size + DISK_HEADROOM).unwrap_or(true) {
+    let guard = InflightGuard::reserve(&STORE, size, MAX_CAPTURES, MAX_STORE_BYTES)
+        .map_err(|_| "Too many pictures are waiting. Remove some first.".to_string())?;
+    if fs4::available_space(dir).map(|free| free < size.saturating_add(DISK_HEADROOM)).unwrap_or(true) {
         return Err("Not enough disk space on the PC.".into());
     }
     let tmp = dir.join(format!(".{}.part", token(8)));
@@ -429,7 +525,7 @@ fn copy_in(src: &Path) -> Result<Value, String> {
             return Err("Swiftlane couldn't read this file.".into());
         }
     };
-    register(&tmp, n).inspect_err(|_| {
+    register(&tmp, n, guard).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
     })
 }
@@ -1057,37 +1153,184 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("swiftlane-cam-stream-{}", token(6)));
         std::fs::create_dir_all(&dir).unwrap();
 
+        let store = Mutex::new(Store::new());
         let ok_tmp = dir.join("ok.part");
         let s = futures_util::stream::iter(vec![
             Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"1234")),
             Ok(axum::body::Bytes::from_static(b"56")),
         ]);
-        let done = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &ok_tmp, None, 0, 10, 20)
+        let mut guard = InflightGuard::reserve(&store, 0, MAX_CAPTURES, 20).unwrap();
+        let done = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &ok_tmp, None, &mut guard, 10, 20, DISK_HEADROOM)
             .await
             .unwrap();
         assert_eq!(done, 6);
+        assert_eq!(store.lock().unwrap().inflight_bytes, 6);
+        drop(guard);
+        assert_eq!(store.lock().unwrap().inflight_bytes, 0);
 
         let empty_tmp = dir.join("empty.part");
         let s = futures_util::stream::iter(Vec::<Result<axum::body::Bytes, std::io::Error>>::new());
-        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &empty_tmp, None, 0, 10, 20)
+        let mut guard = InflightGuard::reserve(&store, 0, MAX_CAPTURES, 20).unwrap();
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &empty_tmp, None, &mut guard, 10, 20, DISK_HEADROOM)
             .await
             .unwrap_err();
         assert_eq!(code, StatusCode::BAD_REQUEST);
+        drop(guard);
 
         let big_tmp = dir.join("big.part");
         let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"01234567890"))]);
-        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &big_tmp, None, 0, 10, 50)
+        let mut guard = InflightGuard::reserve(&store, 0, MAX_CAPTURES, 50).unwrap();
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &big_tmp, None, &mut guard, 10, 50, DISK_HEADROOM)
             .await
             .unwrap_err();
         assert_eq!(code, StatusCode::PAYLOAD_TOO_LARGE);
+        drop(guard);
 
+        store.lock().unwrap().items.push(Capture {
+            id: "used".into(),
+            n: 1,
+            path: dir.join("used.jpg"),
+            size: 15,
+            time: 0.0,
+            w: 1,
+            h: 1,
+            thumb: None,
+        });
         let full_tmp = dir.join("full.part");
         let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(b"123456"))]);
-        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &full_tmp, None, 15, 40, 20)
+        let mut guard = InflightGuard::reserve(&store, 0, MAX_CAPTURES, 20).unwrap();
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &full_tmp, None, &mut guard, 40, 20, DISK_HEADROOM)
             .await
             .unwrap_err();
         assert_eq!(code, StatusCode::CONFLICT);
+        drop(guard);
+        assert_eq!(store.lock().unwrap().inflight_bytes, 0);
+
+        // Chunked periodic disk headroom check triggers at SPACE_CHECK_INTERVAL (4 MiB) when announced is None,
+        // does not fire before 4 MiB, and does not fire in stream_capture_body when announced is Some.
+        let store2 = Mutex::new(Store::new());
+        let under_tmp = dir.join("under4m.part");
+        let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from_static(&[b'a'; 128]))]);
+        let mut guard = InflightGuard::reserve(&store2, 0, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        let done = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &under_tmp, None, &mut guard, MAX_CAPTURE_BYTES, MAX_STORE_BYTES, u64::MAX)
+            .await
+            .unwrap();
+        assert_eq!(done, 128);
+        drop(guard);
+
+        let over_tmp = dir.join("over4m.part");
+        let four_mib = vec![b'x'; SPACE_CHECK_INTERVAL as usize];
+        let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from(four_mib.clone()))]);
+        let mut guard = InflightGuard::reserve(&store2, 0, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        let (code, _) = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &over_tmp, None, &mut guard, MAX_CAPTURE_BYTES, MAX_STORE_BYTES, u64::MAX)
+            .await
+            .unwrap_err();
+        assert_eq!(code, StatusCode::INSUFFICIENT_STORAGE);
+        drop(guard);
+        assert_eq!(store2.lock().unwrap().inflight_bytes, 0);
+
+        let announced_tmp = dir.join("announced4m.part");
+        let s = futures_util::stream::iter(vec![Ok::<_, std::io::Error>(axum::body::Bytes::from(four_mib))]);
+        let mut guard = InflightGuard::reserve(&store2, SPACE_CHECK_INTERVAL, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        let done = stream_capture_body(axum::body::Body::from_stream(s).into_data_stream(), &announced_tmp, Some(SPACE_CHECK_INTERVAL), &mut guard, MAX_CAPTURE_BYTES, MAX_STORE_BYTES, u64::MAX)
+            .await
+            .unwrap();
+        assert_eq!(done, SPACE_CHECK_INTERVAL);
+        drop(guard);
+        assert_eq!(store2.lock().unwrap().inflight_bytes, 0);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn concurrent_quota_reservations_never_exceed_limit_and_release_on_drop() {
+        let store = Mutex::new(Store::new());
+        {
+            let mut s = store.lock().unwrap();
+            s.items.push(Capture {
+                id: "existing".into(),
+                n: 1,
+                path: PathBuf::from("existing.jpg"),
+                size: MAX_STORE_BYTES - 100,
+                time: 0.0,
+                w: 1,
+                h: 1,
+                thumb: None,
+            });
+        }
+
+        let threads = 16usize;
+        let barrier = std::sync::Barrier::new(threads);
+        let store_ref = &store;
+        let barrier_ref = &barrier;
+        let mut guards = std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(threads);
+            for i in 0..threads {
+                handles.push(scope.spawn(move || {
+                    barrier_ref.wait();
+                    if i % 2 == 0 {
+                        InflightGuard::reserve(store_ref, 30, MAX_CAPTURES, MAX_STORE_BYTES).ok()
+                    } else {
+                        let mut g = InflightGuard::reserve(store_ref, 0, MAX_CAPTURES, MAX_STORE_BYTES).ok()?;
+                        g.try_extend(30, MAX_STORE_BYTES).then_some(g)
+                    }
+                }));
+            }
+            handles.into_iter().filter_map(|h| h.join().unwrap()).collect::<Vec<_>>()
+        });
+
+        assert_eq!(guards.len(), 3, "only 3 * 30 = 90 bytes fit in 100 remaining");
+        {
+            let s = store.lock().unwrap();
+            assert_eq!(s.inflight_bytes, 90);
+            assert!(s.used_bytes() + s.inflight_bytes <= MAX_STORE_BYTES);
+        }
+
+        // Dropping one reservation frees 30 bytes for another reservation.
+        guards.pop();
+        assert_eq!(store.lock().unwrap().inflight_bytes, 60);
+        let extra = InflightGuard::reserve(&store, 30, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        assert_eq!(store.lock().unwrap().inflight_bytes, 90);
+
+        // Commit re-check rejects if size exceeds MAX_STORE_BYTES and still releases reservation.
+        let mut oversized_guard = InflightGuard::reserve(&store, 10, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        let oversized_capture = Capture {
+            id: "too-big".into(),
+            n: 2,
+            path: PathBuf::from("too-big.jpg"),
+            size: 11,
+            time: 0.0,
+            w: 1,
+            h: 1,
+            thumb: None,
+        };
+        assert!(commit_capture(oversized_capture, &mut oversized_guard, MAX_CAPTURES, MAX_STORE_BYTES).is_err());
+        drop(oversized_guard);
+        assert_eq!(store.lock().unwrap().inflight_bytes, 90);
+
+        // Commit succeeds at exact remaining headroom and moves bytes from inflight to items.
+        let mut exact_guard = InflightGuard::reserve(&store, 10, MAX_CAPTURES, MAX_STORE_BYTES).unwrap();
+        let exact_capture = Capture {
+            id: "exact".into(),
+            n: 3,
+            path: PathBuf::from("exact.jpg"),
+            size: 10,
+            time: 0.0,
+            w: 1,
+            h: 1,
+            thumb: None,
+        };
+        assert!(commit_capture(exact_capture, &mut exact_guard, MAX_CAPTURES, MAX_STORE_BYTES).is_ok());
+        drop(exact_guard);
+        {
+            let s = store.lock().unwrap();
+            assert_eq!(s.used_bytes(), MAX_STORE_BYTES - 90);
+            assert_eq!(s.inflight_bytes, 90);
+            assert_eq!(s.used_bytes() + s.inflight_bytes, MAX_STORE_BYTES);
+        }
+
+        drop(extra);
+        drop(guards);
+        assert_eq!(store.lock().unwrap().inflight_bytes, 0);
     }
 }

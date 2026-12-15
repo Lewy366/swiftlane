@@ -33,6 +33,7 @@ use crate::winapi;
 const DEFAULT_LIMIT: usize = 150;
 const MAX_LIMIT: usize = 500;
 const MFT_TIMEOUT_SECS: u64 = 120;
+const MFT_EXIT_GRACE_MS: u64 = 200;
 
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
@@ -825,6 +826,60 @@ impl Drop for TempCleanup {
     }
 }
 
+fn wait_for_mft_done<E, C, P>(
+    done_path: &Path,
+    timeout: Duration,
+    exit_grace: Duration,
+    mut is_exited: E,
+    mut check_cancel: C,
+    mut report_progress: P,
+) -> Result<(), JobError>
+where
+    E: FnMut() -> bool,
+    C: FnMut() -> Result<(), JobError>,
+    P: FnMut(u64),
+{
+    let started = Instant::now();
+    let deadline = started + timeout;
+    let mut exited_at: Option<Instant> = None;
+    let mut last_report: Option<Instant> = None;
+
+    loop {
+        check_cancel()?;
+        if done_path.exists() {
+            return Ok(());
+        }
+        let now = Instant::now();
+        if let Some(exited) = exited_at {
+            if now.saturating_duration_since(exited) >= exit_grace {
+                return Err(JobError::Failed(
+                    "NTFS MFT scan ended unexpectedly before finishing.".into(),
+                ));
+            }
+        } else if is_exited() {
+            exited_at = Some(now);
+        }
+        if now >= deadline {
+            return Err(JobError::Failed("NTFS MFT scan timed out.".into()));
+        }
+        if last_report.is_none_or(|t| t.elapsed() >= Duration::from_millis(500)) {
+            report_progress(started.elapsed().as_secs());
+            last_report = Some(Instant::now());
+        }
+        let wait = match exited_at {
+            Some(exited) => exit_grace
+                .saturating_sub(exited.elapsed())
+                .min(Duration::from_millis(50)),
+            None => deadline
+                .saturating_duration_since(Instant::now())
+                .min(Duration::from_millis(100)),
+        };
+        if !wait.is_zero() {
+            std::thread::sleep(wait);
+        }
+    }
+}
+
 fn start_mft_index(app: &AppHandle, raw_drive: &str) -> Value {
     let Some(drive) = parse_drive_letter(raw_drive) else {
         return json!({ "error": "Pick a valid drive letter (A–Z)." });
@@ -852,11 +907,11 @@ fn start_mft_index(app: &AppHandle, raw_drive: &str) -> Value {
         .unwrap_or_else(std::env::temp_dir);
     let params = format!("--mft-scan {drive} \"{}\"", out_path.display());
 
-    if !winapi::run_elevated(&exe, &params, &dir) {
+    let Some(child) = winapi::run_elevated_process(&exe, &params, &dir) else {
         return json!({
             "error": "Administrator permission was cancelled. You can still use the normal folder scan without admin."
         });
-    }
+    };
 
     let id = app.state::<AppState>().jobs.start(
         app,
@@ -868,27 +923,19 @@ fn start_mft_index(app: &AppHandle, raw_drive: &str) -> Value {
                 paths: vec![out_path.clone(), done_path.clone(), stage_path],
             };
             let started = Instant::now();
-            let deadline = started + Duration::from_secs(MFT_TIMEOUT_SECS);
-            let mut last_report = Instant::now() - Duration::from_secs(1);
-
-            loop {
-                ctx.check()?;
-                if done_path.exists() {
-                    break;
-                }
-                if Instant::now() >= deadline {
-                    return Err(JobError::Failed("NTFS MFT scan timed out.".into()));
-                }
-                if last_report.elapsed() >= Duration::from_millis(500) {
-                    let secs = started.elapsed().as_secs();
+            wait_for_mft_done(
+                &done_path,
+                Duration::from_secs(MFT_TIMEOUT_SECS),
+                Duration::from_millis(MFT_EXIT_GRACE_MS),
+                || child.is_exited(),
+                || ctx.check(),
+                |secs| {
                     ctx.report(
                         None,
                         Some(&format!("Reading NTFS MFT on {drive}:\\ ({secs}s)…")),
                     );
-                    last_report = Instant::now();
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            }
+                },
+            )?;
 
             let status = std::fs::read_to_string(&done_path)
                 .map_err(|_| JobError::Failed("Couldn't read MFT scan status.".into()))?;
@@ -1368,5 +1415,78 @@ mod tests {
         let text = std::fs::read_to_string(&out).unwrap();
         std::fs::remove_file(&out).unwrap();
         assert_eq!(text, "D\tC:\\Users\nF\tC:\\Users\\amato\\notes.txt\n");
+    }
+
+    #[test]
+    fn mft_wait_fails_fast_when_child_exits_without_done_file() {
+        let dir = fresh_dir();
+        let done = dir.join("missing.done");
+        let started = Instant::now();
+        let res = wait_for_mft_done(
+            &done,
+            Duration::from_secs(30),
+            Duration::from_millis(200),
+            || true,
+            || Ok(()),
+            |_| {},
+        );
+        let elapsed = started.elapsed();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(matches!(res, Err(JobError::Failed(_))));
+        assert!(elapsed >= Duration::from_millis(180), "should honor grace window: {elapsed:?}");
+        assert!(elapsed < Duration::from_secs(2), "should fail fast, not spin 30s: {elapsed:?}");
+    }
+
+    #[test]
+    fn mft_wait_succeeds_if_done_file_appears_during_exit_grace() {
+        let dir = fresh_dir();
+        let done = dir.join("late.done");
+        let done_writer = done.clone();
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(60));
+            std::fs::write(&done_writer, "OK").unwrap();
+        });
+        let res = wait_for_mft_done(
+            &done,
+            Duration::from_secs(30),
+            Duration::from_millis(500),
+            || true,
+            || Ok(()),
+            |_| {},
+        );
+        handle.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(res.is_ok(), "done sentinel inside exit grace should succeed");
+    }
+
+    #[test]
+    fn mft_wait_times_out_and_respects_cancel_while_running() {
+        let dir = fresh_dir();
+        let done = dir.join("never.done");
+
+        let cancelled = wait_for_mft_done(
+            &done,
+            Duration::from_secs(30),
+            Duration::from_millis(200),
+            || false,
+            || Err(JobError::Cancelled),
+            |_| {},
+        );
+        assert!(matches!(cancelled, Err(JobError::Cancelled)));
+
+        let timed_out = wait_for_mft_done(
+            &done,
+            Duration::from_millis(80),
+            Duration::from_millis(50),
+            || false,
+            || Ok(()),
+            |_| {},
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+        match timed_out {
+            Err(JobError::Failed(msg)) => assert!(msg.contains("timed out"), "{msg}"),
+            Err(JobError::Cancelled) => panic!("expected timeout, got cancelled"),
+            Ok(()) => panic!("expected timeout, got ok"),
+        }
     }
 }
