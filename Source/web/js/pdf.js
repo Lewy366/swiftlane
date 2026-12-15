@@ -10,7 +10,7 @@
     paths = paths.filter(p => /\.pdf$/i.test(p));
     if (!paths.length) { toast('Only PDF files go here'); return; }
     toast('Opening…');
-    for (const d of await App.api.pdf_open(paths)) {
+    for (const d of (await App.api.pdf_open(paths)) || []) {
       if (d.error) { toast(d.name + ': ' + d.error); continue; }
       const src = docs.length; docs.push(d);
       d.pages.forEach((p, i) => board.push({ src, page: i, rotate: 0, key: src + ':' + i + ':' + Math.random().toString(36).slice(2, 7) }));
@@ -56,13 +56,15 @@
   function openSign() {
     const key = [...selected][0] || (board[board.length - 1] || {}).key;
     sigTarget = board.find(b => b.key === key); if (!sigTarget) return;
-    $('sigModal').hidden = false; $('sigStep2').hidden = true; $('sigStep1').hidden = false; sigPng = null;
+    $('sigStep2').hidden = true; $('sigStep1').hidden = false; sigPng = null;
+    App.openDialog($('sigModal'), { initialFocus: $('sigClearPad') });
     pad = $('sigPad'); padCtx = pad.getContext('2d'); padCtx.clearRect(0, 0, pad.width, pad.height);
     padCtx.lineWidth = 4; padCtx.lineCap = 'round'; padCtx.strokeStyle = '#111';
   }
   function padXY(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; }
   async function toPlacing(png) {
     sigPng = png; $('sigStep1').hidden = true; $('sigStep2').hidden = false;
+    $('sigSize').focus();
     $('sigPage').src = await App.api.pdf_page(docs[sigTarget.src].path, sigTarget.page) || '';
     $('sigPreview').src = png; sigPos = { x: .55, y: .8 }; placePreview();
   }
@@ -85,15 +87,17 @@
         const groups = []; let start = 0;
         if (!cuts.length) board.forEach(b => groups.push([b.page]));        // nothing selected: every page on its own
         else { for (const c of [...cuts, board.length]) { groups.push(board.slice(start, c).map(b => b.page)); start = c; } }
-        await App.api.pdf_split(docs[0].path, groups);
+        const r = await App.api.pdf_split(docs[0].path, groups);
+        if (r && r.error) toast(r.error);
       };
       $('pdfSmaller').onclick = async () => {
         if (docs.length !== 1) { toast('Make smaller works on one PDF at a time'); return; }
         if (!confirm(t('This turns every page into a picture: the file gets smaller, but text can no longer be selected or searched. Continue?'))) return;
-        await App.api.pdf_smaller(docs[0].path);
+        const r = await App.api.pdf_smaller(docs[0].path);
+        if (r && r.error) toast(r.error);
       };
       $('pdfSign').onclick = openSign;
-      $('sigCancel').onclick = $('sigCancel2').onclick = () => $('sigModal').hidden = true;
+      $('sigCancel').onclick = $('sigCancel2').onclick = () => App.closeDialog($('sigModal'));
       $('sigClearPad').onclick = () => padCtx.clearRect(0, 0, pad.width, pad.height);
       $('sigPad').onpointerdown = e => { drawing = true; padCtx.beginPath(); padCtx.moveTo(...padXY(e)); };
       $('sigPad').onpointermove = e => { if (drawing) { padCtx.lineTo(...padXY(e)); padCtx.stroke(); } };
@@ -104,7 +108,7 @@
       $('sigPlace').onclick = e => { const r = $('sigPlace').getBoundingClientRect(); sigPos = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; placePreview(); };
       $('sigAdd').onclick = () => {
         sigs.push({ key: sigTarget.key, png: sigPng, x: sigPos.x, y: sigPos.y, w: +$('sigSize').value / 100 });
-        $('sigModal').hidden = true; render(); toast('Signature added · save the PDF to keep it');
+        App.closeDialog($('sigModal')); render(); toast('Signature added · save the PDF to keep it');
       };
     },
     drop(files) { add(files.map(f => f.path)); },

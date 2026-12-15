@@ -678,7 +678,7 @@ body.dragging .drop .orb svg.i { color: var(--accent); }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
 .acts { display: flex; gap: 2px; opacity: .55; transition: opacity .12s; }
-.row:hover .acts { opacity: 1; }
+.row:hover .acts, .row:focus-within .acts { opacity: 1; }
 
 .empty { text-align: center; color: var(--faint); padding: 32px 20px; font-size: 12.5px; line-height: 1.6; }
 .empty svg.i { width: 20px; height: 20px; margin-bottom: 10px; color: var(--faint); }
@@ -945,7 +945,7 @@ body.light .palette { background: rgba(0, 0, 0, .32); }
 .notes p { margin: 4px 0; }
 
 .whatsnew {
-  position: fixed; inset: 0; z-index: 60;
+  position: fixed; inset: 0; z-index: 72;
   display: grid; place-items: center;
   background: rgba(0, 0, 0, .56); backdrop-filter: blur(8px);
   animation: pagein .18s ease-out;
@@ -1060,6 +1060,7 @@ body.light .toast { background: #282828; color: #f2f2f2; border-color: rgba(255,
 }
 .steps b { color: var(--text); font-weight: 500; }
 
+#connectHttpWarn { margin-bottom: 16px; }
 .tls-card { margin-top: 16px; margin-bottom: 16px; }
 .grid2 + .tls-card { margin-bottom: 0; }
 .tls-card h2 svg.i { width: 17px; height: 17px; color: var(--muted); }
@@ -1152,6 +1153,7 @@ body.light .stage.checker {
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 18px; }
 .stage-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+.stage-empty:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .stage-empty .orb {
   width: 24px; height: 24px;
   display: grid; place-items: center; margin-bottom: 10px;
@@ -1322,7 +1324,7 @@ body.light .key.exe { background: var(--accent); color: var(--on-accent); }
   position: absolute; top: 12px; right: 12px; display: flex; gap: 2px;
   opacity: 0; transition: opacity .15s; background: var(--surface-3); border-radius: var(--r-pill);
 }
-.pdf-page:hover .pdf-acts { opacity: 1; }
+.pdf-page:hover .pdf-acts, .pdf-page:focus-within .pdf-acts { opacity: 1; }
 .pdf-sig {
   position: absolute; left: 12px; top: 12px; font-size: 10.5px; font-weight: 600;
   padding: 2px 7px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent);
@@ -1495,7 +1497,7 @@ body.light .wc-pill {
   background: var(--surface); border: 1px solid var(--line);
 }
 .wc-card .mini { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .15s; }
-.wc-card:hover .mini { opacity: 1; }
+.wc-card:hover .mini, .wc-card:focus-within .mini { opacity: 1; }
 .wc-face { width: 86px; height: 86px; flex: none; }
 .wc-face .dial { fill: #f5f5f7; stroke: var(--line-strong); stroke-width: 1; }
 .wc-face .tick { stroke: #86868b; stroke-width: .7; stroke-linecap: round; }

@@ -35,8 +35,10 @@
   }
 
   async function checkNetwork() {
-    const priv = await App.api.airplay_network();
-    $('apPublic').hidden = priv !== false;
+    try {
+      const priv = await App.api.airplay_network();
+      $('apPublic').hidden = priv !== false;
+    } catch (e) {}
   }
 
   App.on('airplay', render);
@@ -49,13 +51,14 @@
       $('apStep').textContent = t(job.text || 'Starting…');
     } else {
       jobId = null;
-      if (job.status === 'error') toast(t(job.text));
+      if (job.status === 'error') { $('apInstall').hidden = false; toast(t(job.text)); }
       if (job.status === 'done') toast(t('AirPlay receiver installed'));
     }
   });
 
   // ---- Android (Miracast through Windows' own Wireless Display)
   function renderMiracast(m) {
+    if (!m) return;
     $('mcNo').hidden = m.supported !== false;
     $('mcSetup').hidden = m.supported === false || m.installed;
     $('mcReady').hidden = !m.installed;
@@ -66,6 +69,7 @@
 
   // ---- Laptops (casting from a browser)
   function renderCast(c) {
+    if (!c) return;
     $('caOn').checked = c.on;
     $('caLink').hidden = !c.link;
     if (c.link) {
@@ -74,20 +78,37 @@
       $('caFp').textContent = c.fingerprint;
     }
   }
-  const asked = new Set();
-  App.on('cast-offer', o => {
-    if (asked.has(o.id)) return;
-    asked.add(o.id);
+  const asked = new Set(), castQueue = [];
+  let activeCastId = null;
+  function nextCast() {
+    const o = castQueue.shift();
+    if (!o) {
+      activeCastId = null;
+      App.closeDialog($('castModal'));
+      return;
+    }
+    activeCastId = o.id;
     $('castWho').textContent = `${o.name} · ${o.ip}`;
-    $('castModal').hidden = false;
     const answer = async ok => {
-      $('castModal').hidden = true;
-      const r = await App.api.cast_decide(o.id, ok);
-      if (r && r.error) toast(t(r.error));
+      if (activeCastId !== o.id) return;
+      activeCastId = null;
+      nextCast();
+      try {
+        const r = await App.api.cast_decide(o.id, ok);
+        if (r && r.error) toast(t(r.error));
+      } catch (e) {
+        toast(t('Something went wrong. Please try again.'));
+      }
     };
     $('castAllow').onclick = () => answer(true);
     $('castDeny').onclick = () => answer(false);
-    $('castAllow').focus();
+    App.openDialog($('castModal'), { initialFocus: $('castAllow'), onCancel: () => answer(false) });
+  }
+  App.on('cast-offer', o => {
+    if (!o || !o.id || asked.has(o.id)) return;
+    asked.add(o.id);
+    castQueue.push(o);
+    if (!activeCastId) nextCast();
   });
 
   App.pages.airplay = {
@@ -97,17 +118,34 @@
       });
       $('mcInstall').onclick = async () => {
         renderMiracast({ supported: true, installed: false, installing: true });
-        const r = await App.api.miracast_install();
-        if (r && r.error) toast(t(r.error));
-        renderMiracast(await App.api.miracast_state());
+        try {
+          const r = await App.api.miracast_install();
+          if (r && r.error) toast(t(r.error));
+        } catch (e) {
+          toast(t('Something went wrong. Please try again.'));
+        } finally {
+          try { renderMiracast(await App.api.miracast_state()); } catch (e) {}
+        }
       };
-      $('mcStart').onclick = async () => { const r = await App.api.miracast_start(); if (r && r.error) toast(t(r.error)); };
+      $('mcStart').onclick = async () => {
+        try { const r = await App.api.miracast_start(); if (r && r.error) toast(t(r.error)); }
+        catch (e) { toast(t('Something went wrong. Please try again.')); }
+      };
       $('mcSettings').onclick = () => App.api.miracast_settings();
       $('caOn').onchange = async () => {
-        const r = await App.api.cast_switch($('caOn').checked);
-        if (r && r.error) { $('caError').textContent = t(r.error); $('caError').hidden = false; $('caOn').checked = false; return; }
-        $('caError').hidden = true;
-        renderCast(r);
+        const on = $('caOn').checked;
+        try {
+          const r = await App.api.cast_switch(on);
+          if (!r || r.error) {
+            $('caError').textContent = (r && r.error) ? t(r.error) : t('Something went wrong. Please try again.');
+            $('caError').hidden = false; $('caOn').checked = !on; return;
+          }
+          $('caError').hidden = true;
+          renderCast(r);
+        } catch (e) {
+          $('caOn').checked = !on;
+          toast(t('Something went wrong. Please try again.'));
+        }
       };
       $('caCopy').onclick = async () => {
         try { await navigator.clipboard.writeText($('caUrl').textContent); toast(t('Link copied')); }
@@ -116,32 +154,51 @@
       $('apInstall').onclick = async () => {
         if (jobId) return;
         $('apInstall').hidden = true;
-        jobId = await App.api.airplay_install();
+        try {
+          const id = await App.api.airplay_install();
+          if (typeof id === 'string' && id) { jobId = id; return; }
+          $('apInstall').hidden = false;
+          toast(id === null ? t('Already installing…') : t((id && id.error) || 'Something went wrong. Please try again.'));
+        } catch (e) {
+          $('apInstall').hidden = false;
+          toast(t('Something went wrong. Please try again.'));
+        }
       };
       $('apOn').onchange = async () => {
         const on = $('apOn').checked;
-        const r = await App.api.airplay_switch(on);
-        if (r && r.error) { $('apOn').checked = false; toast(t(r.error)); return; }
-        render(r);
-        if (on) checkNetwork();
+        try {
+          const r = await App.api.airplay_switch(on);
+          if (!r || r.error) { $('apOn').checked = !on; toast(r && r.error ? t(r.error) : t('Something went wrong. Please try again.')); return; }
+          render(r);
+          if (on) checkNetwork();
+        } catch (e) {
+          $('apOn').checked = !on;
+          toast(t('Something went wrong. Please try again.'));
+        }
       };
       $('apForget').onclick = async () => {
         if (!confirm(t('Forget every phone? Each one has to type the PIN again next time.'))) return;
-        render(await App.api.airplay_forget());
+        try { const r = await App.api.airplay_forget(); if (r) render(r); }
+        catch (e) { toast(t('Something went wrong. Please try again.')); }
       };
       $('apSource').onclick = e => { e.preventDefault(); App.api.airplay_open_source(); };
     },
     async show() {
-      const [ap, ca, mc] = await Promise.all([
+      const [apRes, caRes, mcRes] = await Promise.allSettled([
         App.api.airplay_state(),
         App.api.cast_state(),
         App.api.miracast_state(),
       ]);
-      render(ap);
-      $('apSize').textContent = `${t('One-time download')} · ${Math.round(state.size / 1e6)} MB`;
-      if (state.on) checkNetwork();
-      renderCast(ca);
-      renderMiracast(mc);
+      if (apRes.status === 'fulfilled' && apRes.value) {
+        render(apRes.value);
+        $('apSize').textContent = `${t('One-time download')} · ${Math.round((state.size || 0) / 1e6)} MB`;
+        if (state.on) checkNetwork();
+      }
+      if (caRes.status === 'fulfilled') renderCast(caRes.value);
+      if (mcRes.status === 'fulfilled') renderMiracast(mcRes.value);
+      if ([apRes, caRes, mcRes].some(x => x.status === 'rejected')) {
+        toast(t('Something went wrong. Please try again.'));
+      }
     },
   };
 })();

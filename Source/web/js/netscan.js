@@ -43,14 +43,21 @@
       const { row, sub } = fileRow(m.label || m.name || t('Unknown device'));
       row.querySelector('.kind').className = 'kind net-kind'; row.querySelector('.kind').replaceChildren(icon('device'));
       sub.textContent = `${t('last seen')} ${ago(m.last)} · ${m.ip}`;
-      const acts = el('div', 'acts'); acts.append(miniBtn('trash', 'Forget this device', async () => render(await App.api.net_forget(m.key)))); row.append(acts);
+      const acts = el('div', 'acts');
+      acts.append(miniBtn('trash', 'Forget this device', async () => {
+        try { const res = await App.api.net_forget(m.key); if (res) render(res); }
+        catch (e) { toast(t('Something went wrong. Please try again.')); }
+      }));
+      row.append(acts);
       return row;
     }));
   }
 
   async function label(d) {
     const name = prompt(t('Name for this device (only stored on this PC)'), d.label || d.name || '');
-    if (name != null) render(await App.api.net_label(d.key, name.trim()));
+    if (name == null) return;
+    try { const r = await App.api.net_label(d.key, name.trim()); if (r) render(r); }
+    catch (e) { toast(t('Something went wrong. Please try again.')); }
   }
 
   App.on('net', render);
@@ -62,10 +69,30 @@
 
   App.pages.netscan = {
     init() {
-      $('netScan').onclick = async () => { if (scanning) return; $('netScan').disabled = true; scanning = await App.api.net_scan(); };
-      $('netAck').onclick = async () => render(await App.api.net_ack());
-      $('netWatch').onchange = () => App.api.set_option('net_watch', $('netWatch').checked);
+      $('netScan').onclick = async () => {
+        if (scanning) return;
+        $('netScan').disabled = true;
+        try {
+          const id = await App.api.net_scan();
+          if (typeof id === 'string' && id) { scanning = id; return; }
+          toast(t('Something went wrong. Please try again.'));
+        } catch (e) {
+          toast(t('Something went wrong. Please try again.'));
+        }
+        scanning = null; $('netScan').disabled = false; $('netScan').textContent = t('Scan now');
+      };
+      $('netAck').onclick = async () => {
+        try { const r = await App.api.net_ack(); if (r) render(r); }
+        catch (e) { toast(t('Something went wrong. Please try again.')); }
+      };
+      $('netWatch').onchange = async e => {
+        try { await App.api.set_option('net_watch', e.target.checked); }
+        catch (err) { e.target.checked = !e.target.checked; toast(t('Something went wrong. Please try again.')); }
+      };
     },
-    async show() { render(await App.api.net_state()); },
+    async show() {
+      try { render(await App.api.net_state()); }
+      catch (e) { toast(t('Something went wrong. Please try again.')); }
+    },
   };
 })();

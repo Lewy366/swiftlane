@@ -16,9 +16,19 @@
       const b = el('button', 'btn small' + (f.level === 'bad' ? ' primary' : ''), f.fix.label);
       if (f.fix.admin) b.title = t('Windows will ask for permission');
       b.onclick = async () => {
-        if (f.fix.action === 'page') { showPage(f.fix.args[0]); return; }
-        const r = await App.api.exposure_fix(f.fix.action, f.fix.args);
-        if (r && r.error) toast(r.error); else { toast(t('Done. Checking again…')); setTimeout(run, 1500); }
+        if (f.fix.action === 'page') { showPage(f.fix.args && f.fix.args[0]); return; }
+        if (f.fix.action === 'connect') { showPage('connect'); return; }
+        b.disabled = true;
+        try {
+          const r = await App.api.exposure_fix(f.fix.action, f.fix.args);
+          if (!r) toast(t('Something went wrong. Please try again.'));
+          else if (r.error) toast(r.error);
+          else { toast(t('Done. Checking again…')); setTimeout(run, 1500); }
+        } catch (e) {
+          toast(t('Something went wrong. Please try again.'));
+        } finally {
+          b.disabled = false;
+        }
       };
       row.append(b);
     }
@@ -55,8 +65,17 @@
       const b = el('button', 'btn small ghost', t('Close'));
       b.onclick = async () => {
         if (!confirm(t('Ask the router to close this port? The program that opened it may stop working from outside.'))) return;
-        const r = await App.api.exposure_unforward(f.external, f.protocol);
-        if (r && r.error) toast(r.error); else render(r);
+        b.disabled = true;
+        try {
+          const r = await App.api.exposure_unforward(f.external, f.protocol);
+          if (!r) toast(t('Something went wrong. Please try again.'));
+          else if (r.error) toast(r.error);
+          else render(r);
+        } catch (e) {
+          toast(t('Something went wrong. Please try again.'));
+        } finally {
+          b.disabled = false;
+        }
       };
       acts.append(b); row.append(acts);
       return row;
@@ -66,7 +85,14 @@
   async function run() {
     if (running) return;
     $('xpRun').disabled = true; $('xpRun').textContent = t('Checking…');
-    running = await App.api.exposure_check();
+    try {
+      const id = await App.api.exposure_check();
+      if (typeof id === 'string' && id) { running = id; return; }
+      toast(t('Something went wrong. Please try again.'));
+    } catch (e) {
+      toast(t('Something went wrong. Please try again.'));
+    }
+    running = null; $('xpRun').disabled = false; $('xpRun').textContent = t('Check again');
   }
 
   App.on('exposure', render);
@@ -81,6 +107,14 @@
       $('xpRun').onclick = run;
       $('xpShowAll').onclick = () => { showAll = !showAll; render(); };
     },
-    async show() { const r = await App.api.exposure_state(); render(r); if (!r) run(); },
+    async show() {
+      try {
+        const r = await App.api.exposure_state();
+        render(r);
+        if (!r) run();
+      } catch (e) {
+        toast(t('Something went wrong. Please try again.'));
+      }
+    },
   };
 })();

@@ -17,8 +17,13 @@
     $('dlError').hidden = true; $('dlPreview').hidden = true;
     try {
       info = await App.api.video_info(url);
+    } catch (e) {
+      info = null;
+      $('dlError').textContent = t('Something went wrong. Please try again.');
+      $('dlError').hidden = false;
+      return;
     } finally { btn.disabled = false; btn.textContent = 'Look up'; }
-    if (info.error) { $('dlError').textContent = info.error; $('dlError').hidden = false; return; }
+    if (!info || info.error) { $('dlError').textContent = (info && info.error) || t('Something went wrong. Please try again.'); $('dlError').hidden = false; return; }
     $('dlThumb').src = info.thumbnail || '';
     $('dlThumb').hidden = !info.thumbnail;
     $('dlTitle').textContent = info.title;
@@ -40,15 +45,25 @@
       $('dlFetch').onclick = lookup;
       $('dlUrl').onkeydown = e => { if (e.key === 'Enter') lookup(); };
       $('dlPaste').onclick = async () => {
-        const text = (await App.api.paste_text() || '').trim();
-        if (!text) { toast('Clipboard is empty'); return; }
-        $('dlUrl').value = text; lookup();
+        try {
+          const text = (await App.api.paste_text() || '').trim();
+          if (!text) { toast('Clipboard is empty'); return; }
+          $('dlUrl').value = text; lookup();
+        } catch (e) { toast(t('Something went wrong. Please try again.')); }
       };
       $('dlGo').onclick = async () => {
         if (!info) return;
-        // Swiftlane asks where to save (named after the video; a folder for playlists).
-        const job = await App.api.download(url, choice, $('dlPlaylist').checked, info.title);
-        if (job) toast('Download started');
+        $('dlGo').disabled = true;
+        try {
+          // Swiftlane asks where to save (named after the video; a folder for playlists).
+          const job = await App.api.download(url, choice, $('dlPlaylist').checked, info.title);
+          if (job && job.error) toast(job.error);
+          else if (job) toast('Download started');
+        } catch (e) {
+          toast(t('Something went wrong. Please try again.'));
+        } finally {
+          $('dlGo').disabled = false;
+        }
       };
       document.querySelectorAll('[data-open-sub]').forEach(b => b.onclick = () => App.api.open_path(App.state.save_dir + '\\' + b.dataset.openSub));
     },

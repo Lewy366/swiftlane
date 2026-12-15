@@ -205,7 +205,7 @@ const DEFAULT_LAYOUT = {
     b.focus();
   }
   document.addEventListener('click', closeToolMenu);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeToolMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) closeToolMenu(); });
   window.addEventListener('blur', closeToolMenu);
   // The pin button in a tool page's head.
   function syncPinButton(page) {
@@ -250,10 +250,12 @@ const DEFAULT_LAYOUT = {
   ];
   let results = [], sel = 0;
   function openPalette() {
-    $('palette').hidden = false; $('palInput').value = ''; filter(); $('palInput').focus();
+    $('palInput').value = '';
+    filter();
+    App.openDialog($('palette'), { initialFocus: $('palInput'), onCancel: closePalette });
   }
   App.openPalette = openPalette;
-  function closePalette() { $('palette').hidden = true; }
+  function closePalette() { App.closeDialog($('palette')); }
   function filter() {
     const q = $('palInput').value.trim().toLowerCase();
     const all = [...TOOLS.filter(enabled).map(tl => ({ name: tl.name, icon: tl.icon, desc: tl.desc, keys: tl.keys, run: () => showPage(tl.id) })),
@@ -279,10 +281,9 @@ const DEFAULT_LAYOUT = {
       e.preventDefault(); $('palette').hidden ? openPalette() : closePalette(); return;
     }
     if ($('palette').hidden) return;
-    if (e.key === 'Escape') { closePalette(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(results.length - 1, sel + 1); draw(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(results.length - 1, sel + 1); draw(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
-    else if (e.key === 'Enter' && results[sel]) { e.preventDefault(); const r = results[sel]; closePalette(); r.run(); }
+    else if (e.key === 'Enter' && results[sel] && (!document.activeElement || !document.activeElement.closest('#palList'))) { e.preventDefault(); const r = results[sel]; closePalette(); r.run(); }
   });
   document.addEventListener('DOMContentLoaded', () => {
     $('palInput').oninput = filter;

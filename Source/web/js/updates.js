@@ -39,20 +39,28 @@
     $('umMeta').textContent = t('You have') + ' ' + App.state.version + ' · ' + fmtSize(u.size) + (u.published ? ' · ' + new Date(u.published).toLocaleDateString() : '');
     $('umLead').textContent = t("A new version of Swiftlane is ready to install. Here's what it changes:");
     renderNotes($('umNotes'), u.notes);
-    $('updModal').hidden = false;
-    $('umGo').focus();
+    App.openDialog($('updModal'), {
+      initialFocus: $('umGo'),
+      onCancel: () => { if (!$('umLater').disabled) $('umLater').click(); },
+    });
   }
 
   async function check(manual) {
     $('updCheck').disabled = true; $('updStatus').textContent = 'Checking…';
-    const r = await App.api.check_update();
-    $('updCheck').disabled = false;
-    if (r.error) { $('updStatus').textContent = r.error; return; }
-    App.state.update = r.update;
-    render();
-    if (!r.update) $('updStatus').textContent = 'You have the latest version';
-    else if (manual) { laterFor = null; popup(); }
-    if (manual && !r.update) toast('Swiftlane is up to date');
+    try {
+      const r = await App.api.check_update();
+      if (!r || r.error) { $('updStatus').textContent = (r && r.error) || t('Something went wrong. Please try again.'); return; }
+      App.state.update = r.update;
+      render();
+      if (!r.update) $('updStatus').textContent = 'You have the latest version';
+      else if (manual) { laterFor = null; popup(); }
+      if (manual && !r.update) toast('Swiftlane is up to date');
+    } catch (e) {
+      $('updStatus').textContent = t('Something went wrong. Please try again.');
+      toast(t('Something went wrong. Please try again.'));
+    } finally {
+      $('updCheck').disabled = false;
+    }
   }
 
   async function install() {
@@ -60,12 +68,19 @@
     for (const b of [go, pop]) { b.disabled = true; b.textContent = 'Downloading…'; }
     $('umLater').disabled = true;
     $('updBar').hidden = false; $('umBar').hidden = false;
-    let r = await App.api.install_update();
-    if (r && r.confirm) {
-      if (!confirm(t(r.confirm) + '\n\n' + t('Update now?'))) { reset(); return; }
+    let r;
+    try {
       r = await App.api.install_update();
+      if (r && r.confirm) {
+        if (!confirm(t(r.confirm) + '\n\n' + t('Update now?'))) { reset(); return; }
+        r = await App.api.install_update();
+      }
+    } catch (e) {
+      toast(t('Something went wrong. Please try again.'));
+      reset();
+      return;
     }
-    if (!r || r.error) { toast(r ? r.error : 'Update failed'); reset(); return; }
+    if (!r || r.error) { toast((r && r.error) || t('Something went wrong. Please try again.')); reset(); return; }
     go.textContent = pop.textContent = 'Starting the update…';
     toast('Swiftlane closes now and reopens updated');
   }
@@ -81,12 +96,14 @@
   App.pages.updates = {
     init() {
       $('updAuto').checked = App.state.update_check !== false;
-      $('updAuto').onchange = e => App.api.set_option('update_check', e.target.checked);
+      $('updAuto').onchange = async e => {
+        try { await App.api.set_option('update_check', e.target.checked); }
+        catch (err) { e.target.checked = !e.target.checked; toast(t('Something went wrong. Please try again.')); }
+      };
       $('updCheck').onclick = () => check(true);
       $('updGo').onclick = install;
       $('umGo').onclick = install;
-      $('umLater').onclick = () => { laterFor = App.state.update && App.state.update.version; $('updModal').hidden = true; };
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('updModal').hidden && !$('umLater').disabled) $('umLater').click(); });
+      $('umLater').onclick = () => { laterFor = App.state.update && App.state.update.version; App.closeDialog($('updModal')); };
       $('updatePill').onclick = () => { showPage('settings'); $('updatesCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
       render();
       popup();
@@ -94,8 +111,8 @@
       if (n) {
         $('wnTitle').textContent = 'Updated to Swiftlane ' + n.version;
         renderNotes($('wnNotes'), n.notes);
-        $('whatsNew').hidden = false;
-        $('wnOk').onclick = () => $('whatsNew').hidden = true;
+        App.openDialog($('whatsNew'), { initialFocus: $('wnOk') });
+        $('wnOk').onclick = () => App.closeDialog($('whatsNew'));
       }
     },
   };

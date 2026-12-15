@@ -113,11 +113,80 @@ function showPage(name) {
   if (page && page.show) page.show();
   $('main').scrollTop = 0;
 }
+// ---------- dialogs & keyboard triggers
+const dialogStack = [];
+function dialogFocusables(root) {
+  return [...root.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && !el.closest('[hidden]') && el.style.display !== 'none');
+}
+App.openDialog = (dlg, opts = {}) => {
+  if (!dlg) return;
+  const idx = dialogStack.findIndex(d => d.el === dlg);
+  if (idx < 0 || dlg.hidden) {
+    if (idx >= 0) dialogStack.splice(idx, 1);
+    const cur = document.activeElement;
+    dialogStack.push({ el: dlg, prev: cur && !dlg.contains(cur) ? cur : null, onCancel: opts.onCancel || null });
+  } else {
+    const entry = dialogStack.splice(idx, 1)[0];
+    entry.onCancel = opts.onCancel || null;
+    dialogStack.push(entry);
+  }
+  dlg.hidden = false;
+  const init = opts.initialFocus;
+  const target = init && !init.disabled && !init.closest('[hidden]') ? init : dialogFocusables(dlg)[0];
+  if (target && typeof target.focus === 'function') target.focus();
+};
+App.closeDialog = dlg => {
+  if (!dlg) return;
+  dlg.hidden = true;
+  const idx = dialogStack.findIndex(d => d.el === dlg);
+  if (idx < 0) return;
+  const [entry] = dialogStack.splice(idx, 1);
+  if (dialogStack.length) {
+    const top = dialogStack[dialogStack.length - 1];
+    if (!top.el.hidden) {
+      const next = dialogFocusables(top.el)[0];
+      if (next && typeof next.focus === 'function') next.focus();
+      return;
+    }
+  }
+  if (entry.prev && entry.prev.isConnected && !entry.prev.closest('[hidden]') && typeof entry.prev.focus === 'function') {
+    entry.prev.focus();
+  }
+};
+document.addEventListener('keydown', e => {
+  while (dialogStack.length && dialogStack[dialogStack.length - 1].el.hidden) dialogStack.pop();
+  const top = dialogStack[dialogStack.length - 1];
+  if (top) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (top.onCancel) top.onCancel();
+      else App.closeDialog(top.el);
+      return;
+    }
+    if (e.key === 'Tab') {
+      const list = dialogFocusables(top.el);
+      if (!list.length) { e.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1], cur = document.activeElement;
+      if (e.shiftKey ? (cur === first || !top.el.contains(cur)) : (cur === last || !top.el.contains(cur))) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+      return;
+    }
+  }
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const target = e.target;
+  if (!target || !target.matches || !target.matches('.drop[role="button"], #edEmpty[role="button"]')) return;
+  e.preventDefault();
+  target.click();
+});
+
 // Small windows: the sidebar slides out behind the menu button and closes again once you pick something.
 function setNav(open) { document.body.classList.toggle('nav-open', open); }
 $('menuBtn').onclick = () => setNav(!document.body.classList.contains('nav-open'));
 $('navScrim').onclick = () => setNav(false);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setNav(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('nav-open')) setNav(false); });
 function firstPage() {
   const btn = [...document.querySelectorAll('.nav[data-page]')].find(n => !n.hidden);
   return btn ? btn.dataset.page : 'settings';

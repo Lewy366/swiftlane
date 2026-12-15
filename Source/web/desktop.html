@@ -144,7 +144,7 @@
       <div class="grid2">
         <section class="card">
           <h2>Send to phone <span class="n" id="outCount"></span><span class="spacer"></span><button class="btn ghost" id="clearOut" hidden>Clear</button></h2>
-          <div class="drop" id="outDrop">
+          <div class="drop" id="outDrop" role="button" tabindex="0">
             <div class="orb"><svg class="i"><use href="#i-up"/></svg></div>
             <strong>Drop files here</strong>
             <span>or click to browse · they appear under “From PC” on your phone</span>
@@ -162,7 +162,7 @@
     <!-- ============ PDF tools ============ -->
     <section class="page" id="page-pdf" hidden>
       <div class="page-head"><div><h1>PDF tools</h1><p>Merge, reorder, rotate, remove pages, sign, split or make smaller. Your original PDFs never change.</p></div><div class="page-actions"></div></div>
-      <section class="card" id="pdfEmpty"><div class="drop" id="pdfDrop"><div class="orb"><svg class="i"><use href="#i-pdf"/></svg></div><strong>Drop PDFs here</strong><span>or click to choose · several PDFs are merged in the order you add them</span></div></section>
+      <section class="card" id="pdfEmpty"><div class="drop" id="pdfDrop" role="button" tabindex="0"><div class="orb"><svg class="i"><use href="#i-pdf"/></svg></div><strong>Drop PDFs here</strong><span>or click to choose · several PDFs are merged in the order you add them</span></div></section>
       <section class="card" id="pdfWork" hidden>
         <div class="pdf-bar"><b id="pdfCount"></b><span class="muted small" id="pdfSelInfo"></span><span class="spacer"></span>
           <button class="btn small" id="pdfAdd">+ Add PDF</button><button class="btn small ghost" id="pdfRotSel">Rotate selected</button><button class="btn small ghost" id="pdfDelSel">Remove selected</button><button class="btn small ghost" id="pdfClear">Start over</button></div>
@@ -176,7 +176,7 @@
     <!-- ============ Video trimmer ============ -->
     <section class="page" id="page-trimmer" hidden>
       <div class="page-head"><div><h1>Video trimmer</h1><p>Cut a clip, make it small enough to send, or keep only the sound. The original stays as it is.</p></div><div class="page-actions"></div></div>
-      <section class="card" id="trimEmpty"><div class="drop" id="trimDrop"><div class="orb"><svg class="i"><use href="#i-scissors"/></svg></div><strong>Drop a video here</strong><span>or click to choose · mp4, mov, mkv, webm and more</span></div></section>
+      <section class="card" id="trimEmpty"><div class="drop" id="trimDrop" role="button" tabindex="0"><div class="orb"><svg class="i"><use href="#i-scissors"/></svg></div><strong>Drop a video here</strong><span>or click to choose · mp4, mov, mkv, webm and more</span></div></section>
       <section class="card" id="trimWork" hidden>
         <div class="pdf-bar"><b id="trimName" translate="no"></b><span class="muted small" id="trimMeta"></span><span class="spacer"></span><button class="btn small ghost" id="trimOther">Other video…</button></div>
         <img class="trim-preview" id="trimPreview" alt="">
@@ -194,7 +194,7 @@
     <!-- ============ Shrink to size ============ -->
     <section class="page" id="page-shrink" hidden>
       <div class="page-head"><div><h1>Shrink to size</h1><p>Make a video or picture small enough to send. When it's ready it's on your clipboard: press Ctrl+V in Discord, WhatsApp or Explorer. The original stays as it is.</p></div><div class="page-actions"></div></div>
-      <section class="card" id="shrinkEmpty"><div class="drop" id="shrinkDrop"><div class="orb"><svg class="i"><use href="#i-shrink"/></svg></div><strong>Drop a video or picture here</strong><span>or click to choose · you can also right-click a file in Explorer</span></div></section>
+      <section class="card" id="shrinkEmpty"><div class="drop" id="shrinkDrop" role="button" tabindex="0"><div class="orb"><svg class="i"><use href="#i-shrink"/></svg></div><strong>Drop a video or picture here</strong><span>or click to choose · you can also right-click a file in Explorer</span></div></section>
       <section class="card" id="shrinkWork" hidden>
         <div class="pdf-bar"><b id="shrinkName" translate="no"></b><span class="muted small" id="shrinkMeta"></span><span class="spacer"></span><button class="btn small ghost" id="shrinkOther">Other file…</button></div>
         <div class="field" style="margin-top:14px"><span>Make it fit</span><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="seg" id="shrinkPreset"></div><input class="input" id="shrinkMB" type="number" min="0.5" step="0.5" value="10" style="width:90px" aria-label="Size limit in MB"><span class="muted small">MB</span></div></div>
@@ -294,7 +294,7 @@
               <span class="muted small">Click a drive to map it, or drop any folder onto this page</span>
             </div>
             <div class="dm-overview-actions">
-              <select class="input" id="diskMftDrive" hidden aria-hidden="true"></select>
+              <select class="input" id="diskMftDrive" hidden aria-hidden="true" translate="no"></select>
               <button class="btn primary small" id="diskMftBtn" title="Reads the NTFS Master File Table directly for a 2–5 second full-drive scan (Windows asks for admin)"><svg class="i"><use href="#i-bolt"/></svg> <span id="diskMftLabel">Quick full scan (Admin · ~3s)</span></button>
               <button class="btn small" id="diskFolder"><svg class="i"><use href="#i-folder"/></svg> Choose folder…</button>
             </div>
@@ -541,7 +541,7 @@
         <div class="pdf-bar" style="margin-top:12px">
           <button class="btn" id="findPick"><svg class="i"><use href="#i-folder"/></svg> Index folder…</button>
           <span class="spacer"></span>
-          <select class="input" id="findMftDrive" style="width:auto;padding:6px 28px 6px 10px" title="NTFS drive for full MFT scan"></select>
+          <select class="input" id="findMftDrive" style="width:auto;padding:6px 28px 6px 10px" title="NTFS drive for full MFT scan" translate="no"></select>
           <button class="btn" id="findMftBtn" title="Runs a short-lived read-only Windows admin prompt to read the NTFS Master File Table"><svg class="i"><use href="#i-shield"/></svg> NTFS MFT scan (Admin)</button>
         </div>
         <div class="dm-status" id="findStatus" hidden><span class="spinner"></span><span class="muted small" id="findStatusText" translate="no"></span><span class="spacer"></span><button class="btn small ghost" id="findCancel">Stop</button></div>
@@ -725,7 +725,7 @@
             </div>
             <div class="bios-spec">
               <span class="label">Target vendor</span>
-              <select class="input bios-vendor-sel" id="biosVendor" aria-label="Target vendor"></select>
+              <select class="input bios-vendor-sel" id="biosVendor" aria-label="Target vendor" translate="no"></select>
             </div>
           </div>
           <div class="bios-btn-row">
@@ -738,7 +738,7 @@
         <!-- Step 2: BIOS file -->
         <section class="card">
           <h2>2. BIOS file<span class="spacer"></span><button class="btn ghost small" id="biosClearFile" type="button" hidden>Clear</button></h2>
-          <div class="drop bios-drop" id="biosDrop">
+          <div class="drop bios-drop" id="biosDrop" role="button" tabindex="0">
             <div class="orb"><svg class="i"><use href="#i-bios"/></svg></div>
             <strong>Drop the BIOS .zip or image file here</strong>
             <span>or click to browse · .zip, .cap, .rom, .bin, .bio and vendor BIOS extensions</span>
@@ -848,7 +848,7 @@
       </div>
       <div id="qrScanPanel" hidden>
         <section class="card">
-          <div class="drop" id="qrDrop">
+          <div class="drop" id="qrDrop" role="button" tabindex="0">
             <div class="orb"><svg class="i"><use href="#i-qr"/></svg></div>
             <strong>Drop an image or click to choose</strong>
             <span>or press Ctrl+V anywhere on this page to decode a screenshot offline</span>
@@ -901,7 +901,7 @@
       <p class="rm-status" id="pcStatus" style="margin:0 0 16px"></p>
       <div class="grid2">
         <section class="card"><h2>Send</h2>
-          <div class="drop" id="pcDrop"><div class="orb"><svg class="i"><use href="#i-up"/></svg></div><strong>Drop files here</strong><span>or click to choose</span></div>
+          <div class="drop" id="pcDrop" role="button" tabindex="0"><div class="orb"><svg class="i"><use href="#i-up"/></svg></div><strong>Drop files here</strong><span>or click to choose</span></div>
           <div id="pcFilesWrap" hidden><div class="pdf-bar" style="margin:12px 0 6px"><b id="pcFilesInfo"></b><span class="spacer"></span><button class="btn small ghost" id="pcClear">Clear</button></div><div class="list" id="pcFiles"></div></div>
           <div class="field" style="margin-top:14px"><span>To</span><div class="chips" id="pcPick"></div><small class="muted" id="pcPickEmpty">Add a contact below first.</small></div>
           <div class="pdf-bar" style="margin-top:14px"><button class="btn ghost" id="pcLink"><svg class="i"><use href="#i-link"/></svg> Make a link instead</button><span class="spacer"></span><button class="btn primary" id="pcSend" disabled>Send</button></div>
@@ -968,7 +968,7 @@
         </section>
         <div>
           <section class="card">
-            <div class="drop" id="shDrop">
+            <div class="drop" id="shDrop" role="button" tabindex="0">
               <div class="orb"><svg class="i"><use href="#i-link"/></svg></div>
               <strong>Drop files or folders</strong>
               <span>or click to choose files · the link is copied right away</span>
@@ -1005,7 +1005,7 @@
       <div class="grid-side">
         <div>
           <section class="card">
-            <div class="drop" id="convDrop">
+            <div class="drop" id="convDrop" role="button" tabindex="0">
               <div class="orb"><svg class="i"><use href="#i-convert"/></svg></div>
               <strong>Drop files to convert</strong>
               <span>or click to browse · jpg, png, webp, heic, mp4, mov, mkv, mp3, wav, flac, pdf and more</span>
@@ -1048,7 +1048,7 @@
           <div class="stage checker" id="edStage">
             <canvas id="edCanvas"></canvas>
             <img id="edExact" alt="" hidden>
-            <div class="stage-empty" id="edEmpty">
+            <div class="stage-empty" id="edEmpty" role="button" tabindex="0">
               <div class="orb"><svg class="i"><use href="#i-image"/></svg></div>
               <strong>Drop images here</strong>
               <span>or click to browse · jpg, png, webp, heic, gif, bmp, tiff</span>
@@ -1115,9 +1115,9 @@
       <div class="page-head"><div><h1>Currency converter</h1><p>European Central Bank reference rates, updated every working day.</p></div><div class="page-actions"><button class="btn" id="curRefresh"><svg class="i"><use href="#i-refresh"/></svg>Update rates</button></div></div>
       <section class="card">
         <div class="money">
-          <div class="field"><span>Amount</span><input class="input amount" id="curAmount" type="number" value="100" step="any"><select class="input" id="curFrom"></select></div>
+          <div class="field"><span>Amount</span><input class="input amount" id="curAmount" type="number" value="100" step="any"><select class="input" id="curFrom" translate="no"></select></div>
           <button class="btn swap" id="curSwap" title="Swap"><svg class="i"><use href="#i-swap"/></svg></button>
-          <div class="field"><span>Converted</span><div class="result" id="curResult">—</div><select class="input" id="curTo"></select></div>
+          <div class="field"><span>Converted</span><div class="result" id="curResult">—</div><select class="input" id="curTo" translate="no"></select></div>
         </div>
         <div class="rate-line"><span id="curRate"></span><span class="spacer"></span><span id="curDate"></span></div>
         <div class="notice" id="curError" style="margin-top:12px" hidden><svg class="i"><use href="#i-info"/></svg><span></span></div>
@@ -1297,6 +1297,7 @@
     <!-- ============ Connect ============ -->
     <section class="page" id="page-connect" hidden>
       <div class="page-head"><div><h1>Connect phone</h1><p>Pair your phone once; it stays paired.</p></div><div class="page-actions"></div></div>
+      <div class="notice notice-warn" id="connectHttpWarn" hidden><svg class="i"><use href="#i-info"/></svg><span>Unencrypted HTTP is allowed. Your pairing code and transferred files can be read on the local network until you turn on HTTPS-only below.</span></div>
       <div class="grid2">
         <section class="card">
           <h2>Pair your phone</h2>
@@ -1357,7 +1358,7 @@
               <p class="small" id="bgReadable" style="margin:10px 0 0" hidden></p>
             </div>
             <div class="setting"><div><b>Language</b><small>The language Swiftlane is shown in</small></div>
-              <select class="input" id="language" style="width:auto"><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="it">Italiano</option></select></div>
+              <select class="input" id="language" style="width:auto" translate="no"><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="it">Italiano</option></select></div>
           </section>
           <section class="card">
             <h2>Features</h2>
@@ -1403,7 +1404,7 @@
 
   </main>
 </div>
-<div class="whatsnew" id="whatsNew" hidden><div class="card wn-card"><h2 id="wnTitle">What's new</h2><div class="notes" id="wnNotes" translate="no"></div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary" id="wnOk">Got it</button></div></div></div>
+<div class="whatsnew" id="whatsNew" hidden role="dialog" aria-modal="true" aria-labelledby="wnTitle"><div class="card wn-card"><h2 id="wnTitle">What's new</h2><div class="notes" id="wnNotes" translate="no"></div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary" id="wnOk">Got it</button></div></div></div>
 <div class="whatsnew" id="updModal" hidden role="dialog" aria-modal="true" aria-labelledby="umTitle"><div class="card wn-card um-card">
   <div class="um-head"><span class="um-icon"><svg class="i"><use href="#i-download"/></svg></span><div><h2 id="umTitle">Update available</h2><small class="muted" id="umMeta"></small></div></div>
   <p class="um-lead" id="umLead"></p>
@@ -1412,8 +1413,8 @@
   <p class="small muted" style="margin:10px 0 0">Signed by Swiftlane’s owner and checked before it installs. Swiftlane closes for a minute and reopens updated.</p>
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn ghost" id="umLater">Later</button><button class="btn primary" id="umGo">Update now</button></div>
 </div></div>
-<div class="whatsnew" id="sigModal" hidden><div class="card sig-card">
-  <div id="sigStep1"><h2>Your signature</h2><p class="muted small" style="margin-top:-6px">Draw it with the mouse, or use a picture of it.</p>
+<div class="whatsnew" id="sigModal" hidden role="dialog" aria-modal="true" aria-labelledby="sigTitle"><div class="card sig-card">
+  <div id="sigStep1"><h2 id="sigTitle">Your signature</h2><p class="muted small" style="margin-top:-6px">Draw it with the mouse, or use a picture of it.</p>
     <canvas id="sigPad" width="600" height="220"></canvas>
     <div class="pdf-bar" style="margin-top:12px"><button class="btn ghost small" id="sigClearPad">Clear</button><button class="btn small" id="sigUsePicture">Use a picture…</button><span class="spacer"></span><button class="btn ghost" id="sigCancel">Cancel</button><button class="btn primary" id="sigUseDrawn">Next</button></div></div>
   <div id="sigStep2" hidden><h2>Place it</h2><p class="muted small" style="margin-top:-6px">Click on the page where the signature should go.</p>
@@ -1426,13 +1427,13 @@
   <p class="small muted" style="margin:12px 0 0">It opens in its own window. Only allow screens you expect.</p>
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn ghost" id="castDeny">Deny</button><button class="btn primary" id="castAllow">Allow</button></div>
 </div></div>
-<div class="whatsnew" id="offerModal" hidden><div class="card offer-card">
+<div class="whatsnew" id="offerModal" hidden role="dialog" aria-modal="true" aria-labelledby="offerTitle"><div class="card offer-card">
   <h2 id="offerTitle" translate="no"></h2><p class="muted small" id="offerSize" style="margin-top:-6px"></p>
   <div class="list offer-files" id="offerFiles"></div>
   <p class="muted small">Only accept files you're expecting. Accepted files go to your Received folder and are marked as coming from the internet.</p>
   <div class="pdf-bar"><span class="spacer"></span><button class="btn ghost" id="offerDecline">Decline</button><button class="btn primary" id="offerAccept">Accept</button></div>
 </div></div>
-<div class="palette" id="palette" hidden><div class="card pal-card"><div class="pal-search"><svg class="i"><use href="#i-search"/></svg><input id="palInput" placeholder="Search tools and actions" spellcheck="false" autocomplete="off"></div><div class="pal-list" id="palList"></div><div class="empty" id="palEmpty" hidden>No matches</div><div class="pal-hint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search tools and actions"><div class="card pal-card"><div class="pal-search"><svg class="i"><use href="#i-search"/></svg><input id="palInput" placeholder="Search tools and actions" spellcheck="false" autocomplete="off"></div><div class="pal-list" id="palList"></div><div class="empty" id="palEmpty" hidden>No matches</div><div class="pal-hint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="js/bridge.js"></script>

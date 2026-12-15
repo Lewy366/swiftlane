@@ -52,6 +52,7 @@
   function renderTls() {
     const t2 = App.state.tls || {};
     $('tlsCard').hidden = !t2.ready;
+    $('connectHttpWarn').hidden = !(t2.ready && !t2.https_only);
     if (!t2.ready) return;
     $('tlsCertQr').innerHTML = t2.cert_qr || '';
     $('tlsSecureQr').innerHTML = t2.secure_qr || '';
@@ -92,10 +93,17 @@
       $('copyCode').onclick = () => copy(App.state.code_pretty, 'Pairing code copied');
       $('tlsSecureQr').onclick = () => $('tlsSecureQr').classList.remove('blur');
       $('httpsOnly').onchange = async e => {
-        if (e.target.checked && !confirm(t('Only allow encrypted connections? Phones that haven’t installed the certificate, and the old Send to PC Shortcut address, will stop working until they’re set up.'))) { e.target.checked = false; return; }
-        await App.api.set_option('https_only', e.target.checked);
-        App.state = await App.api.get_state(); renderConnect(); renderTls();
-        toast(e.target.checked ? 'Only encrypted connections are allowed now' : 'Unencrypted connections are allowed again');
+        const on = e.target.checked;
+        if (on && !confirm(t('Only allow encrypted connections? Phones that haven’t installed the certificate, and the old Send to PC Shortcut address, will stop working until they’re set up.'))) { e.target.checked = false; return; }
+        if (!on && !confirm(t('Allow unencrypted HTTP again? Your pairing code and transferred files will travel unencrypted on your local network.'))) { e.target.checked = true; return; }
+        try {
+          await App.api.set_option('https_only', on);
+          App.state = await App.api.get_state(); renderConnect(); renderTls();
+          toast(on ? 'Only encrypted connections are allowed now' : 'Unencrypted connections are allowed again');
+        } catch (err) {
+          e.target.checked = !on;
+          toast(t('Something went wrong. Please try again.'));
+        }
       };
     },
     show() { codeShown = false; renderConnect(); renderTls(); $('tlsSecureQr').classList.add('blur'); },

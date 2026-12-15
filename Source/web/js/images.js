@@ -9,7 +9,7 @@
   let ops = fresh();
   let tool = 'crop', comparing = false, exact = false;
   let drag = null;            // active mouse drag
-  let renderTimer = null, lastRender = null, renderSeq = 0;
+  let renderTimer = null, lastRender = null, renderSeq = 0, selectSeq = 0;
   const canvas = () => $('edCanvas');
   const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--violet').trim() || '#7c5cff';
 
@@ -264,19 +264,26 @@
     if (!cur && files.length) select(files[0]);
   }
   async function select(f) {
-    const p = await App.api.image_preview(f.path);
-    if (p.error) { toast(p.error); return; }
-    const img = new Image();
-    img.onload = () => {
-      const keepOps = cur !== null;  // switching images keeps the current edits (they apply to all)
-      cur = { path: f.path, name: f.name, img, fw: p.width, fh: p.height, pw: img.naturalWidth, ph: img.naturalHeight, bytes: p.bytes, format: p.format };
-      if (!keepOps) ops = fresh();
-      lastRender = null;
-      $('edEmpty').hidden = true;
-      $('edSave').disabled = false;
-      renderThumbs(); changed();
-    };
-    img.src = p.data;
+    const seq = ++selectSeq;
+    try {
+      const p = await App.api.image_preview(f.path);
+      if (seq !== selectSeq) return;
+      if (!p || p.error) { toast((p && p.error) || t('Something went wrong. Please try again.')); return; }
+      const img = new Image();
+      img.onload = () => {
+        if (seq !== selectSeq) return;
+        const keepOps = cur !== null;  // switching images keeps the current edits (they apply to all)
+        cur = { path: f.path, name: f.name, img, fw: p.width, fh: p.height, pw: img.naturalWidth, ph: img.naturalHeight, bytes: p.bytes, format: p.format };
+        if (!keepOps) ops = fresh();
+        lastRender = null;
+        $('edEmpty').hidden = true;
+        $('edSave').disabled = false;
+        renderThumbs(); changed();
+      };
+      img.src = p.data;
+    } catch (e) {
+      if (seq === selectSeq) toast(t('Something went wrong. Please try again.'));
+    }
   }
   function renderThumbs() {
     const t = $('edThumbs'); t.replaceChildren();
@@ -298,7 +305,7 @@
     if (cur && cur.path === f.path) {
       cur = null;
       if (files.length) select(files[0]);
-      else { $('edEmpty').hidden = false; $('edSave').disabled = true; $('edInfo').textContent = ''; draw(); }
+      else { selectSeq++; $('edEmpty').hidden = false; $('edSave').disabled = true; $('edInfo').textContent = ''; draw(); }
     }
     renderThumbs();
   }
@@ -350,6 +357,14 @@
 
       const fromSize = (w, h) => {
         if (!cur) return;
+        const v = w || h;
+        if ((w !== 0 && (!Number.isFinite(w) || w <= 0)) || (h !== 0 && (!Number.isFinite(h) || h <= 0)) || !Number.isFinite(v) || v <= 0) {
+          const g = geometry();
+          $('edW').value = g.outW;
+          $('edH').value = g.outH;
+          syncInputs();
+          return;
+        }
         const g = geometry();
         ops.scale = w ? w / g.cropW : h / g.cropH;
         changed();
