@@ -31,7 +31,7 @@ Object.assign(I18N.de, {
   '↑ Up': '↑ Hoch', 'Scan again': 'Erneut scannen', 'Folders': 'Ordner', 'Videos': 'Videos', 'Pictures': 'Bilder', 'Audio': 'Audio', 'Archives': 'Archive', 'Other files': 'Andere Dateien', 'Small files': 'Kleine Dateien',
   'In this folder': 'In diesem Ordner', 'Biggest files': 'Größte Dateien', 'free of': 'frei von', 'Show in File Explorer': 'Im Explorer zeigen', 'Move to the Recycle Bin': 'In den Papierkorb verschieben',
   'some contents not readable': 'manches nicht lesbar', 'Moved to the Recycle Bin': 'In den Papierkorb verschoben', 'Move': 'Verschieben', 'the folder': 'den Ordner',
-  'to the Recycle Bin? You can restore it from there.': 'in den Papierkorb? Von dort kannst du es wiederherstellen.', 'Starting…': 'Startet…', 'Drop a folder, or pick a drive above': 'Zieh einen Ordner hierher oder wähle oben ein Laufwerk',
+  'to the Recycle Bin? You can restore it from there.': 'in den Papierkorb? Von dort kannst du es wiederherstellen.', 'to the Recycle Bin? You can restore them from there.': 'in den Papierkorb? Von dort kannst du sie wiederherstellen.', 'Starting…': 'Startet…', 'Drop a folder, or pick a drive above': 'Zieh einen Ordner hierher oder wähle oben ein Laufwerk',
 
   'Network devices': 'Netzwerkgeräte', 'Who is on your home network': 'Wer in deinem Heimnetz ist',
   'Who\'s on your home network right now. Only your own network is checked, with one ping per address: no ports are tried and nothing is sent anywhere else.': 'Wer gerade in deinem Heimnetz ist. Geprüft wird nur dein eigenes Netz, mit einem Ping pro Adresse: Es werden keine Ports getestet und nichts woandershin gesendet.',
@@ -51,6 +51,8 @@ Object.assign(I18N.de, {
   'Windows will ask for permission': 'Windows fragt nach der Erlaubnis', 'Done. Checking again…': 'Erledigt. Prüfe erneut…', 'Close': 'Schließen', 'internet port': 'Internet-Port', 'this PC': 'dieser PC',
   'Ask the router to close this port? The program that opened it may stop working from outside.': 'Den Router bitten, diesen Port zu schließen? Das Programm, das ihn geöffnet hat, funktioniert dann von außen eventuell nicht mehr.',
   'Firewall is on': 'Firewall ist an', 'Remote Desktop is off': 'Remotedesktop ist aus', 'Remote Desktop is on': 'Remotedesktop ist an', 'Turn Remote Desktop off': 'Remotedesktop ausschalten', 'Turn the firewall on': 'Firewall einschalten',
+  'Pairing code and transfers are unencrypted on your network until HTTPS-only is turned on in Connect phone.': 'Kopplungscode und Übertragungen sind in deinem Netzwerk unverschlüsselt, bis in „Handy verbinden“ „Nur HTTPS“ eingeschaltet ist.',
+  'Open Connect phone': 'Handy verbinden öffnen',
 });
 Object.assign(I18N.pl, {
   'Security': 'Bezpieczeństwo', 'Vault': 'Sejf', 'Files only your password opens': 'Pliki, które otwiera tylko twoje hasło',
@@ -84,7 +86,7 @@ Object.assign(I18N.pl, {
   '↑ Up': '↑ W górę', 'Scan again': 'Skanuj ponownie', 'Folders': 'Foldery', 'Videos': 'Filmy', 'Pictures': 'Zdjęcia', 'Audio': 'Audio', 'Archives': 'Archiwa', 'Other files': 'Inne pliki', 'Small files': 'Małe pliki',
   'In this folder': 'W tym folderze', 'Biggest files': 'Największe pliki', 'free of': 'wolne z', 'Show in File Explorer': 'Pokaż w Eksploratorze', 'Move to the Recycle Bin': 'Przenieś do Kosza',
   'some contents not readable': 'część zawartości nieczytelna', 'Moved to the Recycle Bin': 'Przeniesiono do Kosza', 'Move': 'Przenieść', 'the folder': 'folder',
-  'to the Recycle Bin? You can restore it from there.': 'do Kosza? Można to stamtąd przywrócić.', 'Starting…': 'Uruchamianie…', 'Drop a folder, or pick a drive above': 'Upuść folder lub wybierz dysk powyżej',
+  'to the Recycle Bin? You can restore it from there.': 'do Kosza? Można to stamtąd przywrócić.', 'to the Recycle Bin? You can restore them from there.': 'do Kosza? Można je stamtąd przywrócić.', 'Starting…': 'Uruchamianie…', 'Drop a folder, or pick a drive above': 'Upuść folder lub wybierz dysk powyżej',
 
   'Network devices': 'Urządzenia w sieci', 'Who is on your home network': 'Kto jest w twojej sieci domowej',
   'Who\'s on your home network right now. Only your own network is checked, with one ping per address: no ports are tried and nothing is sent anywhere else.': 'Kto jest teraz w twojej sieci domowej. Sprawdzana jest tylko twoja sieć, jednym pingiem na adres: żadne porty nie są testowane i nic nie jest wysyłane gdzie indziej.',
@@ -104,6 +106,8 @@ Object.assign(I18N.pl, {
   'Windows will ask for permission': 'Windows poprosi o zgodę', 'Done. Checking again…': 'Gotowe. Sprawdzam ponownie…', 'Close': 'Zamknij', 'internet port': 'port internetowy', 'this PC': 'ten komputer',
   'Ask the router to close this port? The program that opened it may stop working from outside.': 'Poprosić router o zamknięcie tego portu? Program, który go otworzył, może przestać działać z zewnątrz.',
   'Firewall is on': 'Zapora jest włączona', 'Remote Desktop is off': 'Pulpit zdalny jest wyłączony', 'Remote Desktop is on': 'Pulpit zdalny jest włączony', 'Turn Remote Desktop off': 'Wyłącz pulpit zdalny', 'Turn the firewall on': 'Włącz zaporę',
+  'Pairing code and transfers are unencrypted on your network until HTTPS-only is turned on in Connect phone.': 'Kod parowania i przesyłane pliki nie są szyfrowane w twojej sieci, dopóki opcja Tylko HTTPS nie zostanie włączona w „Połącz telefon”.',
+  'Open Connect phone': 'Otwórz Połącz telefon',
 });
 Object.assign(I18N.it, {
   'Security': 'Sicurezza', 'Vault': 'Cassaforte', 'Files only your password opens': 'File che apre solo la tua password',
@@ -137,7 +141,7 @@ Object.assign(I18N.it, {
   '↑ Up': '↑ Su', 'Scan again': 'Analizza di nuovo', 'Folders': 'Cartelle', 'Videos': 'Video', 'Pictures': 'Immagini', 'Audio': 'Audio', 'Archives': 'Archivi', 'Other files': 'Altri file', 'Small files': 'File piccoli',
   'In this folder': 'In questa cartella', 'Biggest files': 'File più grandi', 'free of': 'liberi su', 'Show in File Explorer': 'Mostra in Esplora file', 'Move to the Recycle Bin': 'Sposta nel Cestino',
   'some contents not readable': 'alcuni contenuti non leggibili', 'Moved to the Recycle Bin': 'Spostato nel Cestino', 'Move': 'Spostare', 'the folder': 'la cartella',
-  'to the Recycle Bin? You can restore it from there.': 'nel Cestino? Potrai ripristinarlo da lì.', 'Starting…': 'Avvio…', 'Drop a folder, or pick a drive above': 'Trascina una cartella o scegli un disco qui sopra',
+  'to the Recycle Bin? You can restore it from there.': 'nel Cestino? Potrai ripristinarlo da lì.', 'to the Recycle Bin? You can restore them from there.': 'nel Cestino? Potrai ripristinarli da lì.', 'Starting…': 'Avvio…', 'Drop a folder, or pick a drive above': 'Trascina una cartella o scegli un disco qui sopra',
 
   'Network devices': 'Dispositivi in rete', 'Who is on your home network': 'Chi c\'è nella tua rete di casa',
   'Who\'s on your home network right now. Only your own network is checked, with one ping per address: no ports are tried and nothing is sent anywhere else.': 'Chi c\'è ora nella tua rete di casa. Viene controllata solo la tua rete, con un ping per indirizzo: nessuna porta viene provata e nulla viene inviato altrove.',
@@ -157,6 +161,8 @@ Object.assign(I18N.it, {
   'Windows will ask for permission': 'Windows chiederà il permesso', 'Done. Checking again…': 'Fatto. Ricontrollo…', 'Close': 'Chiudi', 'internet port': 'porta internet', 'this PC': 'questo PC',
   'Ask the router to close this port? The program that opened it may stop working from outside.': 'Chiedere al router di chiudere questa porta? Il programma che l\'ha aperta potrebbe non funzionare più dall\'esterno.',
   'Firewall is on': 'Il firewall è attivo', 'Remote Desktop is off': 'Desktop remoto disattivato', 'Remote Desktop is on': 'Desktop remoto attivo', 'Turn Remote Desktop off': 'Disattiva Desktop remoto', 'Turn the firewall on': 'Attiva il firewall',
+  'Pairing code and transfers are unencrypted on your network until HTTPS-only is turned on in Connect phone.': 'Il codice di associazione e i trasferimenti non sono cifrati sulla tua rete finché Solo HTTPS non viene attivato in Collega telefono.',
+  'Open Connect phone': 'Apri Collega telefono',
 });
 
 // PC remote page

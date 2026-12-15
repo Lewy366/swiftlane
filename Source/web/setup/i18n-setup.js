@@ -55,7 +55,7 @@ const SETUP_TEXT = {
     'Saving your choices': 'Deine Auswahl wird gespeichert', 'Setting up the firewall': 'Firewall wird eingerichtet', 'Setting up your network': 'Netzwerk wird eingerichtet',
     'Creating shortcuts': 'Verknüpfungen werden erstellt', 'Registering in Settings > Apps': 'Eintrag in Einstellungen > Apps', 'Cleaning up': 'Aufräumen', 'Done': 'Fertig',
     'Open log': 'Protokoll öffnen', 'Calculator starts in': 'Rechner startet in', 'Angle unit for sin, cos, tan': 'Winkeleinheit für sin, cos, tan', 'Notifications': 'Benachrichtigungen',
-    'When files arrive or a job finishes': 'Wenn Dateien ankommen oder eine Aufgabe fertig ist', 'Accent colour': 'Akzentfarbe', 'Language': 'Sprache', 'Tools': 'Werkzeuge', 'Shortcuts ': 'Verknüpfungen',
+    'When files arrive or a job finishes': 'Wenn Dateien ankommen oder eine Aufgabe fertig ist', 'Accent colour': 'Akzentfarbe', 'Language': 'Sprache', 'Tools': 'Werkzeuge',
   },
   pl: {
     'Share links': 'Udostępnianie linków', 'Send files to anyone with a link, through Tailscale': 'Wysyłaj pliki przez link, przez Tailscale',

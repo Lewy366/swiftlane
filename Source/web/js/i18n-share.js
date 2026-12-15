@@ -46,7 +46,7 @@ Object.assign(I18N.de, {
   "There's nothing to share: no files found (hidden files and links are left out).": 'Es gibt nichts zu teilen: keine Dateien gefunden (versteckte Dateien und Verknüpfungen werden weggelassen).',
   "Tailscale isn't installed.": 'Tailscale ist nicht installiert.',
   'Tailscale Funnel or Serve is already used by something else on this PC, so Swiftlane won\'t change it.': 'Tailscale Funnel oder Serve wird auf diesem PC schon von etwas anderem genutzt, deshalb ändert Swiftlane nichts daran.',
-  'just now': 'gerade eben',
+  'just now': 'gerade eben', 'Password must be at least 6 characters.': 'Das Passwort muss mindestens 6 Zeichen lang sein.',
 });
 Object.assign(I18N.pl, {
   'Share links': 'Udostępnianie linków', 'Send files to anyone with a link. Files stay on this PC and are sent from here while Swiftlane is open.':
@@ -95,7 +95,7 @@ Object.assign(I18N.pl, {
   "There's nothing to share: no files found (hidden files and links are left out).": 'Nie ma czego udostępnić: brak plików (ukryte pliki i skróty są pomijane).',
   "Tailscale isn't installed.": 'Tailscale nie jest zainstalowany.',
   'Tailscale Funnel or Serve is already used by something else on this PC, so Swiftlane won\'t change it.': 'Tailscale Funnel lub Serve jest już używany przez coś innego, więc Swiftlane go nie zmieni.',
-  'just now': 'przed chwilą',
+  'just now': 'przed chwilą', 'Password must be at least 6 characters.': 'Hasło musi mieć co najmniej 6 znaków.',
 });
 Object.assign(I18N.it, {
   'Share links': 'Condividi link', 'Send files to anyone with a link. Files stay on this PC and are sent from here while Swiftlane is open.':
@@ -144,7 +144,7 @@ Object.assign(I18N.it, {
   "There's nothing to share: no files found (hidden files and links are left out).": 'Non c’è niente da condividere: nessun file trovato (file nascosti e collegamenti sono esclusi).',
   "Tailscale isn't installed.": 'Tailscale non è installato.',
   'Tailscale Funnel or Serve is already used by something else on this PC, so Swiftlane won\'t change it.': 'Tailscale Funnel o Serve è già usato da qualcos’altro su questo PC, quindi Swiftlane non lo modifica.',
-  'just now': 'proprio ora',
+  'just now': 'proprio ora', 'Password must be at least 6 characters.': 'La password deve avere almeno 6 caratteri.',
 });
 
 // Text with numbers or names in it.
@@ -181,7 +181,7 @@ I18N_PATTERNS.pl.push(
   [/^Port (\d+) is used by another program, so links can't work\.$/, 'Port $1 jest używany przez inny program, więc linki nie zadziałają.'],
   [/^Tailscale didn't switch Funnel on: (.*)$/, 'Tailscale nie włączył Funnel: $1'], [/^Couldn’t ask Tailscale: (.*)$/, 'Nie udało się zapytać Tailscale: $1']);
 I18N_PATTERNS.it.push(
-  [/^(\d+) files$/, '$1 file'], [/^ends in (.+)$/, (m, a) => 'scade tra ' + t(a)], [/^(\d+) min$/, '$1 min'], [/^(\d+) days$/, '$1 giorni'], [/^(\d+) h$/, '$1 h'], [/^(\d+) of (\d+) downloads$/, '$1 di $2 download'], [/^(\d+) downloads$/, '$1 download'],
+  [/^(\d+) files$/, '$1 file'], [/^ends in (.+)$/, (m, a) => 'scade tra ' + t(a)], [/^(\d+) min$/, '$1 min'], [/^(\d+) days$/, '$1 giorni'], [/^(\d+(?:\.\d+)?) h$/, '$1 h'], [/^(\d+) of (\d+) downloads$/, '$1 di $2 download'], [/^(\d+) downloads$/, '$1 download'],
   [/^downloaded (.+)$/, (m, a) => 'scaricato ' + t(a)], [/^and (\d+) more$/, 'e altri $1'], [/^\+ (\d+) more$/, '+ altri $1'], [/^Person (\d+)$/, 'Persona $1'], leftOut('it'),
   [/^(\d+) min ago$/, '$1 min fa'], [/^(\d+) h ago$/, '$1 h fa'],
   [/^Can't find (.+)$/, 'Impossibile trovare $1'], [/^Can't share (.+)$/, 'Impossibile condividere $1'],

@@ -102,7 +102,7 @@ const I18N = {
     'All Real Numbers': 'Alle reellen Zahlen', 'Rows': 'Zeilen', 'Columns': 'Spalten', 'Edit vectors': 'Vektoren bearbeiten', 'Edit matrices': 'Matrizen bearbeiten',
     'Make table': 'Tabelle erstellen', 'Start': 'Start', 'End': 'Ende', 'Step': 'Schritt', 'Use': 'Einsetzen', 'Insert into Calculate': 'In „Berechnen“ einfügen',
     'Copy value': 'Wert kopieren', 'Copied': 'Kopiert', '⇄ Reverse': '⇄ Umkehren', 'Scientific constants (CODATA)': 'Naturkonstanten (CODATA)', 'Unit conversions': 'Einheiten umrechnen',
-    'Base-N (32-bit)': 'Base-N (32 Bit)', 'Calculate ': 'Berechnen', 'Constant': 'Konstante',
+    'Base-N (32-bit)': 'Base-N (32 Bit)', 'Constant': 'Konstante',
   },
   pl: {
     'Phone transfer': 'Przesyłanie z telefonu', 'Tools': 'Narzędzia', 'File converter': 'Konwerter plików', 'Image editor': 'Edytor zdjęć',
@@ -194,14 +194,14 @@ const I18N = {
     'Paste a column (or two columns) of numbers from Excel or text': 'Wklej kolumnę (lub dwie) liczb z Excela lub tekstu',
     'Clipboard has no numbers': 'W schowku nie ma liczb', 'Enter some data first': 'Najpierw wprowadź dane',
     'Only numbers in the table, please': 'W tabeli tylko liczby', 'Estimates': 'Oszacowania', '1-Variable': '1 zmienna', '2-Variable': '2 zmienne',
-    'Data': 'Dane', 'Calculation': 'Obliczenia', 'Lower': 'Dolna', 'Upper': 'Górna', 'Inverse Normal': 'Odwrotny normalny', 'Area (left tail)': 'Pole (lewy ogon)',
-    'x (empty = list all)': 'x (puste = wszystkie)',
+    'Data': 'Dane', 'Calculation': 'Obliczenia', 'Normal PD': 'Normalny PD', 'Normal CD': 'Normalny CD', 'Lower': 'Dolna', 'Upper': 'Górna', 'Inverse Normal': 'Odwrotny normalny', 'Area (left tail)': 'Pole (lewy ogon)',
+    'Binomial PD': 'Dwumianowy PD', 'Binomial CD': 'Dwumianowy CD', 'Poisson PD': 'Poissona PD', 'Poisson CD': 'Poissona CD', 'x (empty = list all)': 'x (puste = wszystkie)',
     'Degree 2': 'Stopień 2', 'Degree 3': 'Stopień 3', 'Degree 4': 'Stopień 4', '2 unknowns': '2 niewiadome', '3 unknowns': '3 niewiadome', '4 unknowns': '4 niewiadome',
     'Simultaneous': 'Układ równań', 'Polynomial': 'Wielomian', 'Inequality': 'Nierówność', 'No Solution': 'Brak rozwiązania', 'Infinite Solutions': 'Nieskończenie wiele rozwiązań',
     'All Real Numbers': 'Wszystkie liczby rzeczywiste', 'Rows': 'Wiersze', 'Columns': 'Kolumny', 'Edit vectors': 'Edytuj wektory', 'Edit matrices': 'Edytuj macierze',
     'Make table': 'Utwórz tabelę', 'Start': 'Początek', 'End': 'Koniec', 'Step': 'Krok', 'Use': 'Wstaw', 'Insert into Calculate': 'Wstaw do obliczeń',
     'Copy value': 'Kopiuj wartość', 'Copied': 'Skopiowano', '⇄ Reverse': '⇄ Odwróć', 'Scientific constants (CODATA)': 'Stałe fizyczne (CODATA)', 'Unit conversions': 'Przeliczanie jednostek',
-    'Base-N (32-bit)': 'Base-N (32 bity)',
+    'Base-N (32-bit)': 'Base-N (32 bity)', 'Constant': 'Stała',
   },
   it: {
     'Phone transfer': 'Trasferimento telefono', 'Tools': 'Strumenti', 'File converter': 'Convertitore file', 'Image editor': 'Editor immagini',
@@ -293,14 +293,14 @@ const I18N = {
     'Paste a column (or two columns) of numbers from Excel or text': 'Incolla una colonna (o due) di numeri da Excel o testo',
     'Clipboard has no numbers': 'Negli appunti non ci sono numeri', 'Enter some data first': 'Inserisci prima dei dati',
     'Only numbers in the table, please': 'Solo numeri nella tabella', 'Estimates': 'Stime', '1-Variable': '1 variabile', '2-Variable': '2 variabili',
-    'Data': 'Dati', 'Calculation': 'Calcolo', 'Lower': 'Inferiore', 'Upper': 'Superiore', 'Inverse Normal': 'Normale inversa', 'Area (left tail)': 'Area (coda sinistra)',
-    'x (empty = list all)': 'x (vuoto = elenca tutti)',
+    'Data': 'Dati', 'Calculation': 'Calcolo', 'Normal PD': 'Normale PD', 'Normal CD': 'Normale CD', 'Lower': 'Inferiore', 'Upper': 'Superiore', 'Inverse Normal': 'Normale inversa', 'Area (left tail)': 'Area (coda sinistra)',
+    'Binomial PD': 'Binomiale PD', 'Binomial CD': 'Binomiale CD', 'Poisson PD': 'Poisson PD', 'Poisson CD': 'Poisson CD', 'x (empty = list all)': 'x (vuoto = elenca tutti)',
     'Degree 2': 'Grado 2', 'Degree 3': 'Grado 3', 'Degree 4': 'Grado 4', '2 unknowns': '2 incognite', '3 unknowns': '3 incognite', '4 unknowns': '4 incognite',
     'Simultaneous': 'Sistema', 'Polynomial': 'Polinomio', 'Inequality': 'Disequazione', 'No Solution': 'Nessuna soluzione', 'Infinite Solutions': 'Infinite soluzioni',
     'All Real Numbers': 'Tutti i numeri reali', 'Rows': 'Righe', 'Columns': 'Colonne', 'Edit vectors': 'Modifica vettori', 'Edit matrices': 'Modifica matrici',
     'Make table': 'Crea tabella', 'Start': 'Inizio', 'End': 'Fine', 'Step': 'Passo', 'Use': 'Usa', 'Insert into Calculate': 'Inserisci in Calcolo',
     'Copy value': 'Copia valore', 'Copied': 'Copiato', '⇄ Reverse': '⇄ Inverti', 'Scientific constants (CODATA)': 'Costanti scientifiche (CODATA)', 'Unit conversions': 'Conversioni di unità',
-    'Base-N (32-bit)': 'Base-N (32 bit)',
+    'Base-N (32-bit)': 'Base-N (32 bit)', 'Constant': 'Costante',
   },
 };
 
@@ -321,7 +321,7 @@ const I18N_PATTERNS = {
        [/^Receiving · (.+) of (.+)$/, 'Odbieranie · $1 z $2'], [/^“(.+)” saved on your phone$/, '„$1” zapisano na telefonie'], [/^Rates of (.+)$/, 'Kursy z $1'],
        [/^(.+) in other currencies$/, '$1 w innych walutach'], [/^Save (Mat|Vct)(.)$/, 'Zapisz $1$2'], [/^Vertex \((minimum|maximum)\)$/, (m, k) => k === 'minimum' ? 'Wierzchołek (minimum)' : 'Wierzchołek (maksimum)'],
        [/^Stored in (.)$/, 'Zapisano w $1'], [/^ · saved on phone( ×\d+)?$/, ' · zapisano na telefonie$1'], [/^(\d+) of (\d+) · (.+)$/, '$1 z $2 · $3'],
-       [/^Merging video and audio…$/, 'Łączenie obrazu i dźwięku…'], [/^Making audio file…$/, 'Tworzenie pliku audio…'], [/^Processing…$/, 'Przetwarzanie…']],
+       [/^Starting…$/, 'Uruchamianie…'], [/^Merging video and audio…$/, 'Łączenie obrazu i dźwięku…'], [/^Making audio file…$/, 'Tworzenie pliku audio…'], [/^Processing…$/, 'Przetwarzanie…']],
   it: [[/^Convert (\d+) files$/, 'Converti $1 file'], [/^Done · (\d+) files$/, 'Fatto · $1 file'], [/^Apply to all (\d+) images$/, 'Applica a tutte le $1 immagini'],
        [/^Apply to (\d+) images?$/, 'Applica a $1 immagini'], [/^Saving (\d+) images…$/, 'Salvataggio di $1 immagini…'], [/^Edit (\d+) images?$/, 'Modifica $1 immagini'],
        [/^(\d+) images → one PDF$/, '$1 immagini → un PDF'], [/^Download · (.+)$/, 'Download · $1'], [/^(\d+) file\(s\) ready for your phone$/, '$1 file pronti per il telefono'],
@@ -329,11 +329,13 @@ const I18N_PATTERNS = {
        [/^Receiving · (.+) of (.+)$/, 'Ricezione · $1 di $2'], [/^“(.+)” saved on your phone$/, '“$1” salvato sul telefono'], [/^Rates of (.+)$/, 'Tassi del $1'],
        [/^(.+) in other currencies$/, '$1 in altre valute'], [/^Save (Mat|Vct)(.)$/, 'Salva $1$2'], [/^Vertex \((minimum|maximum)\)$/, (m, k) => k === 'minimum' ? 'Vertice (minimo)' : 'Vertice (massimo)'],
        [/^Stored in (.)$/, 'Memorizzato in $1'], [/^ · saved on phone( ×\d+)?$/, ' · salvato sul telefono$1'], [/^(\d+) of (\d+) · (.+)$/, '$1 di $2 · $3'],
-       [/^Merging video and audio…$/, 'Unione di video e audio…'], [/^Making audio file…$/, 'Creazione del file audio…'], [/^Processing…$/, 'Elaborazione…']],
+       [/^Starting…$/, 'Avvio…'], [/^Merging video and audio…$/, 'Unione di video e audio…'], [/^Making audio file…$/, 'Creazione del file audio…'], [/^Processing…$/, 'Elaborazione…']],
 };
 
 let LANG = 'en';
-const SKIP = 'math, code, script, style, svg, input, textarea, select option, [translate="no"], .q, .expr, .answer, .mono, .mat-grid';
+const SKIP = 'math, code, script, style, svg, input, textarea, select[translate="no"] option, [translate="no"], .q, .expr, .answer, .mono, .mat-grid';
+const ATTRS = ['placeholder', 'title', 'aria-label'];
+const attrKey = attr => 'en' + attr.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 function t(s) {
   if (LANG === 'en' || s == null) return s;
@@ -364,12 +366,12 @@ function translateNode(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return;
   const skipped = node.matches(SKIP);  // inputs are skipped for their content, but their hint text is app text
   if (skipped && !(node.matches('input, textarea') && !node.closest('[translate="no"]'))) return;
-  for (const attr of ['placeholder', 'title']) {
+  for (const attr of ATTRS) {
     if (!node.hasAttribute(attr)) continue;
-    const key = 'en' + attr;
+    const key = attrKey(attr);
     const current = node.getAttribute(attr);
-    if (node.dataset[key] === undefined || (node.__attrTr || {})[attr] !== current) node.dataset[key] = current;
-    const out = t(node.dataset[key]);
+    if (node.dataset && (node.dataset[key] === undefined || (node.__attrTr || {})[attr] !== current)) node.dataset[key] = current;
+    const out = t(node.dataset ? node.dataset[key] : current);
     node.__attrTr = { ...(node.__attrTr || {}), [attr]: out };
     if (out !== current) node.setAttribute(attr, out);
   }
@@ -395,13 +397,13 @@ function setLanguage(lang) {
     const restore = n => {
       if (n.nodeType === Node.TEXT_NODE) { if (n.__en !== undefined && n.nodeValue === n.__tr) { n.nodeValue = n.__en; n.__tr = n.__en; } return; }
       if (n.nodeType !== Node.ELEMENT_NODE) return;
-      for (const attr of ['placeholder', 'title']) if (n.dataset && n.dataset['en' + attr] !== undefined) n.setAttribute(attr, n.dataset['en' + attr]);
+      for (const attr of ATTRS) { const key = attrKey(attr); if (n.dataset && n.dataset[key] !== undefined) n.setAttribute(attr, n.dataset[key]); }
       n.childNodes.forEach(restore);
     };
     restore(document.body);
   }
   translateNode(document.body);
   i18nObserver.disconnect();
-  if (LANG !== 'en') i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
+  if (LANG !== 'en') i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   if (typeof App !== 'undefined' && App.pages) for (const p of Object.values(App.pages)) if (p.relang) p.relang();
 }
