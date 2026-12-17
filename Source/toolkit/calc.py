@@ -15,6 +15,7 @@ import re
 import statistics
 import sys
 import threading
+import tokenize
 from fractions import Fraction
 
 import sympy as sp
@@ -164,6 +165,114 @@ def convert_unit(value, conv_id, reverse=False):
     raise CalcError("Unknown conversion")
 
 
+def _close_parens(s):
+    """Append missing trailing ')' only when parens are unclosed and never go negative."""
+    depth = 0
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth == 0:
+                return s
+            depth -= 1
+    return s + ")" * depth if depth > 0 else s
+
+
+def _find_closing_paren(s, open_idx):
+    """Return index of the matching ')' for '(' at open_idx, or -1 if unmatched."""
+    depth = 0
+    for idx in range(open_idx, len(s)):
+        if s[idx] == "(":
+            depth += 1
+        elif s[idx] == ")":
+            depth -= 1
+            if depth == 0:
+                return idx
+    return -1
+
+
+_RADICAL_NUM_RE = re.compile(r"(?:\d+(?:\.\d+)?|\.\d+)(?:[eEᴇ][+-]?\d+)?")
+_RADICAL_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _read_radical(s, i):
+    """Parse a √ or ∛ at index i and return (replacement_text, next_index)."""
+    fn = "sqrt" if s[i] == "√" else "cbrt"
+    n = len(s)
+    pos = i + 1
+    while pos < n and s[pos].isspace():
+        pos += 1
+    if pos >= n:
+        return fn, i + 1
+
+    if s[pos] == "(":
+        end = _find_closing_paren(s, pos)
+        if end == -1:
+            return fn, pos
+        inner = _expand_radicals(s[pos + 1:end])
+        return f"{fn}({inner})", end + 1
+
+    if s[pos] in ("√", "∛"):
+        inner, nxt = _read_radical(s, pos)
+        return f"{fn}({inner})", nxt
+
+    sign = ""
+    arg_pos = pos
+    if s[arg_pos] in ("+", "-"):
+        sign = s[arg_pos]
+        arg_pos += 1
+        while arg_pos < n and s[arg_pos].isspace():
+            arg_pos += 1
+        if arg_pos >= n:
+            return fn, i + 1
+
+    if s[arg_pos] == "(":
+        end = _find_closing_paren(s, arg_pos)
+        if end == -1:
+            return fn, pos
+        inner = _expand_radicals(s[arg_pos + 1:end])
+        return f"{fn}({sign}({inner}))", end + 1
+
+    if s[arg_pos] in ("√", "∛"):
+        inner, nxt = _read_radical(s, arg_pos)
+        return f"{fn}({sign}{inner})", nxt
+
+    m = _RADICAL_NUM_RE.match(s, arg_pos)
+    if m:
+        return f"{fn}({sign}{m.group(0)})", m.end()
+
+    m = _RADICAL_IDENT_RE.match(s, arg_pos)
+    if m:
+        ident = m.group(0)
+        after = m.end()
+        call_pos = after
+        while call_pos < n and s[call_pos].isspace():
+            call_pos += 1
+        if call_pos < n and s[call_pos] == "(":
+            end = _find_closing_paren(s, call_pos)
+            if end != -1:
+                inner = _expand_radicals(s[call_pos + 1:end])
+                return f"{fn}({sign}{ident}({inner}))", end + 1
+        return f"{fn}({sign}{ident})", after
+
+    return fn, i + 1
+
+
+def _expand_radicals(s):
+    """Rewrite √/∛ tokens into explicit sqrt(...)/cbrt(...) calls."""
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] in ("√", "∛"):
+            rep, i = _read_radical(s, i)
+            out.append(rep)
+        else:
+            out.append(s[i])
+            i += 1
+    return "".join(out)
+
+
 # ---------------------------------------------------------------- the calculator
 
 class Calculator:
@@ -218,10 +327,14 @@ class Calculator:
         # Block anything that isn't maths: attribute access, quotes, brackets, dunders.
         if re.search(r"__|[\"'`\[\]{};\\@$&|]|lambda|import", s) or re.search(r"[A-Za-z_)]\s*\.", s):
             raise CalcError("Syntax ERROR")
-        rep = [("×", "*"), ("÷", "/"), ("−", "-"), ("·", "*"), ("π", "pi"), ("ᴇ", "*10**"),
-               ("⁻¹", "**(-1)"), ("²", "**2"), ("³", "**3"), ("√", "sqrt"), ("∛", "cbrt"),
+        s = _close_parens(s)
+        for a, b in [("×", "*"), ("÷", "/"), ("−", "-"), ("·", "*"), ("π", "pi"), ("PreAns", "PREANS")]:
+            s = s.replace(a, b)
+        s = _expand_radicals(s)
+        s = re.sub(r"\b(sqrt|cbrt)\b", lambda m: m.group(1).lower(), s, flags=re.I)
+        rep = [("ᴇ", "*10**"), ("⁻¹", "**(-1)"), ("²", "**2"), ("³", "**3"),
                ("Ran#", "RanNum()"), ("∫", "Integ"), ("Σ", "Sigma"), ("Π", "Prod"), ("d/dx", "Deriv"),
-               ("PreAns", "PREANS"), ("∠", "@ANGLE@")]
+               ("∠", "@ANGLE@")]
         for a, b in rep:
             s = s.replace(a, b)
         # degrees-minutes-seconds: 12°30′15″  ->  value in degrees, then into the current unit
@@ -304,10 +417,12 @@ class Calculator:
             raise
         except ZeroDivisionError:
             raise CalcError("Math ERROR")
-        except (SyntaxError, TypeError, AttributeError, NameError, ValueError, IndexError):
+        except (SyntaxError, tokenize.TokenError, TypeError, AttributeError, NameError, ValueError, IndexError):
             raise CalcError("Syntax ERROR")
         except Exception:
             raise CalcError("Math ERROR")
+        if callable(value):
+            raise CalcError("Syntax ERROR")
         return value
 
     def _run(self, fn, *args):
@@ -603,12 +718,14 @@ class Calculator:
             value = parse_expr(prepared, local_dict=L, global_dict=glob, transformations=TRANSFORMS, evaluate=True)
         except (ShapeError, NonSquareMatrixError):  # before ValueError: they're subclasses of it
             raise CalcError("Dimension ERROR")
-        except (SyntaxError, TypeError, AttributeError, NameError, ValueError, IndexError):
+        except (SyntaxError, tokenize.TokenError, TypeError, AttributeError, NameError, ValueError, IndexError):
             raise CalcError("Syntax ERROR")
         except ZeroDivisionError:
             raise CalcError("Math ERROR")
         except Exception as e:
             raise CalcError("Math ERROR" if "invertible" not in str(e).lower() else "Math ERROR (not invertible)")
+        if callable(value):
+            raise CalcError("Syntax ERROR")
         if isinstance(value, sp.MatrixBase):
             value = sp.ImmutableMatrix(value.applyfunc(sp.simplify))
             store["VctAns" if vector else "MatAns"] = value
