@@ -2,6 +2,14 @@
 
 What's new in each version of Swiftlane.
 
+## 2.6.2 (2026-12-17)
+
+- Fixed Calculator square roots and cube roots (√, ∛, sqrt): clicking √, typing a number and pressing = now works without manually closing ), and writing √9, 2√2, √√16 or ∛8 without parentheses works too.
+- Clearer HTTPS-only warning on Connect phone (with confirmation before re-enabling plain HTTP), and "Is my PC exposed?" now warns and links straight to Connect phone when plain HTTP is allowed.
+- Stronger network and sharing safety: unified local-network address checks, connection limits on phone transfer, minimum 6-character share passwords, protected unlocked share sessions, safer Phone camera storage limits, and cleaner Tailscale Funnel shutdown on exit.
+- More reliable tools and dialogs: faster failure recovery on NTFS MFT scans, guarded buttons that no longer stay stuck if an action fails, queued incoming peer/cast prompts, stricter Image editor resize validation, and visible error messages for PDF Split and Make smaller.
+- Better keyboard accessibility across drop zones and modals (focus trapping, Escape handling, and narrow-window stacking fixes), plus full German, Polish, and Italian translations for Find files, Duplicate finder, Startup check, BIOS update USB, QR Studio, dropdown menus, and accessibility labels.
+
 ## 2.6.1 (2026-12-11)
 
 - "Show in File Explorer" now opens the right folder with the item selected. Before, it could open your Documents folder instead when the path had a space in it. This affected Storage & Cleanup, Find files, Duplicate finder, Startup check and received phone files.
