@@ -2,6 +2,11 @@
 
 What's new in each version of Swiftlane.
 
+## 2.6.3 (2026-12-19)
+
+- PC remote can now show and control the PC screen from your phone, like a touchpad: tap to click, two-finger tap to right-click, two-finger drag to scroll, plus a keyboard and a row of handy keys. Switch it on in PC remote's settings; it's off by default.
+- Screen control works on your home Wi-Fi and over Tailscale, only over an encrypted connection, and the PC shows a notification and a Stop button whenever a phone is watching. A locked PC is never shown.
+
 ## 2.6.2 (2026-12-17)
 
 - Fixed Calculator square roots and cube roots (√, ∛, sqrt): clicking √, typing a number and pressing = now works without manually closing ), and writing √9, 2√2, √√16 or ∛8 without parentheses works too.
