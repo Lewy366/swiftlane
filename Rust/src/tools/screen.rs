@@ -3,8 +3,9 @@
 //!
 //! Safety rules:
 //! - Its own switch (`remote_screen`, off by default), on top of the PC remote switch.
-//! - Home Wi-Fi only: private network addresses. Tailscale (100.64.0.0/10), loopback and anything
-//!   else are refused, even though phone transfer itself allows Tailscale.
+//! - Home Wi-Fi or Tailscale only: private network addresses and Tailscale (100.64.0.0/10).
+//!   Loopback is refused (Tailscale Funnel visitors from the internet arrive as loopback), and so
+//!   is anything else.
 //! - Encrypted connections only (the screen and the typing must not be readable on the Wi-Fi).
 //! - The phone can only send the fixed input kinds in `parse_input`, with bounded values; keys
 //!   come from a short fixed list (no Ctrl+Alt+Del, no Win+R style shortcuts).
@@ -27,15 +28,15 @@ const IDLE: Duration = Duration::from_secs(4);
 const TEXT_MAX: usize = 200;
 const INPUT_MAX_PER_SEC: usize = 120;
 
-/// Only addresses on the home network: 10/8, 172.16/12, 192.168/16, IPv4 link-local, and IPv6
-/// unique-local / link-local. Everything else (Tailscale, loopback, public) is refused.
-pub fn home_network(ip: IpAddr) -> bool {
+/// Only addresses on the home network (10/8, 172.16/12, 192.168/16, IPv4 link-local, IPv6
+/// unique-local / link-local) or on Tailscale (100.64/10). Everything else (loopback, public) is refused.
+pub fn home_or_tailscale(ip: IpAddr) -> bool {
     let ip = match ip {
         IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(IpAddr::V6(v6)),
         other => other,
     };
     match ip {
-        IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
+        IpAddr::V4(v4) => v4.is_private() || v4.is_link_local() || (u32::from(v4) & 0xFFC0_0000) == 0x6440_0000,
         IpAddr::V6(v6) => (v6.segments()[0] & 0xfe00) == 0xfc00 || (v6.segments()[0] & 0xffc0) == 0xfe80,
     }
 }
@@ -454,13 +455,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn home_network_only() {
-        for ok in ["192.168.1.20", "10.0.0.5", "172.16.3.4", "169.254.1.1", "fd00::1", "fe80::1", "::ffff:192.168.0.9"] {
-            assert!(home_network(ok.parse().unwrap()), "{ok} should be allowed");
+    fn home_network_or_tailscale_only() {
+        let ok = ["192.168.1.20", "10.0.0.5", "172.16.3.4", "169.254.1.1", "fd00::1", "fe80::1", "::ffff:192.168.0.9"];
+        // Tailscale gives every device a 100.64.0.0/10 address.
+        for ok in ok.iter().chain(&["100.64.0.1", "100.101.102.103", "100.127.255.254", "::ffff:100.100.1.1"]) {
+            assert!(home_or_tailscale(ok.parse().unwrap()), "{ok} should be allowed");
         }
-        // Tailscale, loopback, public internet
-        for bad in ["100.64.0.1", "100.101.102.103", "127.0.0.1", "::1", "8.8.8.8", "172.32.0.1", "2001:db8::1"] {
-            assert!(!home_network(bad.parse().unwrap()), "{bad} should be refused");
+        // Just outside Tailscale's range, loopback (Funnel), public internet
+        for bad in ["100.63.255.255", "100.128.0.1", "127.0.0.1", "::1", "8.8.8.8", "172.32.0.1", "2001:db8::1"] {
+            assert!(!home_or_tailscale(bad.parse().unwrap()), "{bad} should be refused");
         }
     }
 

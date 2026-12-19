@@ -55,7 +55,7 @@
         await App.api.set_option('remote_power', e.target.checked); App.state.remote_power = e.target.checked; refresh();
       };
       $('rmScreen').onchange = async e => {
-        if (e.target.checked && !confirm(t('Let paired phones on your Wi-Fi see this screen and use the mouse and keyboard?'))) { e.target.checked = false; return; }
+        if (e.target.checked && !confirm(t('Let paired phones on your Wi-Fi or Tailscale see this screen and use the mouse and keyboard?'))) { e.target.checked = false; return; }
         await App.api.set_option('remote_screen', e.target.checked); refresh();
         toast(e.target.checked ? t('Screen control on') : t('Screen control off'));
       };

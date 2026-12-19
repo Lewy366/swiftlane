@@ -599,9 +599,9 @@ fn screen_gate(app: &AppHandle, c: &Conn, headers: &HeaderMap) -> Option<Respons
     if !screen::enabled(app) {
         return Some(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Screen control is switched off on the PC." })));
     }
-    if !screen::home_network(c.ip) {
-        config::log(&format!("Screen control: refused {} (not on the home network)", c.ip));
-        return Some(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Screen control only works on your home Wi-Fi." })));
+    if !screen::home_or_tailscale(c.ip) {
+        config::log(&format!("Screen control: refused {} (not on the home network or Tailscale)", c.ip));
+        return Some(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Screen control only works on your home Wi-Fi or Tailscale." })));
     }
     if !c.secure {
         return Some(json_resp(
