@@ -126,6 +126,24 @@
                 background: color-mix(in srgb, var(--accent) 8%, var(--pane)); border-color: var(--accent-line); }
   .secure-tip b { display: block; font-size: 14.5px; color: var(--accent-ink); }
   .secure-tip span { color: var(--muted); font-size: 13px; }
+  /* Screen control: the PC screen full-screen, touchpad-style input */
+  .screen-open { width: 100%; margin: 0; }
+  #screenView { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column;
+                padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #screenView[hidden] { display: none; }
+  .sv-bar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: #111; color: #eee; }
+  .sv-bar .sv-status { flex: 1; font-size: 12.5px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sv-btn { appearance: none; border: 1px solid #333; background: #1d1d1d; color: #eee; border-radius: 9px;
+            min-width: 44px; min-height: 40px; padding: 0 10px; font: 500 13px/1 var(--sans); }
+  .sv-btn.on { background: var(--accent); border-color: transparent; color: #fff; }
+  .sv-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+             touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .sv-area img { max-width: 100%; max-height: 100%; display: block; pointer-events: none; }
+  .sv-msg { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; color: #ddd; font-size: 14.5px; line-height: 1.45; }
+  .sv-msg a { color: #8fb4ff; }
+  .sv-keys { display: flex; gap: 6px; padding: 6px 8px; background: #111; overflow-x: auto; }
+  .sv-keys .sv-btn { flex: 0 0 auto; }
+  #svType { position: absolute; left: -1000px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
   /* PC remote */
   .remote { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
   .rlabel { font-size: 11px; font-weight: 600; color: var(--faint); margin: 0 2px 8px; }
@@ -264,6 +282,7 @@
     <a class="secure-tip glass" id="secureTip" href="/cert" hidden><b>Encrypt this connection</b><span>Your phone and PC aren't talking over an encrypted connection yet. Tap to set it up (once).</span></a>
     <div id="remote" hidden>
       <div class="remote glass">
+        <button class="btn screen-open" id="screenOpen" hidden>Use the PC screen</button>
         <div><div class="rlabel">Sound</div><div class="rrow">
           <button class="rbtn" data-act="volume_down"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4"/></svg>Quieter</button>
           <button class="rbtn" data-act="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 4 6M21 9l-4 6"/></svg>Mute</button>
@@ -291,6 +310,23 @@
     <button class="link" id="forget">Pair with a different code</button>
   </section>
 </main>
+<div id="screenView" hidden>
+  <div class="sv-bar">
+    <button class="sv-btn" id="svClose" aria-label="Close">✕</button>
+    <span class="sv-status" id="svStatus"></span>
+    <button class="sv-btn" id="svMode">Touchpad</button>
+    <button class="sv-btn" id="svKbd">Keyboard</button>
+  </div>
+  <div class="sv-area" id="svArea"><img id="svImg" alt=""><div class="sv-msg" id="svMsg" hidden></div></div>
+  <div class="sv-keys" id="svKeys">
+    <button class="sv-btn" data-k="windows">Start</button><button class="sv-btn" data-k="escape">Esc</button>
+    <button class="sv-btn" data-k="tab">Tab</button><button class="sv-btn" data-k="enter">Enter</button>
+    <button class="sv-btn" data-k="backspace">⌫</button><button class="sv-btn" data-k="left">←</button>
+    <button class="sv-btn" data-k="up">↑</button><button class="sv-btn" data-k="down">↓</button>
+    <button class="sv-btn" data-k="right">→</button><button class="sv-btn" data-k="delete">Del</button>
+  </div>
+  <input id="svType" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type on the PC">
+</div>
 <script>
 const KEY = 'swiftlane-code';
 const $ = id => document.getElementById(id);
@@ -333,7 +369,7 @@ async function ping(c) {
     const r = await fetch('/ping', { headers: { 'X-Token': c }, cache: 'no-store' });
     const body = await r.json().catch(() => ({}));
     if (body.lang) setLang(body.lang);
-    return r.ok ? { ok: true, pc: body.pc, remote: !!body.remote, power: !!body.power, secure: !!body.secure, tls: !!body.tls } : { error: body.error || 'Could not connect.' };
+    return r.ok ? { ok: true, pc: body.pc, remote: !!body.remote, power: !!body.power, screen: !!body.screen, secure: !!body.secure, tls: !!body.tls } : { error: body.error || 'Could not connect.' };
   } catch (e) { return { error: 'Can’t reach your PC. Is Swiftlane open, and are you on the same Wi-Fi?' }; }
 }
 async function connect(c) {
@@ -350,7 +386,7 @@ async function connect(c) {
   $('pair').hidden = true; $('app').hidden = false; $('status').hidden = false;
   $('pc').textContent = res.pc ? res.pc : 'Connected'; $('dot').classList.remove('off');
   $('hint').hidden = navigator.standalone || store.get('swiftlane-hint') === 'off';
-  setRemote(res.remote, res.power);
+  setRemote(res.remote, res.power, res.screen);
   $('secureTip').hidden = res.secure || !res.tls;   // offer encryption until this phone uses it
   $('pc').textContent = (res.secure ? '🔒 ' : '') + (res.pc || 'Connected');
   startPolling();
@@ -372,9 +408,11 @@ function showTab(name) {
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
 // ---------- PC remote (only if it's switched on in Swiftlane on the PC)
-let remoteOn = false, powerOn = false;
-function setRemote(on, power) {
-  remoteOn = !!on; powerOn = !!power;
+let remoteOn = false, powerOn = false, screenOn = false;
+function setRemote(on, power, screen) {
+  remoteOn = !!on; powerOn = !!power; screenOn = !!(on && screen);
+  $('screenOpen').hidden = !screenOn;
+  if (!screenOn && !$('screenView').hidden) closeScreen();
   $('remoteTab').hidden = !on;
   document.querySelectorAll('.rbtn.power').forEach(b => b.hidden = !power);
   showTab(!on && tab === 'remote' ? 'send' : tab);
@@ -399,6 +437,141 @@ document.querySelectorAll('.rbtn').forEach(b => b.onclick = async () => {
   }
 });
 $('cancelShutdown').onclick = async () => { if (await press('shutdown_cancel')) { $('cancelBar').hidden = true; $('remoteMsg').textContent = tr('Shutdown cancelled'); } };
+
+// ---------- Screen control (only when switched on in Swiftlane on the PC; home Wi-Fi + encrypted only)
+// Like Microsoft's Remote Desktop app: "Touchpad" (default) moves the pointer like a laptop touchpad,
+// "Touch" clicks exactly where you tap.
+let svOpen = false, svUrl = null, svMode = 'pad', svQueue = [], svBusy = false;
+function openScreen() {
+  svOpen = true; $('screenView').hidden = false; $('svMsg').hidden = true; $('svStatus').textContent = tr('Connecting…');
+  svLoop();
+}
+function closeScreen() {
+  svOpen = false; $('screenView').hidden = true; $('svType').blur();
+  if (svUrl) { URL.revokeObjectURL(svUrl); svUrl = null; } $('svImg').removeAttribute('src');
+}
+$('screenOpen').onclick = openScreen;
+$('svClose').onclick = closeScreen;
+$('svMode').onclick = () => { svMode = svMode === 'pad' ? 'touch' : 'pad'; $('svMode').textContent = tr(svMode === 'pad' ? 'Touchpad' : 'Touch'); };
+function svMessage(text, link) {
+  const m = $('svMsg'); m.hidden = !text; m.textContent = text || '';
+  if (link) { const a = el('a', '', tr('Set up encryption')); a.href = '/cert'; m.append(document.createElement('br'), a); }
+}
+async function svLoop() {
+  while (svOpen) {
+    if (document.hidden) { await new Promise(r => setTimeout(r, 500)); continue; }
+    const w = Math.min(1920, Math.round(window.innerWidth * (window.devicePixelRatio || 1)));
+    try {
+      const r = await fetch('/api/screen?w=' + w, { headers: { 'X-Token': code }, cache: 'no-store' });
+      if (r.ok) {
+        const blob = await r.blob(); if (!svOpen) return;
+        const url = URL.createObjectURL(blob), img = $('svImg');
+        await new Promise(res => { img.onload = img.onerror = res; img.src = url; });
+        if (svUrl) URL.revokeObjectURL(svUrl); svUrl = url;
+        svMessage(''); $('svStatus').textContent = '🔒 ' + tr('Live');
+        continue;
+      }
+      const b = await r.json().catch(() => ({}));
+      if (r.status === 401) { closeScreen(); return connect(''); }
+      $('svStatus').textContent = '';
+      svMessage(tr(b.error || 'That didn’t work.'), !!b.needs_secure);
+      if (r.status === 403 && !b.needs_secure) { await new Promise(r => setTimeout(r, 1500)); if (!screenOn) return closeScreen(); }
+      await new Promise(res => setTimeout(res, 2000));
+    } catch (e) { $('svStatus').textContent = ''; svMessage(tr('Can’t reach your PC.')); await new Promise(res => setTimeout(res, 2000)); }
+  }
+}
+// Input goes out one request at a time, in order; pointer moves waiting in the queue are merged.
+function svSend(o) {
+  const last = svQueue[svQueue.length - 1];
+  if (o.t === 'move' && last && last.t === 'move') { last.dx += o.dx; last.dy += o.dy; }
+  else svQueue.push(o);
+  svPump();
+}
+async function svPump() {
+  if (svBusy) return; svBusy = true;
+  while (svQueue.length && svOpen) {
+    const o = svQueue.shift();
+    if (o.t === 'move') { o.dx = Math.round(o.dx); o.dy = Math.round(o.dy); if (!o.dx && !o.dy) continue; }
+    try {
+      const r = await fetch('/api/screen/input', { method: 'POST', cache: 'no-store', headers: { 'X-Token': code, 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+      if (!r.ok) { const b = await r.json().catch(() => ({})); if (b.error) $('svStatus').textContent = tr(b.error); }
+    } catch (e) {}
+  }
+  svQueue = []; svBusy = false;
+}
+// Where a finger is, as 0..1 of the PC screen (Touch mode).
+function svPos(t) {
+  const r = $('svImg').getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  return { x: Math.min(1, Math.max(0, (t.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (t.clientY - r.top) / r.height)) };
+}
+let svT = null;  // the current gesture
+const SPEED = 2.2, HOLD_MS = 450, TAP_MS = 260, SLOP = 9;
+$('svArea').addEventListener('touchstart', e => {
+  e.preventDefault();
+  const ts = e.touches, now = Date.now();
+  if (ts.length >= 2) { // two fingers: scroll, or right-click if they just tap
+    clearTimeout(svT && svT.hold);
+    svT = { two: true, start: now, x: (ts[0].clientX + ts[1].clientX) / 2, y: (ts[0].clientY + ts[1].clientY) / 2, moved: false, accX: 0, accY: 0 };
+    return;
+  }
+  const t = ts[0];
+  svT = { two: false, start: now, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, moved: false, dragging: false };
+  svT.hold = setTimeout(() => {  // press and hold: start dragging (Touchpad) / right-click (Touch)
+    if (!svT || svT.moved || svT.two) return;
+    if (navigator.vibrate) navigator.vibrate(15);
+    if (svMode === 'pad') { svT.dragging = true; svSend({ t: 'down' }); }
+    else { const p = svPos(t); if (p) { svSend({ t: 'moveto', ...p }); svSend({ t: 'click', b: 'right' }); } svT.done = true; }
+  }, HOLD_MS);
+}, { passive: false });
+$('svArea').addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!svT) return;
+  const ts = e.touches;
+  if (svT.two && ts.length >= 2) {
+    const x = (ts[0].clientX + ts[1].clientX) / 2, y = (ts[0].clientY + ts[1].clientY) / 2;
+    svT.accX += x - svT.x; svT.accY += y - svT.y; svT.x = x; svT.y = y;
+    if (Math.abs(svT.accX) + Math.abs(svT.accY) > SLOP) svT.moved = true;
+    const step = 28, dy = Math.trunc(svT.accY / step), dx = Math.trunc(svT.accX / step);
+    if (dy || dx) { svT.accY -= dy * step; svT.accX -= dx * step; svSend({ t: 'scroll', dx: -dx, dy: dy }); }
+    return;
+  }
+  if (svT.two || svT.done) return;
+  const t = ts[0], dx = t.clientX - svT.x, dy = t.clientY - svT.y;
+  svT.x = t.clientX; svT.y = t.clientY;
+  if (!svT.moved && Math.hypot(t.clientX - svT.x0, t.clientY - svT.y0) > SLOP) {
+    svT.moved = true;
+    if (svMode === 'touch') { clearTimeout(svT.hold); const p = svPos({ clientX: svT.x0, clientY: svT.y0 }); if (p) { svSend({ t: 'moveto', ...p }); svSend({ t: 'down' }); svT.dragging = true; } }
+  }
+  if (svT.moved && svMode === 'pad') { clearTimeout(svT.hold); svSend({ t: 'move', dx: dx * SPEED, dy: dy * SPEED }); }
+  if (svT.moved && svMode === 'touch') { const p = svPos(t); if (p) svSend({ t: 'moveto', ...p }); }
+}, { passive: false });
+function svEnd(e) {
+  e.preventDefault();
+  if (!svT || e.touches.length) return;
+  const g = svT; svT = null; clearTimeout(g.hold);
+  const quick = Date.now() - g.start < TAP_MS;
+  if (g.dragging) { svSend({ t: 'up' }); return; }
+  if (g.done) return;
+  if (g.two) { if (!g.moved && quick) svSend({ t: 'click', b: 'right' }); return; }
+  if (!g.moved && Date.now() - g.start < HOLD_MS) {
+    if (svMode === 'touch') { const p = svPos({ clientX: g.x0, clientY: g.y0 }); if (p) svSend({ t: 'moveto', ...p }); }
+    svSend({ t: 'click', b: 'left' });
+  }
+}
+$('svArea').addEventListener('touchend', svEnd, { passive: false });
+$('svArea').addEventListener('touchcancel', svEnd, { passive: false });
+// Keys and typing. The hidden field stays empty; what you type goes straight to the PC.
+document.querySelectorAll('#svKeys [data-k]').forEach(b => b.onclick = () => { svSend({ t: 'key', k: b.dataset.k }); if (navigator.vibrate) navigator.vibrate(8); });
+$('svKbd').onclick = () => { const f = $('svType'); f.value = ''; f.focus(); };
+$('svType').addEventListener('beforeinput', e => {
+  e.preventDefault();
+  if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText' || e.inputType === 'insertFromPaste') { const d = e.data || (e.dataTransfer && e.dataTransfer.getData('text/plain')) || ''; if (d) svSend({ t: 'text', s: d.slice(0, 200) }); }
+  else if (e.inputType === 'deleteContentBackward') svSend({ t: 'key', k: 'backspace' });
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') svSend({ t: 'key', k: 'enter' });
+});
+$('svType').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); svSend({ t: 'key', k: 'enter' }); } });
+$('svType').addEventListener('input', () => { const f = $('svType'); if (f.value) { svSend({ t: 'text', s: f.value.slice(0, 200) }); f.value = ''; } });  // browsers without beforeinput
 
 // ---------- send to PC
 function sendXhr(url, body, type, capture, ui) {
@@ -492,7 +665,7 @@ async function poll() {
     const body = await r.json();
     $('dot').classList.remove('off');
     render(body.items);
-    if ('remote' in body && (body.remote !== remoteOn || body.power !== powerOn)) setRemote(body.remote, body.power);
+    if ('remote' in body && (body.remote !== remoteOn || body.power !== powerOn || !!(body.remote && body.screen) !== screenOn)) setRemote(body.remote, body.power, body.screen);
   } catch (e) { $('dot').classList.add('off'); }
 }
 function render(items) {
@@ -614,6 +787,9 @@ Object.assign(L.it, { 'Remote': 'Telecomando', 'Sound': 'Audio', 'Quieter': 'Pi�
   'Presentation': 'Presentazione', 'Previous slide': 'Diapositiva precedente', 'Next slide': 'Diapositiva successiva', 'This PC': 'Questo PC', 'Lock': 'Blocca', 'Sleep': 'Sospendi', 'Shut down': 'Spegni',
   'Shutting down in 60 seconds': 'Spegnimento tra 60 secondi', 'Cancel': 'Annulla', 'Shut down your PC? You get 60 seconds to cancel.': 'Spegnere il PC? Hai 60 secondi per annullare.', 'Put your PC to sleep?': 'Sospendere il PC?',
   'PC locked': 'PC bloccato', 'PC is going to sleep': 'Il PC va in sospensione', 'Shutdown cancelled': 'Spegnimento annullato', 'Can’t reach your PC.': 'PC non raggiungibile.' });
+Object.assign(L.de, {"Use the PC screen": "PC-Bildschirm benutzen", "Touchpad": "Touchpad", "Touch": "Tippen", "Keyboard": "Tastatur", "Connecting…": "Verbinde…", "Live": "Live", "Set up encryption": "Verschlüsselung einrichten", "Screen control is switched off on the PC.": "Die Bildschirmsteuerung ist am PC ausgeschaltet.", "Screen control only works on your home Wi-Fi.": "Die Bildschirmsteuerung funktioniert nur im WLAN zu Hause.", "Screen control needs an encrypted connection. Set it up once on this phone.": "Die Bildschirmsteuerung braucht eine verschlüsselte Verbindung. Richte sie einmalig auf diesem Handy ein.", "The PC is locked. Unlock it at the PC, then try again.": "Der PC ist gesperrt. Entsperre ihn am PC und versuch es dann noch einmal.", "The screen couldn't be read.": "Der Bildschirm konnte nicht gelesen werden.", "Open the screen on your phone first.": "Öffne zuerst den Bildschirm auf dem Handy.", "Too fast. Slow down a little.": "Zu schnell. Etwas langsamer bitte.", "Windows didn't accept that. The app in front may be running as administrator.": "Windows hat das nicht angenommen. Die App im Vordergrund läuft vielleicht als Administrator.", "The PC is locked.": "Der PC ist gesperrt.", "That key isn't allowed.": "Diese Taste ist nicht erlaubt."});
+Object.assign(L.pl, {"Use the PC screen": "Użyj ekranu komputera", "Touchpad": "Touchpad", "Touch": "Dotyk", "Keyboard": "Klawiatura", "Connecting…": "Łączenie…", "Live": "Na żywo", "Set up encryption": "Skonfiguruj szyfrowanie", "Screen control is switched off on the PC.": "Sterowanie ekranem jest wyłączone na komputerze.", "Screen control only works on your home Wi-Fi.": "Sterowanie ekranem działa tylko w domowej sieci Wi-Fi.", "Screen control needs an encrypted connection. Set it up once on this phone.": "Sterowanie ekranem wymaga szyfrowanego połączenia. Skonfiguruj je raz na tym telefonie.", "The PC is locked. Unlock it at the PC, then try again.": "Komputer jest zablokowany. Odblokuj go przy komputerze i spróbuj ponownie.", "The screen couldn't be read.": "Nie udało się odczytać ekranu.", "Open the screen on your phone first.": "Najpierw otwórz ekran na telefonie.", "Too fast. Slow down a little.": "Za szybko. Zwolnij trochę.", "Windows didn't accept that. The app in front may be running as administrator.": "Windows tego nie przyjął. Aplikacja na wierzchu może działać jako administrator.", "The PC is locked.": "Komputer jest zablokowany.", "That key isn't allowed.": "Ten klawisz jest niedozwolony."});
+Object.assign(L.it, {"Use the PC screen": "Usa lo schermo del PC", "Touchpad": "Touchpad", "Touch": "Tocco", "Keyboard": "Tastiera", "Connecting…": "Connessione…", "Live": "In diretta", "Set up encryption": "Configura la cifratura", "Screen control is switched off on the PC.": "Il controllo dello schermo è disattivato sul PC.", "Screen control only works on your home Wi-Fi.": "Il controllo dello schermo funziona solo sul Wi-Fi di casa.", "Screen control needs an encrypted connection. Set it up once on this phone.": "Il controllo dello schermo richiede una connessione cifrata. Configurala una volta su questo telefono.", "The PC is locked. Unlock it at the PC, then try again.": "Il PC è bloccato. Sbloccalo dal PC e riprova.", "The screen couldn't be read.": "Impossibile leggere lo schermo.", "Open the screen on your phone first.": "Apri prima lo schermo sul telefono.", "Too fast. Slow down a little.": "Troppo veloce. Rallenta un po’.", "Windows didn't accept that. The app in front may be running as administrator.": "Windows non l’ha accettato. L’app in primo piano potrebbe essere in esecuzione come amministratore.", "The PC is locked.": "Il PC è bloccato.", "That key isn't allowed.": "Questo tasto non è consentito."});
 const LP = {
   de: [[/^Sent · (.+)$/, 'Gesendet · $1'], [/^(.+) of (.+)$/, '$1 von $2']],
   pl: [[/^Sent · (.+)$/, 'Wysłano · $1'], [/^(.+) of (.+)$/, '$1 z $2']],

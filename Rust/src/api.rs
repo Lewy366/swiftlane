@@ -212,13 +212,16 @@ fn set_option(st: &AppState, name: &str, v: &Value) -> bool {
     let mut cfg = st.cfg.lock().unwrap();
     let as_bool = v.as_bool().unwrap_or(false);
     match name {
-        "sort_files" | "update_check" | "https_only" | "net_watch" | "remote_power" => cfg[name] = json!(as_bool),
+        "sort_files" | "update_check" | "https_only" | "net_watch" | "remote_power" | "remote_screen" => cfg[name] = json!(as_bool),
         "calc_angle" if matches!(v.as_str(), Some("deg" | "rad" | "gra")) => cfg[name] = v.clone(),
         "language" if matches!(v.as_str(), Some("en" | "de" | "pl" | "it")) => cfg[name] = v.clone(),
         "vault_lock_minutes" if matches!(v.as_i64(), Some(1 | 5 | 15 | 30 | 60)) => cfg[name] = v.clone(),
         _ => return false,
     }
     config::save(&cfg);
+    if name == "remote_screen" {
+        config::log(&format!("Screen control from the phone {}", if as_bool { "switched on" } else { "switched off" }));
+    }
     if name == "remote_power" {
         config::log(&format!("PC remote: sleep and shut down from the phone {}", if as_bool { "allowed" } else { "not allowed" }));
     }

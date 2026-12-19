@@ -200,6 +200,7 @@ pub fn remote_state(app: &AppHandle) -> Value {
     let cfg = st.cfg.lock().unwrap();
     let on = cfg["features"]["remote"].as_bool().unwrap_or(false);
     let power = cfg["remote_power"].as_bool().unwrap_or(false);
+    let screen = cfg["remote_screen"].as_bool().unwrap_or(false);
     let transfer_on = cfg["features"]["transfer"].as_bool().unwrap_or(true)
         && st.transfer.running.lock().unwrap().is_some();
     drop(cfg);
@@ -207,6 +208,8 @@ pub fn remote_state(app: &AppHandle) -> Value {
     json!({
         "on": on,
         "power": power,
+        "screen": screen,
+        "screen_session": super::screen::state(),
         "transfer": transfer_on,
         "log": log,
     })
@@ -300,6 +303,7 @@ pub fn handle_phone_action(app: &AppHandle, action: &str, ip: &str) -> Result<()
 pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> {
     Some(match method {
         "remote_state" => remote_state(app),
+        "screen_stop" => super::screen::stop(app),
         "remote_try" => {
             let action = arg(args, 0).as_str().unwrap_or("");
             if !is_try_action(action) {

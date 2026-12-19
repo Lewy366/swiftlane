@@ -36,7 +36,7 @@ const LINK_SECONDS: u64 = 10 * 60;
 const DISK_HEADROOM: u64 = 512 * 1024 * 1024;
 const IDLE: Duration = Duration::from_secs(120); // drop uploads that go silent
 const PAGE_CSP: &str = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; \
-    connect-src 'self'; img-src 'self' data:; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'";
+    connect-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; form-action 'none'; frame-ancestors 'none'";
 
 const CATEGORIES: &[(&str, &[&str])] = &[
     ("Photos", &["jpg", "jpeg", "heic", "heif", "png", "gif", "webp", "bmp", "tif", "tiff", "dng", "raw", "cr2", "nef", "arw", "svg"]),
@@ -585,6 +585,95 @@ async fn remote_action(State(app): State<AppHandle>, Extension(c): Extension<Con
     }
 }
 
+fn screen_on(cfg: &Value) -> bool {
+    cfg["features"]["remote"].as_bool().unwrap_or(false) && cfg["remote_screen"].as_bool().unwrap_or(false)
+}
+
+/// Everything screen control requires, on top of the pairing code: its switch, home Wi-Fi only
+/// (no Tailscale), and an encrypted connection.
+fn screen_gate(app: &AppHandle, c: &Conn, headers: &HeaderMap) -> Option<Response> {
+    if let Some(r) = authorized(app, c.ip, headers) {
+        return Some(r);
+    }
+    use crate::tools::screen;
+    if !screen::enabled(app) {
+        return Some(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Screen control is switched off on the PC." })));
+    }
+    if !screen::home_network(c.ip) {
+        config::log(&format!("Screen control: refused {} (not on the home network)", c.ip));
+        return Some(json_resp(StatusCode::FORBIDDEN, json!({ "error": "Screen control only works on your home Wi-Fi." })));
+    }
+    if !c.secure {
+        return Some(json_resp(
+            StatusCode::FORBIDDEN,
+            json!({ "error": "Screen control needs an encrypted connection. Set it up once on this phone.", "needs_secure": true }),
+        ));
+    }
+    None
+}
+
+#[derive(serde::Deserialize)]
+struct ScreenQuery {
+    w: Option<u32>,
+}
+
+async fn screen_frame(
+    State(app): State<AppHandle>,
+    Extension(c): Extension<Conn>,
+    headers: HeaderMap,
+    axum::extract::Query(q): axum::extract::Query<ScreenQuery>,
+) -> Response {
+    if let Some(r) = screen_gate(&app, &c, &headers) {
+        return r;
+    }
+    use crate::tools::screen;
+    let width = q.w.unwrap_or(1280);
+    match tokio::task::spawn_blocking(move || screen::frame(width)).await {
+        Ok(Ok(jpeg)) => {
+            screen::seen(&app, c.ip);
+            let mut r = (StatusCode::OK, jpeg).into_response();
+            r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("image/jpeg"));
+            common_headers(r.headers_mut());
+            r
+        }
+        Ok(Err(screen::FrameError::Locked)) => json_resp(
+            StatusCode::LOCKED,
+            json!({ "locked": true, "error": "The PC is locked. Unlock it at the PC, then try again." }),
+        ),
+        Ok(Err(screen::FrameError::Failed(e))) => {
+            config::log(&format!("Screen control: capture failed: {e}"));
+            json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": "The screen couldn't be read." }))
+        }
+        Err(_) => json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": "The screen couldn't be read." })),
+    }
+}
+
+async fn screen_input(State(app): State<AppHandle>, Extension(c): Extension<Conn>, req: Request) -> Response {
+    if let Some(r) = screen_gate(&app, &c, req.headers()) {
+        return r;
+    }
+    use crate::tools::screen;
+    let bad = |m: &str| json_resp(StatusCode::BAD_REQUEST, json!({ "error": m }));
+    let Ok(Ok(body)) = tokio::time::timeout(Duration::from_secs(5), axum::body::to_bytes(req.into_body(), 1024)).await else {
+        return bad("Bad request.");
+    };
+    let Ok(v) = serde_json::from_slice::<Value>(&body) else {
+        return bad("Bad request.");
+    };
+    let input = match screen::parse_input(&v) {
+        Ok(i) => i,
+        Err(e) => return bad(e),
+    };
+    if let Err(e) = screen::may_send_input(c.ip) {
+        return json_resp(StatusCode::TOO_MANY_REQUESTS, json!({ "error": e }));
+    }
+    match tokio::task::spawn_blocking(move || screen::perform(&input)).await {
+        Ok(Ok(())) => json_resp(StatusCode::OK, json!({ "ok": true })),
+        Ok(Err(e)) => json_resp(StatusCode::CONFLICT, json!({ "error": e })),
+        Err(_) => json_resp(StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": "Something went wrong." })),
+    }
+}
+
 fn pc_name() -> String {
     std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "PC".into())
 }
@@ -597,6 +686,7 @@ async fn ping(State(app): State<AppHandle>, Extension(c): Extension<Conn>, heade
     json_resp(StatusCode::OK, json!({
         "ok": true, "app": "Swiftlane", "pc": pc_name(), "lang": cfg["language"],
         "remote": cfg["features"]["remote"].as_bool().unwrap_or(false), "power": cfg["remote_power"].as_bool().unwrap_or(false),
+        "screen": screen_on(&cfg),
         "secure": c.secure, "tls": app.state::<AppState>().transfer.ca.lock().unwrap().is_some(),
     }))
 }
@@ -610,7 +700,7 @@ async fn outbox(State(app): State<AppHandle>, Extension(c): Extension<Conn>, hea
         .map(|i| json!({ "id": i["id"], "name": i["name"], "size": i["size"], "url": st.transfer.download_url(i) }))
         .collect();
     let cfg = st.cfg.lock().unwrap();
-    json_resp(StatusCode::OK, json!({ "items": items, "remote": cfg["features"]["remote"], "power": cfg["remote_power"] }))
+    json_resp(StatusCode::OK, json!({ "items": items, "remote": cfg["features"]["remote"], "power": cfg["remote_power"], "screen": screen_on(&cfg) }))
 }
 
 #[derive(serde::Deserialize)]
@@ -928,6 +1018,8 @@ fn router(app: AppHandle) -> Router {
         .route("/dl/{id}/{name}", get(download))
         .route("/upload", post(upload))
         .route("/api/remote", post(remote_action))
+        .route("/api/screen", get(screen_frame))
+        .route("/api/screen/input", post(screen_input))
         .route("/api/cast/offer", post(cast_offer))
         .route("/api/cast/end", post(cast_end))
         .route("/api/cast/answer", get(cast_answer))

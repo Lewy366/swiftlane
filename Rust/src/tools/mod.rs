@@ -31,6 +31,7 @@ mod adblock;
 mod netscan;
 mod exposure;
 pub mod remote;
+pub mod screen;
 pub mod calc;
 pub mod explorer;
 pub mod uninstall;

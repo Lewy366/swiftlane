@@ -12,6 +12,9 @@
     $('rmOn').checked = state.on;
     $('rmPower').checked = state.power;
     $('rmPowerRow').hidden = !state.on;
+    $('rmScreenRow').hidden = !state.on;
+    $('rmScreen').checked = state.screen;
+    renderLive(state.screen_session);
     const status = $('rmStatus');
     if (!state.transfer) { status.className = 'rm-status warn'; status.textContent = t('Phone transfer is off, so phones can\'t connect to this PC at all. Switch it on in Settings first.'); }
     else if (state.on) { status.className = 'rm-status ok'; status.textContent = t('On. Paired phones show a Remote tab within a few seconds.'); }
@@ -28,7 +31,18 @@
   }
   async function refresh() { render(await App.api.remote_state()); }
 
+  // A phone is watching/controlling the screen right now: always visible, with a way to stop it.
+  function renderLive(sess) {
+    const live = !!(sess && sess.active);
+    $('rmLive').hidden = !live;
+    if (live) $('rmLiveText').textContent = t('A phone is controlling this PC right now') + ' (' + sess.ip + ')';
+  }
+
   App.on('remote-press', render);
+  App.on('screen-control', sess => {
+    renderLive(sess);
+    if (sess && sess.active && App.page !== 'remote') toast(t('A phone is controlling this PC right now'));
+  });
 
   App.pages.remote = {
     init() {
@@ -40,6 +54,12 @@
       $('rmPower').onchange = async e => {
         await App.api.set_option('remote_power', e.target.checked); App.state.remote_power = e.target.checked; refresh();
       };
+      $('rmScreen').onchange = async e => {
+        if (e.target.checked && !confirm(t('Let paired phones on your Wi-Fi see this screen and use the mouse and keyboard?'))) { e.target.checked = false; return; }
+        await App.api.set_option('remote_screen', e.target.checked); refresh();
+        toast(e.target.checked ? t('Screen control on') : t('Screen control off'));
+      };
+      $('rmStop').onclick = async () => { await App.api.screen_stop(); refresh(); toast(t('Screen control off')); };
       $('rmConnect').onclick = () => showPage('connect');
       document.querySelectorAll('#rmTry [data-act]').forEach(b => b.onclick = async () => {
         const r = await App.api.remote_try(b.dataset.act);

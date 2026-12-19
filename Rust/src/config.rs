@@ -27,6 +27,7 @@ fn defaults() -> Value {
         },
         "airplay_on": false,
         "remote_power": false,
+        "remote_screen": false,
         "https_only": false,
         "sort_files": true,
         "download_dir": "",
