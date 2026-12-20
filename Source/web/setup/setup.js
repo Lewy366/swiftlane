@@ -21,10 +21,11 @@ let toastTimer;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
 
 const ACCENTS = {
+  ink: ['#18181b', '#f4f4f5'],  // light mode: near-black; dark mode: near-white (see applyTheme)
   cyan: ['#14b8e0', '#7fdcf2'], sunset: ['#ff8a3d', '#ffb07a'], aurora: ['#8b7cf6', '#b6abff'], ocean: ['#4c8dff', '#8db6ff'],
   forest: ['#3fbf7f', '#7fdcab'], rose: ['#f2639b', '#f79bbf'], ruby: ['#f05252', '#f68b8b'], mono: ['#d6d3cc', '#ecebe7'],
 };
-const ACCENT_NAMES = { cyan: 'Cyan', sunset: 'Sunset', aurora: 'Aurora', ocean: 'Ocean', forest: 'Forest', rose: 'Rose', ruby: 'Ruby', mono: 'Mono' };
+const ACCENT_NAMES = { ink: 'Ink', cyan: 'Cyan', sunset: 'Sunset', aurora: 'Aurora', ocean: 'Ocean', forest: 'Forest', rose: 'Rose', ruby: 'Ruby', mono: 'Mono' };
 
 const FEATURES = [
   ['transfer', 'Phone transfer & camera', 'Send files with your phone and scan documents from its camera'],
@@ -66,16 +67,20 @@ function inkOn(hex) {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
   return .2126 * r + .7152 * g + .0722 * b > .3 ? '#0b1218' : '#fff';
 }
+// Ink (and any unknown accent name) switches by mode; the others are fixed colours.
+function isInk(theme) { return theme.accent === 'ink' || !(theme.accent === 'custom' || ACCENTS[theme.accent]); }
 function applyTheme() {
-  const [a, b] = c.theme.accent === 'custom'
+  const mode = c.theme.mode || 'dark';
+  document.body.classList.toggle('light', mode === 'light' || (mode === 'auto' && !darkQuery.matches));
+  const light = document.body.classList.contains('light'), ink = isInk(c.theme);
+  let [a, b] = c.theme.accent === 'custom'
     ? [c.theme.custom, `color-mix(in oklab, ${c.theme.custom} 65%, white)`]
-    : (ACCENTS[c.theme.accent] || ACCENTS.cyan);
+    : (ACCENTS[c.theme.accent] || ACCENTS.ink);
+  if (ink) { a = light ? '#18181b' : '#f4f4f5'; b = a; }
   const root = document.documentElement.style;
   root.setProperty('--violet', a);
   root.setProperty('--cyan', b);
-  root.setProperty('--on-accent', inkOn(a));
-  const mode = c.theme.mode || 'dark';
-  document.body.classList.toggle('light', mode === 'light' || (mode === 'auto' && !darkQuery.matches));
+  root.setProperty('--on-accent', ink ? (light ? '#fff' : '#18181b') : inkOn(a));
 }
 darkQuery.addEventListener('change', () => { if (c) applyTheme(); });
 
@@ -195,9 +200,9 @@ const PAGES = {
     const card = el('div', 'card');
     card.append(el('h2', null, 'Accent colour'));
     const sw = el('div', 'swatches');
-    for (const [key, [a]] of Object.entries(ACCENTS)) {
+    for (const [key, [a, b]] of Object.entries(ACCENTS)) {
       const s = el('button', 'swatch' + (c.theme.accent === key ? ' on' : ''));
-      s.style.background = a; s.title = ACCENT_NAMES[key] || key;
+      s.style.background = key === 'ink' && !document.body.classList.contains('light') ? b : a; s.title = ACCENT_NAMES[key] || key;
       s.onclick = () => { c.theme.accent = key; applyTheme(); render(); }; sw.append(s);
     }
     const custom = el('label', 'swatch custom' + (c.theme.accent === 'custom' ? ' on' : ''));
@@ -342,7 +347,7 @@ window.addEventListener('pywebviewready', async () => {
     install_dir: info.install_dir, start_menu: true, desktop: info.desktop, autostart: info.autostart,
     features: info.features, save_dir: info.save_dir, sort_files: info.sort_files, download_dir: info.download_dir,
     firewall: true, private_networks: info.networks.filter(n => n.category !== 'Private' && /ethernet|wi-?fi|wlan/i.test(n.alias)).map(n => n.alias),
-    theme: { accent: info.theme.accent || 'cyan', custom: info.theme.custom || '#14b8e0', mode: info.theme.mode || 'dark' },
+    theme: { accent: info.theme.accent || 'ink', custom: info.theme.custom || '#18181b', mode: info.theme.mode || 'dark' },
     calc_angle: info.calc_angle, notify: info.notify,
     _launch: true, _pair: !info.existing,
   };

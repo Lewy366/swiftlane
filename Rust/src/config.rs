@@ -68,11 +68,15 @@ pub fn load() -> Value {
             merge(&mut cfg, &saved);
         }
     }
-    let mut changed = migrate_ink(&mut cfg);
+    let mut changed = false;
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from)) {
         if apply_installer_choices(&mut cfg, &exe_dir.join("setup-choices.json")) {
             changed = true;
         }
+    }
+    // After the installer choices: a reinstall sends back an old "cyan" and it must still migrate once.
+    if migrate_ink(&mut cfg) {
+        changed = true;
     }
     if cfg["save_dir"].as_str().map_or(true, str::is_empty) {
         let docs = dirs::document_dir().unwrap_or_else(|| config_dir().join(".."));
@@ -258,6 +262,30 @@ mod tests {
         let mut c = json!({"theme": {"accent": "rose"}});
         assert!(migrate_ink(&mut c)); // only marks done
         assert_eq!(c["theme"]["accent"], "rose");
+    }
+
+    #[test]
+    fn migrate_ink_without_theme_is_noop() {
+        let mut c = json!({"port": 1});
+        assert!(!migrate_ink(&mut c));
+        assert!(c.get("theme").is_none());
+    }
+
+    #[test]
+    fn migrate_ink_runs_after_reinstall_sends_cyan() {
+        // An old config (cyan, never migrated) plus a reinstall that writes its accent back as cyan.
+        let mut cfg = defaults();
+        cfg["theme"] = json!({"accent": "cyan"});
+        let mut b = [0u8; 6];
+        getrandom::getrandom(&mut b).unwrap();
+        let dir = std::env::temp_dir().join(format!("swl-ink-order-{}", hex::encode(b)));
+        std::fs::create_dir(&dir).unwrap();
+        let choices = dir.join("setup-choices.json");
+        std::fs::write(&choices, json!({"stamp": "x-1", "theme": {"accent": "cyan"}}).to_string()).unwrap();
+        apply_installer_choices(&mut cfg, &choices);
+        assert!(migrate_ink(&mut cfg));
+        assert_eq!(cfg["theme"]["accent"], "ink");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

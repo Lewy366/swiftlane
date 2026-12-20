@@ -77,9 +77,10 @@
   // ---- appearance
   function renderSwatches() {
     const theme = App.state.theme, box = $('swatches'); box.replaceChildren();
-    for (const [key, [a, b]] of Object.entries(ACCENTS)) {
+    for (const [key, [a, b]] of Object.entries(ACCENTS)) {  // b is the dark-mode tone (used for Ink)
       const s = el('button', 'swatch' + (theme.accent === key ? ' on' : ''));
-      s.style.background = a; s.title = ACCENT_NAMES[key];
+      // Ink shows dark in light mode and light in dark mode, so it stays visible on the panel
+      s.style.background = key === 'ink' && !document.body.classList.contains('light') ? b : a; s.title = ACCENT_NAMES[key];
       s.onclick = () => setTheme({ accent: key });
       box.append(s);
     }
@@ -148,7 +149,7 @@
         App.state.theme.background = true; applyTheme(App.state.theme, r); renderBackground();
       };
       $('bgClear').onclick = async () => { await App.api.clear_background(); App.state.theme.background = false; applyTheme(App.state.theme, null); renderBackground(); };
-      bindSeg('modeSeg', v => { App.state.theme.mode = v; App.api.set_theme({ mode: v }); applyTheme(App.state.theme); });
+      bindSeg('modeSeg', v => { App.state.theme.mode = v; App.api.set_theme({ mode: v }); applyTheme(App.state.theme); renderSwatches(); });
       $('bgBlurOn').onchange = e => { App.state.theme.blur_on = e.target.checked; App.api.set_theme({ blur_on: e.target.checked }); applyTheme(App.state.theme); renderBackground(); };
       for (const [id, key, unit] of [['bgBlur', 'blur', ''], ['bgDim', 'dim', '%']]) {
         $(id).oninput = e => { App.state.theme[key] = +e.target.value; $(id + 'Val').textContent = e.target.value + unit; applyTheme(App.state.theme); };

@@ -223,8 +223,10 @@ const ACCENTS = {
 };
 function accentPair(theme) {
   if (theme.accent === 'custom') return [theme.custom, `color-mix(in oklab, ${theme.custom} 65%, white)`];
-  return ACCENTS[theme.accent] || ACCENTS.cyan;
+  return ACCENTS[theme.accent] || ACCENTS.ink;
 }
+// Ink is also what an unknown accent name falls back to, so it follows the mode too.
+function isInk(theme) { return theme.accent === 'ink' || !(theme.accent === 'custom' || ACCENTS[theme.accent]); }
 // Light or dark: chosen in Settings, or "auto" follows Windows.
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyMode(mode) {
@@ -239,7 +241,7 @@ function inkOn(hex) {  // white or near-black text, whichever reads better on th
 }
 function applyTheme(theme, background) {
   applyMode(theme.mode);
-  const root = document.documentElement.style, ink = theme.accent === 'ink', light = document.body.classList.contains('light');
+  const root = document.documentElement.style, ink = isInk(theme), light = document.body.classList.contains('light');
   const a = ink ? (light ? '#18181b' : '#f4f4f5') : accentPair(theme)[0];
   root.setProperty('--violet', a); root.setProperty('--cyan', a);
   root.setProperty('--on-accent', ink ? (light ? '#fff' : '#18181b') : inkOn(a));
