@@ -203,15 +203,15 @@ export const rules = [
         const got = normVal(vars.get(key));
         if (got !== expected) errs.push(`${scope} ${key} expected ${expected}, got ${vars.get(key) || '(missing)'}`);
       };
-      checkHex(':root', dark, '--bg', '#1a1a1a');
-      checkHex(':root', dark, '--surface', '#202020');
-      checkHex(':root', dark, '--raised', '#282828');
-      checkHex(':root', dark, '--hover', '#2e2e2e');
-      if (normRgba(dark.get('--line')) !== 'rgba(255,255,255,.08)') {
-        errs.push(`:root --line expected rgba(255, 255, 255, .08), got ${dark.get('--line') || '(missing)'}`);
+      checkHex(':root', dark, '--bg', '#09090b');
+      checkHex(':root', dark, '--surface', '#18181b');
+      checkHex(':root', dark, '--raised', '#27272a');
+      checkHex(':root', dark, '--hover', '#3f3f46');
+      if (normRgba(dark.get('--line')) !== 'rgba(244,244,245,.08)') {
+        errs.push(`:root --line expected rgba(244, 244, 245, .08), got ${dark.get('--line') || '(missing)'}`);
       }
-      checkHex(':root', dark, '--text', '#f2f2f2');
-      checkHex(':root', dark, '--muted', '#b3b3b3');
+      checkHex(':root', dark, '--text', '#f4f4f5');
+      checkHex(':root', dark, '--muted', '#a1a1aa');
       if (!/^#[0-9a-f]{6}$/i.test(dark.get('--faint') || '')) {
         errs.push(`:root --faint expected hex grey, got ${dark.get('--faint') || '(missing)'}`);
       }
@@ -236,15 +236,15 @@ export const rules = [
         if (normVal(dark.get(k)) !== v) errs.push(`:root ${k} expected ${v}, got ${dark.get(k) || '(missing)'}`);
       }
 
-      checkHex('body.light', light, '--bg', '#f3f3f3');
+      checkHex('body.light', light, '--bg', '#f4f4f5');
       checkHex('body.light', light, '--surface', '#fafafa');
       checkHex('body.light', light, '--raised', '#ffffff');
-      checkHex('body.light', light, '--hover', '#eaeaea');
-      if (normRgba(light.get('--line')) !== 'rgba(0,0,0,.06)') {
-        errs.push(`body.light --line expected rgba(0, 0, 0, .06), got ${light.get('--line') || '(missing)'}`);
+      checkHex('body.light', light, '--hover', '#e4e4e7');
+      if (normRgba(light.get('--line')) !== 'rgba(24,24,27,.08)') {
+        errs.push(`body.light --line expected rgba(24, 24, 27, .08), got ${light.get('--line') || '(missing)'}`);
       }
-      checkHex('body.light', light, '--text', '#1a1a1a');
-      checkHex('body.light', light, '--muted', '#5c5c5c');
+      checkHex('body.light', light, '--text', '#18181b');
+      checkHex('body.light', light, '--muted', '#52525b');
       if (!/^#[0-9a-f]{6}$/i.test(light.get('--faint') || '')) {
         errs.push(`body.light --faint expected hex grey, got ${light.get('--faint') || '(missing)'}`);
       }

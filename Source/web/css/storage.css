@@ -29,7 +29,7 @@ body.light #page-diskmap {
   --st-sel-row: var(--row-sel, color-mix(in srgb, #1a9e74 9%, #ffffff));
   --st-sel-row-hover: color-mix(in srgb, #1a9e74 14%, #ffffff);
   --st-grid-head: var(--table-head, var(--bg));
-  --st-used-bar: #8f8f8f;
+  --st-used-bar: var(--faint);
 }
 
 /* ---------- Full-Width Underline Tab Strip (DiskCleaner.exe) */
