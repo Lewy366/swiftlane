@@ -179,7 +179,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 input, select, textarea, button { font: inherit; color: inherit; }
-.btn, .tab, button { white-space: nowrap; }
+.btn, .tab { white-space: nowrap; }
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .aurora { display: none; }
 [hidden] { display: none !important; }
@@ -284,7 +284,6 @@ body.has-bg .wc-card {
 .nav.on {
   background: var(--nav-active);
   color: var(--text);
-  font-weight: 600;
 }
 .nav.on::before {
   content: ""; position: absolute; left: 0; top: 50%;
@@ -574,7 +573,7 @@ select.input option { background: var(--menu); color: var(--text); }
 }
 .seg button:hover { color: var(--text); }
 .seg button.on {
-  background: var(--raised); color: var(--text); font-weight: 600;
+  background: var(--raised); color: var(--text);
 }
 body.light .seg button.on {
   background: var(--raised); color: var(--text);
@@ -625,7 +624,7 @@ input[type=range]::-webkit-slider-thumb {
 body.light input[type=range]::-webkit-slider-thumb { box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
 input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.08); }
 input[type=range]:focus-visible { outline: none; }
-input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--text); outline-offset: 2px; }
 
 code, .mono {
   font-family: var(--mono); font-size: 12px;
@@ -1155,7 +1154,7 @@ body.light .stage.checker {
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 18px; }
 .stage-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
-.stage-empty:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stage-empty:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .stage-empty .orb {
   width: 24px; height: 24px;
   display: grid; place-items: center; margin-bottom: 10px;
@@ -1186,7 +1185,7 @@ body.dragging .stage { border-color: var(--accent); }
 
 .cam-stage { background: var(--sunken); touch-action: none; }
 .cam-stage canvas { outline: none; cursor: default; }
-.cam-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cam-stage canvas:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .cam-result {
   min-height: 120px; max-height: 300px; display: grid; place-items: center;
   border-radius: var(--r-sm); background: var(--sunken); border: 1px solid var(--line);
