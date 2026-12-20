@@ -14,20 +14,20 @@
 <style>
   /* Swiftlane phone page: Obsidian-Slate (dark) & Alabaster-Studio (light); follows the phone's light/dark setting */
   :root {
-    --bg: #1a1a1a;
+    --bg: #18181b;
     --sunken: #161616;
-    --pane: #202020;
-    --surface-2: #282828;
-    --surface-3: #2e2e2e;
+    --pane: #18181b;
+    --surface-2: #27272a;
+    --surface-3: #3f3f46;
     --line: rgba(255, 255, 255, .08);
     --line-strong: rgba(255, 255, 255, .14);
     --hover: rgba(255, 255, 255, .05);
-    --text: #f2f2f2;
-    --muted: #b3b3b3;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
     --faint: #8a8a8a;
-    --accent: #2b6fe0;
-    --on-accent: #ffffff;
-    --accent-ink: #8fb4ff;
+    --accent: #f4f4f5;
+    --on-accent: #18181b;
+    --accent-ink: #f4f4f5;
     --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
     --accent-line: color-mix(in srgb, var(--accent) 42%, transparent);
     --ok: #2bb487;
@@ -47,20 +47,20 @@
   }
   @media (prefers-color-scheme: light) {
     :root {
-      --bg: #f3f3f3;
-      --sunken: #eaeaea;
+      --bg: #f4f4f5;
+      --sunken: #e4e4e7;
       --pane: #ffffff;
       --surface-2: #fafafa;
-      --surface-3: #eaeaea;
+      --surface-3: #e4e4e7;
       --line: rgba(0, 0, 0, .08);
       --line-strong: rgba(0, 0, 0, .16);
       --hover: rgba(0, 0, 0, .05);
-      --text: #1a1a1a;
-      --muted: #5c5c5c;
-      --faint: #6b6b6b;
-      --accent: #2b6fe0;
+      --text: #18181b;
+      --muted: #52525b;
+      --faint: #6e6e77;
+      --accent: #18181b;
       --on-accent: #ffffff;
-      --accent-ink: #1f5bc4;
+      --accent-ink: #18181b;
       --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
       --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
       --ok: #1a9e74;
@@ -135,12 +135,12 @@
   .sv-bar .sv-status { flex: 1; font-size: 12.5px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sv-btn { appearance: none; border: 1px solid #333; background: #1d1d1d; color: #eee; border-radius: 9px;
             min-width: 44px; min-height: 40px; padding: 0 10px; font: 500 13px/1 var(--sans); }
-  .sv-btn.on { background: var(--accent); border-color: transparent; color: #fff; }
+  .sv-btn.on { background: #f4f4f5; border-color: transparent; color: #18181b; }
   .sv-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
              touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .sv-area img { max-width: 100%; max-height: 100%; display: block; pointer-events: none; }
   .sv-msg { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; color: #ddd; font-size: 14.5px; line-height: 1.45; }
-  .sv-msg a { color: #8fb4ff; }
+  .sv-msg a { color: #f4f4f5; }
   .sv-keys { display: flex; gap: 6px; padding: 6px 8px; background: #111; overflow-x: auto; }
   .sv-keys .sv-btn { flex: 0 0 auto; }
   #svType { position: absolute; left: -1000px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
