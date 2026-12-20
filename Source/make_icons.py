@@ -27,7 +27,7 @@ BRAND = WEB / "brand"
 RUST_ICONS = SOURCE.parent / "Rust" / "icons"
 
 RENDER = 1024
-TILE_BLUE = (0x2B, 0x6F, 0xE0, 255)
+TILE_FILL = (0xF4, 0xF4, 0xF5, 255)
 EDGE_PATHS = [
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -68,7 +68,7 @@ def scaled(img: Image.Image, size: int) -> Image.Image:
 
 def square(tile: Image.Image) -> Image.Image:
     """The tile with its rounded corners filled, for places that round it themselves."""
-    bg = Image.new("RGBA", tile.size, TILE_BLUE)
+    bg = Image.new("RGBA", tile.size, TILE_FILL)
     bg.alpha_composite(tile)
     return bg
 
