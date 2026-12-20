@@ -217,6 +217,7 @@ function applyFeatures() {
 // ---------- appearance
 // One solid accent colour per theme, plus a lighter tone of it for text on dark.
 const ACCENTS = {
+  ink: ['#18181b', '#f4f4f5'],  // near-black in light mode, near-white in dark: applyTheme picks by mode
   cyan: ['#14b8e0', '#7fdcf2'], sunset: ['#ff8a3d', '#ffb07a'], aurora: ['#8b7cf6', '#b6abff'], ocean: ['#4c8dff', '#8db6ff'], forest: ['#3fbf7f', '#7fdcab'],
   rose: ['#f2639b', '#f79bbf'], ruby: ['#f05252', '#f68b8b'], mono: ['#d6d3cc', '#ecebe7'],
 };
@@ -230,16 +231,18 @@ function applyMode(mode) {
   App.mode = mode || App.mode || 'dark';
   document.body.classList.toggle('light', App.mode === 'light' || (App.mode === 'auto' && !darkQuery.matches));
 }
-darkQuery.addEventListener('change', () => { applyMode(); checkReadable(); });
+darkQuery.addEventListener('change', () => { App.theme ? applyTheme(App.theme) : applyMode(); checkReadable(); });
 function inkOn(hex) {  // white or near-black text, whichever reads better on this colour
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff';
   const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
   return .2126 * r + .7152 * g + .0722 * b > .3 ? '#0b1218' : '#fff';
 }
 function applyTheme(theme, background) {
-  const [a] = accentPair(theme), root = document.documentElement.style;
   applyMode(theme.mode);
-  root.setProperty('--violet', a); root.setProperty('--cyan', a); root.setProperty('--on-accent', inkOn(a));
+  const root = document.documentElement.style, ink = theme.accent === 'ink', light = document.body.classList.contains('light');
+  const a = ink ? (light ? '#18181b' : '#f4f4f5') : accentPair(theme)[0];
+  root.setProperty('--violet', a); root.setProperty('--cyan', a);
+  root.setProperty('--on-accent', ink ? (light ? '#fff' : '#18181b') : inkOn(a));
   if (background !== undefined) setBackground(background);
   document.body.classList.toggle('has-bg', !!App.hasBg);
   $('bgImage').hidden = !App.hasBg;

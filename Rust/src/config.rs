@@ -34,7 +34,7 @@ fn defaults() -> Value {
         "calc_angle": "deg",
         "language": "en",
         "theme": {
-            "accent": "cyan", "custom": "#14b8e0", "background": false, "blur": 14, "dim": 30,
+            "accent": "ink", "custom": "#18181b", "background": false, "blur": 14, "dim": 30,
             "blur_on": true, "mode": "dark", "bg_file": ""
         },
         "max_file_gb": 20,
@@ -68,7 +68,7 @@ pub fn load() -> Value {
             merge(&mut cfg, &saved);
         }
     }
-    let mut changed = false;
+    let mut changed = migrate_ink(&mut cfg);
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from)) {
         if apply_installer_choices(&mut cfg, &exe_dir.join("setup-choices.json")) {
             changed = true;
@@ -87,6 +87,22 @@ pub fn load() -> Value {
         save(&cfg);
     }
     cfg
+}
+
+/// One-time move of the old cyan default to the Ink accent. `ink_done` is only ever written to
+/// the saved file (not in defaults), so an existing file without it still migrates.
+pub(crate) fn migrate_ink(cfg: &mut Value) -> bool {
+    let Some(theme) = cfg.get_mut("theme").and_then(Value::as_object_mut) else {
+        return false;
+    };
+    if theme.get("ink_done").and_then(Value::as_bool) == Some(true) {
+        return false;
+    }
+    if theme.get("accent").and_then(Value::as_str) == Some("cyan") {
+        theme.insert("accent".into(), json!("ink"));
+    }
+    theme.insert("ink_done".into(), json!(true));
+    true
 }
 
 /// A new pairing code: 16 characters without look-alikes (0/O, 1/I/L), about 79 bits.
@@ -224,6 +240,24 @@ mod tests {
     #[test]
     fn apps_is_on_by_default() {
         assert_eq!(defaults()["features"]["apps"], true);
+    }
+
+    #[test]
+    fn migrate_ink_moves_old_default_once() {
+        let mut c = json!({"theme": {"accent": "cyan"}});
+        assert!(migrate_ink(&mut c));
+        assert_eq!(c["theme"]["accent"], "ink");
+        assert_eq!(c["theme"]["ink_done"], true);
+        c["theme"]["accent"] = json!("cyan"); // user picks cyan again later
+        assert!(!migrate_ink(&mut c));
+        assert_eq!(c["theme"]["accent"], "cyan");
+    }
+
+    #[test]
+    fn migrate_ink_keeps_other_choices() {
+        let mut c = json!({"theme": {"accent": "rose"}});
+        assert!(migrate_ink(&mut c)); // only marks done
+        assert_eq!(c["theme"]["accent"], "rose");
     }
 
     #[test]

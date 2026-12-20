@@ -1776,7 +1776,7 @@ mod tests {
             "language": "en",
             "notify": true,
             "features": { "transfer": true, "biosusb": true, "remote": false },
-            "theme": { "accent": "cyan", "custom": "#14b8e0", "mode": "dark" },
+            "theme": { "accent": "ink", "custom": "#18181b", "mode": "dark" },
             "firewall": true,
             "private_networks": ["Wi-Fi"],
             "start_menu": true,

@@ -37,7 +37,7 @@
       ['calculator', 'calc', 'Calculator', 'Scientific, ClassWiz style'],
     ]],
   ];
-  const ACCENT_NAMES = { cyan: 'Cyan', sunset: 'Sunset', aurora: 'Aurora', ocean: 'Ocean', forest: 'Forest', rose: 'Rose', ruby: 'Ruby', mono: 'Mono' };
+  const ACCENT_NAMES = { ink: 'Ink', cyan: 'Cyan', sunset: 'Sunset', aurora: 'Aurora', ocean: 'Ocean', forest: 'Forest', rose: 'Rose', ruby: 'Ruby', mono: 'Mono' };
 
   function renderFeatures() {
     const list = $('featureList'); list.replaceChildren();

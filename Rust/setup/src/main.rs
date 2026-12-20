@@ -206,8 +206,8 @@ fn build_info(state: &SetupState) -> Value {
     }
 
     let mut theme = Map::new();
-    theme.insert("accent".into(), json!("cyan"));
-    theme.insert("custom".into(), json!("#14b8e0"));
+    theme.insert("accent".into(), json!("ink"));
+    theme.insert("custom".into(), json!("#18181b"));
     theme.insert("mode".into(), json!("dark"));
     if let Some(t) = cfg.get("theme").and_then(Value::as_object) {
         for (k, v) in t {
