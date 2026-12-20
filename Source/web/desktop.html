@@ -66,9 +66,7 @@
 </svg>
 
 <div class="app">
-  <button class="menu-btn" id="menuBtn" title="Menu" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
-  <div class="nav-scrim" id="navScrim"></div>
-  <aside class="sidebar">
+  <header class="topbar">
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 256 256" role="img" aria-label="Swiftlane"><g transform="matrix(1.33 0 0 1.33 -42.69 -34.81)">
 <g transform="rotate(-8 128 116)">
@@ -87,15 +85,19 @@
         <small id="version"></small>
       </div>
     </div>
-    <button class="search-btn" id="searchBtn"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
-    <button class="nav" data-page="home"><svg class="i"><use href="#i-home"/></svg>Home</button>
-    <div class="nav-tools" id="navTools"></div>
-    <div class="spacer"></div>
-    <button class="nav" data-page="connect" data-feature="transfer"><svg class="i"><use href="#i-phone"/></svg>Connect phone</button>
-    <button class="nav" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
-    <button class="update-pill" id="updatePill" hidden><svg class="i"><use href="#i-download"/></svg><span id="updatePillText">Update available</span></button>
-    <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Starting…</span></div>
-  </aside>
+    <nav class="tabs" id="topTabs" aria-label="Tool groups">
+      <button class="tab-more" id="tabsMore" type="button" aria-haspopup="true" aria-expanded="false" hidden>More</button>
+      <button class="btn ghost tab-edit" id="editLayoutBtn" type="button">Edit layout</button>
+      <div class="tabs-menu" id="tabsMenu" hidden></div>
+    </nav>
+    <div class="topbar-end">
+      <button class="search-btn" id="searchBtn"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav" data-page="connect" data-feature="transfer"><svg class="i"><use href="#i-phone"/></svg>Connect phone</button>
+      <button class="nav" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      <button class="update-pill" id="updatePill" hidden><svg class="i"><use href="#i-download"/></svg><span id="updatePillText">Update available</span></button>
+      <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Starting…</span></div>
+    </div>
+  </header>
 
   <main class="main" id="main">
 
@@ -1437,6 +1439,7 @@
   <div class="pdf-bar"><span class="spacer"></span><button class="btn ghost" id="offerDecline">Decline</button><button class="btn primary" id="offerAccept">Accept</button></div>
 </div></div>
 <div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search tools and actions"><div class="card pal-card"><div class="pal-search"><svg class="i"><use href="#i-search"/></svg><input id="palInput" placeholder="Search tools and actions" spellcheck="false" autocomplete="off"></div><div class="pal-list" id="palList"></div><div class="empty" id="palEmpty" hidden>No matches</div><div class="pal-hint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
+<div class="whatsnew" id="layoutEditor" hidden role="dialog" aria-modal="true" aria-labelledby="layoutTitle"><div class="card wn-card le-card"><div class="le-head"><h2 id="layoutTitle">Tool groups</h2><span class="spacer"></span><button class="btn ghost" id="layoutClose">Done</button></div><div class="nav-tools" id="navTools"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="js/bridge.js"></script>

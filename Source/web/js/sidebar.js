@@ -170,6 +170,7 @@ const DEFAULT_LAYOUT = {
     if (App.page) document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.page === App.page));
     if (App.syncPhonecamBadge) App.syncPhonecamBadge();
     if (App.renderHomeTools && App.page === 'home') App.renderHomeTools();
+    App.renderTabs();
   }
   function folderMenu(fi) {
     const f = layout.folders[fi];
@@ -196,7 +197,7 @@ const DEFAULT_LAYOUT = {
   function toolMenu(e, id) {
     e.preventDefault(); closeToolMenu();
     const m = el('div', 'ctx-menu'); m.setAttribute('role', 'menu');
-    const b = el('button', null, App.isToolPinned(id) ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar');
+    const b = el('button', null, App.isToolPinned(id) ? 'Unpin from the Pinned tab' : 'Pin to the Pinned tab');
     b.setAttribute('role', 'menuitem');
     b.onclick = () => { closeToolMenu(); togglePin(id); };
     m.append(b); document.body.append(m);
@@ -215,7 +216,7 @@ const DEFAULT_LAYOUT = {
     const on = App.isToolPinned(page);
     const b = el('button', 'btn ghost pin-btn', on ? 'Unpin' : 'Pin');
     b.type = 'button'; b.setAttribute('aria-pressed', String(on));
-    b.title = on ? 'Unpin from the top of the sidebar' : 'Pin to the top of the sidebar';
+    b.title = on ? 'Unpin from the Pinned tab' : 'Pin to the Pinned tab';
     b.onclick = () => togglePin(page);
     slot.append(b);
   }
@@ -234,11 +235,106 @@ const DEFAULT_LAYOUT = {
   App.toolMenu = toolMenu;
   App.syncPinButton = syncPinButton;
   App.isToolEnabled = enabled;
-  App.syncSidebarActive = page => {
-    document.querySelectorAll('#navTools .folder').forEach(f => {
-      f.classList.toggle('has-active', !!page && !!f.querySelector(`.nav[data-page="${page}"]`));
-    });
-  };
+  // ---------- top bar tabs: Home, Pinned, then one tab per folder. Each one opens its tools on Home.
+  let tabList = [];  // {el, badge, ids}: the tab, its summed badge, and the badge ids of the tools inside
+  function makeTab(group, name, builtIn, items) {
+    const b = el('button', 'tab');
+    b.type = 'button'; b.dataset.group = group;
+    const label = el('span', 'tab-label', name); label.setAttribute('translate', builtIn ? 'yes' : 'no');
+    const badge = el('span', 'badge'); badge.hidden = true;
+    b.append(label, badge);
+    b.onclick = () => { closeTabsMenu(); App.openHomeGroup(group || null); };
+    tabList.push({ el: b, badge, ids: items.map(t => BADGE_IDS[t.id]).filter(Boolean) });
+    return b;
+  }
+  function renderTabs() {
+    const nav = $('topTabs');
+    if (!nav || !App.state) return;
+    const { pinned, folders } = App.getToolGroups();
+    nav.querySelectorAll('.tab').forEach(t => t.remove());
+    tabList = [];
+    const tabs = [makeTab('', 'Home', true, [])];
+    const pin = pinned.filter(enabled);
+    if (pin.length) tabs.push(makeTab('Pinned', 'Pinned', true, pin));
+    for (const f of folders) {
+      const items = f.items.filter(enabled);
+      if (items.length) tabs.push(makeTab(f.name, f.name, f.builtIn, items));
+    }
+    $('tabsMore').before(...tabs);
+    watchBadges();
+    syncTabBadges();
+    fitTabs();
+  }
+  // The tab badge is the sum of the badges of the tools in that folder (transfer, share, phone camera).
+  function syncTabBadges() {
+    for (const { badge, ids } of tabList) {
+      let n = 0;
+      for (const id of ids) { const b = $(id); if (b && !b.hidden) n += parseInt(b.textContent, 10) || 0; }
+      badge.hidden = !n; badge.textContent = n ? String(n) : '';
+    }
+  }
+  let badgeWatch = null;
+  function watchBadges() {  // badges are rebuilt with the editor, so watch the current ones again
+    if (!window.MutationObserver) return;
+    if (!badgeWatch) badgeWatch = new MutationObserver(syncTabBadges);
+    badgeWatch.disconnect();
+    for (const id of Object.values(BADGE_IDS)) {
+      const b = $(id);
+      if (b) badgeWatch.observe(b, { attributes: true, childList: true, characterData: true, subtree: true });
+    }
+  }
+  // Tabs that don't fit go into the More menu, in order.
+  function fitTabs() {
+    const nav = $('topTabs'), more = $('tabsMore'), menu = $('tabsMenu'), edit = $('editLayoutBtn');
+    if (!nav || !nav.clientWidth) return;  // no top bar (pop-out window)
+    const tabs = [...nav.querySelectorAll('.tab')];
+    more.before(...tabs);  // back into the bar, in order
+    more.hidden = true;
+    const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+    const room = nav.clientWidth - edit.offsetWidth;
+    const width = n => tabs.slice(0, n).reduce((s, t) => s + t.offsetWidth + gap, 0);  // each tab and the gap after it
+    let keep = tabs.length;
+    if (width(keep) > room) {
+      more.hidden = false;
+      const moreW = more.offsetWidth + gap;
+      keep = 0;
+      while (keep < tabs.length && width(keep + 1) + moreW <= room) keep++;
+    }
+    const overflow = tabs.slice(keep);
+    menu.replaceChildren(...overflow);
+    more.hidden = !overflow.length;
+    if (!overflow.length) closeTabsMenu();
+    markTabs();
+  }
+  function closeTabsMenu() { $('tabsMenu').hidden = true; $('tabsMore').setAttribute('aria-expanded', 'false'); }
+  function openTabsMenu() {
+    const menu = $('tabsMenu'), more = $('tabsMore'), nav = $('topTabs');
+    menu.hidden = false; more.setAttribute('aria-expanded', 'true');
+    menu.style.left = Math.max(0, Math.min(more.offsetLeft, nav.clientWidth - menu.offsetWidth)) + 'px';
+  }
+  // Marks the selected tab: the folder of the open tool, the open group on Home, or Home itself.
+  function markTabs() {
+    const page = App.page;
+    let key = null;
+    if (page === 'home') key = (App.homeGroup && App.homeGroup()) || '';
+    else if (tool(page)) {
+      const l = ensureLayout(), f = l.folders.find(x => x.items.includes(page));
+      key = l.pinned.includes(page) ? 'Pinned' : f ? f.name : null;
+    }
+    for (const { el: b } of tabList) {
+      const on = key !== null && b.dataset.group === key;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+    $('tabsMore').classList.toggle('on', !!$('tabsMenu').querySelector('.tab.on'));
+  }
+  App.renderTabs = renderTabs;
+  App.syncTabs = markTabs;
+  App.syncSidebarActive = markTabs;
+
+  // The tool groups editor is a dialog: the same drag-and-drop list, opened from the Edit layout button.
+  function openLayout() { App.openDialog($('layoutEditor'), { initialFocus: $('layoutClose'), onCancel: closeLayout }); }
+  function closeLayout() { App.closeDialog($('layoutEditor')); }
 
   // ---------- Ctrl+K: jump to any tool or action by typing
   const ACTIONS = [
@@ -289,5 +385,13 @@ const DEFAULT_LAYOUT = {
     $('palInput').oninput = filter;
     $('palette').onclick = e => { if (e.target === $('palette')) closePalette(); };
     $('searchBtn').onclick = openPalette;
+    $('editLayoutBtn').onclick = openLayout;
+    $('layoutClose').onclick = closeLayout;
+    $('layoutEditor').onclick = e => { if (e.target === $('layoutEditor')) closeLayout(); };
+    $('navTools').addEventListener('click', e => { if (e.target.closest('.nav')) closeLayout(); });  // picking a tool in the editor opens it
+    $('tabsMore').onclick = () => ($('tabsMenu').hidden ? openTabsMenu() : closeTabsMenu());
+    document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#topTabs')) closeTabsMenu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tabsMenu').hidden) { closeTabsMenu(); $('tabsMore').focus(); } });
+    if (window.ResizeObserver) new ResizeObserver(fitTabs).observe($('topTabs'));
   });
 })();

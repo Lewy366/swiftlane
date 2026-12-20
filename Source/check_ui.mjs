@@ -465,6 +465,26 @@ export const rules = [
       return errs;
     },
   },
+  {
+    name: 'topbar',
+    run() {
+      const errs = [];
+      const html = readText(DESKTOP_HTML);
+      if (!/id="topTabs"/.test(html)) errs.push('desktop.html needs #topTabs (the top bar tabs)');
+      if (/<aside class="sidebar"|class="sidebar"/.test(html)) errs.push('desktop.html must not have the old .sidebar');
+      const editor = /id="layoutEditor"[^\n]*/.exec(html);
+      if (!editor || !editor[0].includes('id="navTools"')) errs.push('#navTools must sit inside #layoutEditor');
+      const bar = /<header class="topbar"[\s\S]*?<\/header>/.exec(html);
+      if (!bar) errs.push('desktop.html needs <header class="topbar">');
+      else {
+        for (const page of ['connect', 'settings']) {
+          if (!bar[0].includes(`data-page="${page}"`)) errs.push(`top bar must keep the ${page} button (data-page="${page}")`);
+        }
+      }
+      if (!/makeTab\(''\s*,\s*'Home'/.test(readText(path.join(JS_DIR, 'sidebar.js')))) errs.push('sidebar.js must build the Home tab (data-group="")');
+      return errs;
+    },
+  },
 ];
 
 export function runChecks() {

@@ -329,8 +329,12 @@
     const empty = $('homeEmpty');
     if (empty) empty.hidden = shown > 0;
     syncRecentWrap();
+    if (App.syncTabs) App.syncTabs();
   }
   App.renderHomeTools = renderGroups;
+  // The top bar's folder tabs: open Home with one group (null = all groups).
+  App.homeGroup = () => openGroup;
+  App.openHomeGroup = name => { showPage('home'); setGroup(name); };
 
   // ---------- live events
   App.on('job', recordJobOutputs);

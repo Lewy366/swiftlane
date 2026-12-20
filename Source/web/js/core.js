@@ -99,9 +99,8 @@ function showPage(name) {
   if (!name || name === 'alltools' || !document.getElementById('page-' + name)) name = 'home';
   const f = App.state.features;
   const navBtn = document.querySelector(`.nav[data-page="${name}"]`);
-  if (navBtn && navBtn.dataset.feature && !f[navBtn.dataset.feature]) name = firstPage();
+  if (navBtn && navBtn.dataset.feature && !f[navBtn.dataset.feature]) name = 'home';
   App.page = name;
-  setNav(false);
   document.body.classList.toggle('on-home', name === 'home');
   document.querySelectorAll('.page').forEach(p => p.hidden = p.id !== 'page-' + name);
   document.querySelectorAll('.nav').forEach(n => n.classList.toggle('on', n.dataset.page === name));
@@ -182,25 +181,16 @@ document.addEventListener('keydown', e => {
   target.click();
 });
 
-// Small windows: the sidebar slides out behind the menu button and closes again once you pick something.
-function setNav(open) { document.body.classList.toggle('nav-open', open); }
-$('menuBtn').onclick = () => setNav(!document.body.classList.contains('nav-open'));
-$('navScrim').onclick = () => setNav(false);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && document.body.classList.contains('nav-open')) setNav(false); });
-function firstPage() {
-  const btn = [...document.querySelectorAll('.nav[data-page]')].find(n => !n.hidden);
-  return btn ? btn.dataset.page : 'settings';
-}
 document.querySelectorAll('.nav[data-page]').forEach(n => n.onclick = () => showPage(n.dataset.page));
 
-// Ctrl+1 … Ctrl+9 jump to the visible pages in sidebar order.
+// Ctrl+1 … Ctrl+9 click the 1st … 9th tab: the visible ones first, then those in the More menu.
 function numberNav() {
-  return [...document.querySelectorAll('.nav[data-page]')].filter(n => !n.hidden);
+  return [...document.querySelectorAll('#topTabs .tab')];
 }
 document.addEventListener('keydown', e => {
   if (!e.ctrlKey || e.altKey || e.shiftKey || !/^[1-9]$/.test(e.key) || !App.state || App.state.popout) return;
   const target = numberNav()[+e.key - 1];
-  if (target) { e.preventDefault(); showPage(target.dataset.page); }
+  if (target) { e.preventDefault(); target.click(); }
 });
 
 function applyFeatures() {
