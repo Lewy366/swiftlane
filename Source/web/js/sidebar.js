@@ -197,7 +197,7 @@ const DEFAULT_LAYOUT = {
   function toolMenu(e, id) {
     e.preventDefault(); closeToolMenu();
     const m = el('div', 'ctx-menu'); m.setAttribute('role', 'menu');
-    const b = el('button', null, App.isToolPinned(id) ? 'Unpin from the Pinned tab' : 'Pin to the Pinned tab');
+    const b = el('button', null, App.isToolPinned(id) ? 'Unpin from Home' : 'Pin to Home');
     b.setAttribute('role', 'menuitem');
     b.onclick = () => { closeToolMenu(); togglePin(id); };
     m.append(b); document.body.append(m);
@@ -216,7 +216,7 @@ const DEFAULT_LAYOUT = {
     const on = App.isToolPinned(page);
     const b = el('button', 'btn ghost pin-btn', on ? 'Unpin' : 'Pin');
     b.type = 'button'; b.setAttribute('aria-pressed', String(on));
-    b.title = on ? 'Unpin from the Pinned tab' : 'Pin to the Pinned tab';
+    b.title = on ? 'Unpin from Home' : 'Pin to Home';
     b.onclick = () => togglePin(page);
     slot.append(b);
   }

@@ -202,6 +202,7 @@ function applyFeatures() {
   if (!f.transfer) { dot.className = 'dot off'; text.textContent = 'Phone transfer off'; }
   else if (App.state.server_error) { dot.className = 'dot err'; text.textContent = 'Phone transfer unavailable'; }
   else { dot.className = 'dot'; text.textContent = 'Ready · ' + (App.state.addresses[0] ? App.state.addresses[0].host : ''); }
+  text.parentElement.title = text.textContent;  // narrow windows hide the text; the dot keeps it as a tooltip
   if (App.renderHomeHero) App.renderHomeHero();  // the Home phone card follows the transfer state
 }
 

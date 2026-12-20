@@ -63,6 +63,7 @@ fn merge(base: &mut Value, saved: &Value) {
 
 pub fn load() -> Value {
     let mut cfg = defaults();
+    let existed = config_dir().join("config.json").exists();
     if let Ok(text) = std::fs::read_to_string(config_dir().join("config.json")) {
         if let Ok(saved) = serde_json::from_str::<Value>(&text) {
             merge(&mut cfg, &saved);
@@ -75,7 +76,7 @@ pub fn load() -> Value {
         }
     }
     // After the installer choices: a reinstall sends back an old "cyan" and it must still migrate once.
-    if migrate_ink(&mut cfg) {
+    if migrate_ink(&mut cfg, existed) {
         changed = true;
     }
     if cfg["save_dir"].as_str().map_or(true, str::is_empty) {
@@ -94,15 +95,16 @@ pub fn load() -> Value {
 }
 
 /// One-time move of the old cyan default to the Ink accent. `ink_done` is only ever written to
-/// the saved file (not in defaults), so an existing file without it still migrates.
-pub(crate) fn migrate_ink(cfg: &mut Value) -> bool {
+/// the saved file (not in defaults), so an existing file without it still migrates. A fresh
+/// install (`existed` false) keeps the accent Setup picked, so it is only marked done.
+pub(crate) fn migrate_ink(cfg: &mut Value, existed: bool) -> bool {
     let Some(theme) = cfg.get_mut("theme").and_then(Value::as_object_mut) else {
         return false;
     };
     if theme.get("ink_done").and_then(Value::as_bool) == Some(true) {
         return false;
     }
-    if theme.get("accent").and_then(Value::as_str) == Some("cyan") {
+    if existed && theme.get("accent").and_then(Value::as_str) == Some("cyan") {
         theme.insert("accent".into(), json!("ink"));
     }
     theme.insert("ink_done".into(), json!(true));
@@ -249,25 +251,41 @@ mod tests {
     #[test]
     fn migrate_ink_moves_old_default_once() {
         let mut c = json!({"theme": {"accent": "cyan"}});
-        assert!(migrate_ink(&mut c));
+        assert!(migrate_ink(&mut c, true));
         assert_eq!(c["theme"]["accent"], "ink");
         assert_eq!(c["theme"]["ink_done"], true);
         c["theme"]["accent"] = json!("cyan"); // user picks cyan again later
-        assert!(!migrate_ink(&mut c));
+        assert!(!migrate_ink(&mut c, true));
         assert_eq!(c["theme"]["accent"], "cyan");
+    }
+
+    #[test]
+    fn fresh_install_keeps_setup_cyan() {
+        let mut cfg = defaults();
+        let mut b = [0u8; 6];
+        getrandom::getrandom(&mut b).unwrap();
+        let dir = std::env::temp_dir().join(format!("swl-fresh-ink-{}", hex::encode(b)));
+        std::fs::create_dir(&dir).unwrap();
+        let choices = dir.join("setup-choices.json");
+        std::fs::write(&choices, json!({"stamp": "fresh-1", "theme": {"accent": "cyan"}}).to_string()).unwrap();
+        apply_installer_choices(&mut cfg, &choices);
+        assert!(migrate_ink(&mut cfg, false));
+        assert_eq!(cfg["theme"]["accent"], "cyan");
+        assert_eq!(cfg["theme"]["ink_done"], true);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn migrate_ink_keeps_other_choices() {
         let mut c = json!({"theme": {"accent": "rose"}});
-        assert!(migrate_ink(&mut c)); // only marks done
+        assert!(migrate_ink(&mut c, true)); // only marks done
         assert_eq!(c["theme"]["accent"], "rose");
     }
 
     #[test]
     fn migrate_ink_without_theme_is_noop() {
         let mut c = json!({"port": 1});
-        assert!(!migrate_ink(&mut c));
+        assert!(!migrate_ink(&mut c, true));
         assert!(c.get("theme").is_none());
     }
 
@@ -283,7 +301,7 @@ mod tests {
         let choices = dir.join("setup-choices.json");
         std::fs::write(&choices, json!({"stamp": "x-1", "theme": {"accent": "cyan"}}).to_string()).unwrap();
         apply_installer_choices(&mut cfg, &choices);
-        assert!(migrate_ink(&mut cfg));
+        assert!(migrate_ink(&mut cfg, true));
         assert_eq!(cfg["theme"]["accent"], "ink");
         std::fs::remove_dir_all(&dir).unwrap();
     }

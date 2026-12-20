@@ -242,7 +242,7 @@ body.has-bg .wc-card {
 .topbar-end .update-pill { margin: 0; }
 .topbar-end .status { margin: 0; min-width: 0; max-width: 210px; }
 
-/* Pill tabs: Home, Pinned and one per folder. Tabs that don't fit move into More. */
+/* Pill tabs: Home and one per folder. Tabs that don't fit move into More. */
 .tabs {
   position: relative; display: flex; align-items: center; gap: 6px;
   flex: 1 1 0; min-width: 0;
@@ -640,7 +640,7 @@ body.light .seg button.on {
 }
 body.light .switch span::after { background: var(--muted); }
 .switch input:checked + span { background: var(--accent); border-color: transparent; }
-.switch input:checked + span::after { transform: translateX(16px); background: #ffffff; }
+.switch input:checked + span::after { transform: translateX(16px); background: var(--on-accent); }
 .switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
 
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; }
@@ -780,7 +780,7 @@ body.dragging .drop .orb svg.i { color: var(--accent); }
 }
 .swatch.on::after {
   content: ""; position: absolute; left: 50%; top: 45%; width: 6px; height: 11px;
-  border: solid #fff; border-width: 0 2px 2px 0;
+  border: solid var(--on-accent); border-width: 0 2px 2px 0;
   transform: translate(-50%, -50%) rotate(45deg);
   pointer-events: none;
 }
@@ -1864,6 +1864,8 @@ body.popout .toast { left: 50%; }
 @media (max-width: 860px) {
   .topbar { gap: var(--s3); padding: 8px 12px; }
   .brand-text { display: none; }
+  .topbar-end .search-btn, .topbar-end .nav, .topbar-end .status { width: 32px; height: 32px; padding: 0; justify-content: center; }
+  .topbar-end .search-btn span, .topbar-end .nav span, .topbar-end .status span { display: none; }
   .main { padding: 16px 18px 26px; }
   .page-head { min-height: 40px; flex-wrap: wrap; align-items: flex-start; }
   .page-head > div:first-child { flex: 1 1 200px; }

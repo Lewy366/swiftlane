@@ -91,9 +91,9 @@
       <div class="tabs-menu" id="tabsMenu" hidden></div>
     </nav>
     <div class="topbar-end">
-      <button class="search-btn" id="searchBtn"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
-      <button class="nav" data-page="connect" data-feature="transfer"><svg class="i"><use href="#i-phone"/></svg>Connect phone</button>
-      <button class="nav" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      <button class="search-btn" id="searchBtn" aria-label="Search" title="Search"><svg class="i"><use href="#i-search"/></svg><span>Search</span></button>
+      <button class="nav" data-page="connect" data-feature="transfer" aria-label="Connect phone" title="Connect phone"><svg class="i"><use href="#i-phone"/></svg><span>Connect phone</span></button>
+      <button class="nav" data-page="settings" aria-label="Settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
       <button class="update-pill" id="updatePill" hidden><svg class="i"><use href="#i-download"/></svg><span id="updatePillText">Update available</span></button>
       <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">Starting…</span></div>
     </div>
@@ -1362,7 +1362,7 @@
           </section>
           <section class="card">
             <h2>Features</h2>
-            <p class="muted small" style="margin-top:-6px">Switched-off features disappear from the sidebar. Switching off phone transfer also stops Swiftlane listening on your network.</p>
+            <p class="muted small" style="margin-top:-6px">Switched-off features disappear from the tabs and Home. Switching off phone transfer also stops Swiftlane listening on your network.</p>
             <div id="featureList"></div>
           </section>
         </div>

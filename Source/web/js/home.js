@@ -137,12 +137,14 @@
     bar.append(fill);
     const kids = [kicker, stat, bar];
     if (state) kids.push(el('p', 'home-card-note ' + state, state === 'full' ? 'Almost full' : 'Getting full'));
-    const actions = el('div', 'home-card-actions');
-    actions.append(
-      homeBtn('primary', 'Free up space', () => showPage('diskmap')),
-      homeBtn('secondary', 'Open drive map', () => showPage('diskmap')),
-    );
-    kids.push(actions);
+    if (!App.state || !App.state.features || App.state.features.diskmap !== false) {
+      const actions = el('div', 'home-card-actions');
+      actions.append(
+        homeBtn('primary', 'Free up space', () => showPage('diskmap')),
+        homeBtn('secondary', 'Open drive map', () => showPage('diskmap')),
+      );
+      kids.push(actions);
+    }
     card.replaceChildren(...kids);
     card.hidden = false;
   }
@@ -172,7 +174,10 @@
       const net = el('p', 'home-card-note');
       const hostEl = el('span', null, host);
       hostEl.setAttribute('translate', 'no');
-      net.append(hostEl, ' · ', el('span', null, isTailscale(host) ? 'Tailscale' : 'Home Wi-Fi'));
+      net.append(hostEl, ' · ', el('span', null, isTailscale(host) ? 'Tailscale' : 'Home network'));
+      const tls = st.tls || {};
+      if (tls.https_only) net.append(' · ', el('span', null, 'Encrypted'));
+      else if (tls.ready) net.append(' · ', el('span', null, 'Encryption available'));
       title.textContent = 'Ready for your phone';
       const n = el('span', 'home-num', String(receivedToday));
       n.setAttribute('translate', 'no');

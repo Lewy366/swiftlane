@@ -480,7 +480,7 @@ body.light #page-diskmap {
 
 /* Harmonized treemap category palette — flat colours, crisp contrast for white text */
 .dm-dir {
-  background: color-mix(in oklab, var(--accent) 56%, #14263f);
+  background: #3f3f46;
 }
 .dm-k-vid { background: #7d43b8; }
 .dm-k-img { background: #20885e; }

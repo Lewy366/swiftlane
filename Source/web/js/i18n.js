@@ -53,8 +53,8 @@ const I18N = {
     'Appearance': 'Darstellung', 'Accent colour': 'Akzentfarbe', 'Buttons, highlights and the open page': 'Schaltflächen, Hervorhebungen und die geöffnete Seite',
     'Background picture': 'Hintergrundbild', 'None · plain background': 'Keins · schlichter Hintergrund', 'Choose…': 'Auswählen…',
     'Remove': 'Entfernen', 'Blur': 'Unschärfe', 'Darken': 'Abdunkeln', 'Language': 'Sprache', 'The language Swiftlane is shown in': 'Die Sprache, in der Swiftlane angezeigt wird',
-    'Features': 'Funktionen', 'Switched-off features disappear from the sidebar. Switching off phone transfer also stops Swiftlane listening on your network.':
-      'Ausgeschaltete Funktionen verschwinden aus der Seitenleiste. Ist die Handy-Übertragung aus, lauscht Swiftlane auch nicht mehr im Netzwerk.',
+    'Features': 'Funktionen', 'Switched-off features disappear from the tabs and Home. Switching off phone transfer also stops Swiftlane listening on your network.':
+      'Ausgeschaltete Funktionen verschwinden aus den Reitern und der Startseite. Ist die Handy-Übertragung aus, lauscht Swiftlane auch nicht mehr im Netzwerk.',
     'Save received files to': 'Empfangene Dateien speichern in', 'Change': 'Ändern', 'Sort into folders': 'In Ordner sortieren',
     'Photos, Videos, Audio, Documents, Archives, Other': 'Fotos, Videos, Audio, Dokumente, Archive, Sonstiges',
     'Notifications': 'Benachrichtigungen', 'Windows notification when files arrive or a job finishes': 'Windows-Benachrichtigung, wenn Dateien ankommen oder eine Aufgabe fertig ist',
@@ -154,8 +154,8 @@ const I18N = {
     'Appearance': 'Wygląd', 'Accent colour': 'Kolor akcentu', 'Buttons, highlights and the open page': 'Przyciski, wyróżnienia i otwarta strona',
     'Background picture': 'Obraz tła', 'None · plain background': 'Brak · zwykłe tło', 'Choose…': 'Wybierz…',
     'Remove': 'Usuń', 'Blur': 'Rozmycie', 'Darken': 'Przyciemnienie', 'Language': 'Język', 'The language Swiftlane is shown in': 'Język interfejsu Swiftlane',
-    'Features': 'Funkcje', 'Switched-off features disappear from the sidebar. Switching off phone transfer also stops Swiftlane listening on your network.':
-      'Wyłączone funkcje znikają z paska bocznego. Wyłączenie przesyłania z telefonu sprawia też, że Swiftlane przestaje nasłuchiwać w sieci.',
+    'Features': 'Funkcje', 'Switched-off features disappear from the tabs and Home. Switching off phone transfer also stops Swiftlane listening on your network.':
+      'Wyłączone funkcje znikają z kart i ze Strony głównej. Wyłączenie przesyłania z telefonu sprawia też, że Swiftlane przestaje nasłuchiwać w sieci.',
     'Save received files to': 'Zapisuj odebrane pliki w', 'Change': 'Zmień', 'Sort into folders': 'Sortuj do folderów',
     'Photos, Videos, Audio, Documents, Archives, Other': 'Zdjęcia, Wideo, Audio, Dokumenty, Archiwa, Inne',
     'Notifications': 'Powiadomienia', 'Windows notification when files arrive or a job finishes': 'Powiadomienie Windows, gdy przyjdą pliki lub zadanie się zakończy',
@@ -253,8 +253,8 @@ const I18N = {
     'Appearance': 'Aspetto', 'Accent colour': 'Colore principale', 'Buttons, highlights and the open page': 'Pulsanti, evidenziazioni e la pagina aperta',
     'Background picture': 'Immagine di sfondo', 'None · plain background': 'Nessuna · sfondo semplice', 'Choose…': 'Scegli…',
     'Remove': 'Rimuovi', 'Blur': 'Sfocatura', 'Darken': 'Scurisci', 'Language': 'Lingua', 'The language Swiftlane is shown in': 'La lingua di Swiftlane',
-    'Features': 'Funzioni', 'Switched-off features disappear from the sidebar. Switching off phone transfer also stops Swiftlane listening on your network.':
-      'Le funzioni disattivate spariscono dalla barra laterale. Disattivando il trasferimento telefono, Swiftlane smette anche di ascoltare in rete.',
+    'Features': 'Funzioni', 'Switched-off features disappear from the tabs and Home. Switching off phone transfer also stops Swiftlane listening on your network.':
+      'Le funzioni disattivate spariscono dalle schede e dalla Home. Disattivando il trasferimento telefono, Swiftlane smette anche di ascoltare in rete.',
     'Save received files to': 'Salva i file ricevuti in', 'Change': 'Cambia', 'Sort into folders': 'Ordina in cartelle',
     'Photos, Videos, Audio, Documents, Archives, Other': 'Foto, Video, Audio, Documenti, Archivi, Altro',
     'Notifications': 'Notifiche', 'Windows notification when files arrive or a job finishes': 'Notifica di Windows quando arrivano file o finisce un’operazione',

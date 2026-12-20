@@ -119,11 +119,11 @@ Object.assign(I18N.de, { 'Encrypted connection': 'Verschlüsselte Verbindung', '
   'Sleep and shut down from the phone': 'Energiesparen und Herunterfahren vom Handy', 'For the PC remote. Shutting down always gives a 60-second warning you can cancel.': 'Für die PC-Fernbedienung. Vor dem Herunterfahren gibt es immer 60 Sekunden zum Abbrechen.',
   'Let your paired phone put this PC to sleep or shut it down? Shutting down always gives a 60-second warning you can cancel.': 'Dem gekoppelten Handy erlauben, den PC schlafen zu legen oder herunterzufahren? Vor dem Herunterfahren gibt es immer 60 Sekunden zum Abbrechen.',
   'All tools': 'Alle Werkzeuge', 'Search': 'Suchen', 'Search tools': 'Werkzeuge suchen', 'Search tools and actions': 'Werkzeuge und Aktionen suchen', 'No matches': 'Keine Treffer', 'No tool matches that.': 'Kein Werkzeug passt dazu.',
-  'Every tool in Swiftlane. Click to open, star to pin it to the top of the sidebar.': 'Alle Werkzeuge in Swiftlane. Klicken zum Öffnen, Stern zum Anheften oben in der Seitenleiste.',
+  'Every tool in Swiftlane. Click to open, star to pin it to Home.': 'Alle Werkzeuge in Swiftlane. Klicken zum Öffnen, Stern zum Anheften auf der Startseite.',
   '+ New folder': '+ Neuer Ordner', 'Folder name:': 'Ordnername:', 'Folder made · drag tools onto it': 'Ordner erstellt · zieh Werkzeuge darauf', 'Folder deleted': 'Ordner gelöscht',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Ordner umbenennen oder leer lassen zum Löschen (die Werkzeuge wandern nach oben):',
   'Files & media': 'Dateien & Medien', 'Everyday': 'Alltag', 'Network': 'Netzwerk', 'More': 'Mehr', 'Switched off in Settings': 'In den Einstellungen ausgeschaltet',
-  'Pin': 'Anheften', 'Unpin': 'Lösen', 'Pin to the Pinned tab': 'Im Reiter „Angeheftet“ anheften', 'Unpin from the Pinned tab': 'Aus „Angeheftet“ lösen', 'Check for updates': 'Nach Updates suchen', 'Change background': 'Hintergrund ändern',
+  'Pin': 'Anheften', 'Unpin': 'Lösen', 'Pin to Home': 'Auf der Startseite anheften', 'Unpin from Home': 'Von der Startseite lösen', 'Check for updates': 'Nach Updates suchen', 'Change background': 'Hintergrund ändern',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ wählen · Enter öffnen · Esc schließen', 'Click to open or close · right-click to rename or delete': 'Klicken zum Öffnen/Schließen · Rechtsklick zum Umbenennen oder Löschen' });
 Object.assign(I18N.pl, { 'Encrypted connection': 'Szyfrowane połączenie', 'Encrypts everything between your phone and this PC, even at home. Set it up once per phone.': 'Szyfruje wszystko między telefonem a komputerem, także w domu. Ustaw raz na każdym telefonie.',
   '1. Install the certificate': '1. Zainstaluj certyfikat', "Scan with your phone's camera and follow the steps there.": 'Zeskanuj aparatem telefonu i wykonaj kroki.',
@@ -137,11 +137,11 @@ Object.assign(I18N.pl, { 'Encrypted connection': 'Szyfrowane połączenie', 'Enc
   'Sleep and shut down from the phone': 'Uśpienie i wyłączanie z telefonu', 'For the PC remote. Shutting down always gives a 60-second warning you can cancel.': 'Dla pilota. Wyłączenie zawsze ma 60 sekund ostrzeżenia do anulowania.',
   'Let your paired phone put this PC to sleep or shut it down? Shutting down always gives a 60-second warning you can cancel.': 'Pozwolić telefonowi usypiać lub wyłączać komputer? Wyłączenie zawsze ma 60 sekund ostrzeżenia do anulowania.',
   'All tools': 'Wszystkie narzędzia', 'Search': 'Szukaj', 'Search tools': 'Szukaj narzędzi', 'Search tools and actions': 'Szukaj narzędzi i działań', 'No matches': 'Brak wyników', 'No tool matches that.': 'Żadne narzędzie nie pasuje.',
-  'Every tool in Swiftlane. Click to open, star to pin it to the top of the sidebar.': 'Wszystkie narzędzia Swiftlane. Kliknij, aby otworzyć, gwiazdka przypina na górze paska.',
+  'Every tool in Swiftlane. Click to open, star to pin it to Home.': 'Wszystkie narzędzia Swiftlane. Kliknij, aby otworzyć, gwiazdka przypina na Stronie głównej.',
   '+ New folder': '+ Nowy folder', 'Folder name:': 'Nazwa folderu:', 'Folder made · drag tools onto it': 'Folder utworzony · przeciągnij na niego narzędzia', 'Folder deleted': 'Folder usunięty',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Zmień nazwę folderu albo zostaw puste, aby go usunąć (narzędzia trafią na górę):',
   'Files & media': 'Pliki i media', 'Everyday': 'Na co dzień', 'Network': 'Sieć', 'More': 'Więcej', 'Switched off in Settings': 'Wyłączone w ustawieniach',
-  'Pin': 'Przypnij', 'Unpin': 'Odepnij', 'Pin to the Pinned tab': 'Przypnij do karty „Przypięte”', 'Unpin from the Pinned tab': 'Odepnij z karty „Przypięte”', 'Check for updates': 'Sprawdź aktualizacje', 'Change background': 'Zmień tło',
+  'Pin': 'Przypnij', 'Unpin': 'Odepnij', 'Pin to Home': 'Przypnij do Strony głównej', 'Unpin from Home': 'Odepnij ze Strony głównej', 'Check for updates': 'Sprawdź aktualizacje', 'Change background': 'Zmień tło',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ wybór · Enter otwiera · Esc zamyka', 'Click to open or close · right-click to rename or delete': 'Kliknij, aby otworzyć/zamknąć · prawy przycisk, aby zmienić nazwę lub usunąć' });
 Object.assign(I18N.it, { 'Encrypted connection': 'Connessione cifrata', 'Encrypts everything between your phone and this PC, even at home. Set it up once per phone.': 'Cifra tutto tra telefono e PC, anche a casa. Da configurare una volta per telefono.',
   '1. Install the certificate': '1. Installa il certificato', "Scan with your phone's camera and follow the steps there.": 'Inquadra con la fotocamera e segui i passaggi.',
@@ -155,11 +155,11 @@ Object.assign(I18N.it, { 'Encrypted connection': 'Connessione cifrata', 'Encrypt
   'Sleep and shut down from the phone': 'Sospensione e spegnimento dal telefono', 'For the PC remote. Shutting down always gives a 60-second warning you can cancel.': 'Per il telecomando. Lo spegnimento dà sempre 60 secondi per annullare.',
   'Let your paired phone put this PC to sleep or shut it down? Shutting down always gives a 60-second warning you can cancel.': 'Consentire al telefono di sospendere o spegnere il PC? Lo spegnimento dà sempre 60 secondi per annullare.',
   'All tools': 'Tutti gli strumenti', 'Search': 'Cerca', 'Search tools': 'Cerca strumenti', 'Search tools and actions': 'Cerca strumenti e azioni', 'No matches': 'Nessun risultato', 'No tool matches that.': 'Nessuno strumento corrisponde.',
-  'Every tool in Swiftlane. Click to open, star to pin it to the top of the sidebar.': 'Tutti gli strumenti di Swiftlane. Clic per aprire, stella per fissarlo in cima alla barra.',
+  'Every tool in Swiftlane. Click to open, star to pin it to Home.': 'Tutti gli strumenti di Swiftlane. Clic per aprire, stella per fissarlo nella Home.',
   '+ New folder': '+ Nuova cartella', 'Folder name:': 'Nome cartella:', 'Folder made · drag tools onto it': 'Cartella creata · trascinaci gli strumenti', 'Folder deleted': 'Cartella eliminata',
   'Rename this folder, or leave it empty to delete it (its tools move to the top):': 'Rinomina la cartella o lascia vuoto per eliminarla (gli strumenti vanno in cima):',
   'Files & media': 'File e media', 'Everyday': 'Quotidiano', 'Network': 'Rete', 'More': 'Altro', 'Switched off in Settings': 'Disattivato nelle impostazioni',
-  'Pin': 'Fissa', 'Unpin': 'Stacca', 'Pin to the Pinned tab': 'Fissa nella scheda „In evidenza”', 'Unpin from the Pinned tab': 'Rimuovi dalla scheda „In evidenza”', 'Check for updates': 'Cerca aggiornamenti', 'Change background': 'Cambia sfondo',
+  'Pin': 'Fissa', 'Unpin': 'Stacca', 'Pin to Home': 'Fissa nella Home', 'Unpin from Home': 'Rimuovi dalla Home', 'Check for updates': 'Cerca aggiornamenti', 'Change background': 'Cambia sfondo',
   '↑ ↓ to choose · Enter to open · Esc to close': '↑ ↓ scegli · Invio apre · Esc chiude', 'Click to open or close · right-click to rename or delete': 'Clic per aprire/chiudere · clic destro per rinominare o eliminare' });
 
 Object.assign(I18N.de, { 'Swiftlane in the right-click menu': 'Swiftlane im Rechtsklickmenü', 'Share, send to phone or convert files straight from File Explorer. On Windows 11 they\'re under “Show more options”.': 'Dateien direkt im Explorer teilen, ans Handy senden oder umwandeln. Unter Windows 11 unter „Weitere Optionen anzeigen“.', 'Added to the right-click menu': 'Zum Rechtsklickmenü hinzugefügt', 'Removed from the right-click menu': 'Aus dem Rechtsklickmenü entfernt' });
@@ -1367,6 +1367,7 @@ Object.assign(I18N.de, {
   'Phone transfer is off': 'Telefonübertragung ist aus', 'Phone transfer unavailable': 'Telefonübertragung nicht verfügbar',
   'Ready for your phone': 'Bereit für dein Handy', 'Show QR code': 'QR-Code anzeigen',
   'Received today': 'Heute empfangen',
+  'Home network': 'Heimnetzwerk', 'Encrypted': 'Verschlüsselt', 'Encryption available': 'Verschlüsselung verfügbar',
 });
 Object.assign(I18N.pl, {
   'Everything for your PC and phone, in one place': 'Wszystko dla twojego komputera i telefonu, w jednym miejscu',
@@ -1375,6 +1376,7 @@ Object.assign(I18N.pl, {
   'Phone transfer is off': 'Przesyłanie na telefon jest wyłączone', 'Phone transfer unavailable': 'Przesyłanie na telefon niedostępne',
   'Ready for your phone': 'Gotowe dla telefonu', 'Show QR code': 'Pokaż kod QR',
   'Received today': 'Odebrane dziś',
+  'Home network': 'Sieć domowa', 'Encrypted': 'Szyfrowane', 'Encryption available': 'Szyfrowanie dostępne',
 });
 Object.assign(I18N.it, {
   'Everything for your PC and phone, in one place': 'Tutto per il tuo PC e il telefono, in un solo posto',
@@ -1383,4 +1385,5 @@ Object.assign(I18N.it, {
   'Phone transfer is off': 'Il trasferimento al telefono è disattivato', 'Phone transfer unavailable': 'Trasferimento al telefono non disponibile',
   'Ready for your phone': 'Pronto per il telefono', 'Show QR code': 'Mostra codice QR',
   'Received today': 'Ricevuti oggi',
+  'Home network': 'Rete domestica', 'Encrypted': 'Cifrato', 'Encryption available': 'Cifratura disponibile',
 });
