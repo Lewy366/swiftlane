@@ -262,6 +262,7 @@ body.has-bg .wc-card {
   font: 600 10.5px/18px var(--mono); text-align: center;
 }
 .tab.on .badge { background: var(--on-accent); color: var(--accent); }
+.tab-label { min-width: 0; max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs > .tab-edit { flex-shrink: 0; height: 32px; padding: 0 12px; border-radius: var(--r-pill); }
 .tabs-menu {
   position: absolute; top: calc(100% + 6px); z-index: 90;

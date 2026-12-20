@@ -83,7 +83,7 @@
       $('clearOut').onclick = async () => renderOutbox(await App.api.clear_outbox());
       $('openFolder').onclick = () => App.api.open_folder();
     },
-    show() { serverNotice(); },
+    show() { serverNotice(); const b = $('navTransferBadge'); if (b) { b.hidden = true; b.textContent = ''; } },
     async drop(files) { renderOutbox(await App.api.add_outbox(files.map(f => f.path))); toast(files.length + ' file(s) ready for your phone'); },
   };
   App.pages.connect = {
@@ -136,9 +136,4 @@
   });
   App.on('outbox', renderOutbox);
   App.on('sent', async data => { toast('“' + data.name + '” saved on your phone'); renderOutbox(await App.api.get_outbox()); });
-  // The sidebar is rebuilt now and then (and may not show Phone transfer at all), so listen on the document.
-  document.addEventListener('click', e => {
-    const badge = $('navTransferBadge');
-    if (badge && e.target.closest && e.target.closest('.nav[data-page="transfer"]')) { badge.hidden = true; badge.textContent = ''; }
-  });
 })();

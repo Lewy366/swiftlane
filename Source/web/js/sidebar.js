@@ -241,6 +241,7 @@ const DEFAULT_LAYOUT = {
     const b = el('button', 'tab');
     b.type = 'button'; b.dataset.group = group;
     const label = el('span', 'tab-label', name); label.setAttribute('translate', builtIn ? 'yes' : 'no');
+    b.title = name;  // the full name, when a long one is cut short
     const badge = el('span', 'badge'); badge.hidden = true;
     b.append(label, badge);
     b.onclick = () => { closeTabsMenu(); App.openHomeGroup(group || null); };
@@ -272,6 +273,7 @@ const DEFAULT_LAYOUT = {
       for (const id of ids) { const b = $(id); if (b && !b.hidden) n += parseInt(b.textContent, 10) || 0; }
       badge.hidden = !n; badge.textContent = n ? String(n) : '';
     }
+    fitTabs();  // a new badge makes its tab wider
   }
   let badgeWatch = null;
   function watchBadges() {  // badges are rebuilt with the editor, so watch the current ones again
@@ -393,5 +395,6 @@ const DEFAULT_LAYOUT = {
     document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#topTabs')) closeTabsMenu(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('tabsMenu').hidden) { closeTabsMenu(); $('tabsMore').focus(); } });
     if (window.ResizeObserver) new ResizeObserver(fitTabs).observe($('topTabs'));
+    if (document.fonts) document.fonts.ready.then(fitTabs);  // tab widths change once the font loads
   });
 })();
