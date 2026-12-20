@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090c12" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f5" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Swiftlane">
@@ -14,8 +14,8 @@
 <style>
   /* Swiftlane phone page: Obsidian-Slate (dark) & Alabaster-Studio (light); follows the phone's light/dark setting */
   :root {
-    --bg: #18181b;
-    --sunken: #161616;
+    --bg: #09090b;
+    --sunken: #09090b;
     --pane: #18181b;
     --surface-2: #27272a;
     --surface-3: #3f3f46;
@@ -24,7 +24,7 @@
     --hover: rgba(255, 255, 255, .05);
     --text: #f4f4f5;
     --muted: #a1a1aa;
-    --faint: #8a8a8a;
+    --faint: #8f8f98;
     --accent: #f4f4f5;
     --on-accent: #18181b;
     --accent-ink: #f4f4f5;
@@ -101,7 +101,7 @@
   #code { width: 100%; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-align: center; text-transform: uppercase;
           padding: 15px 14px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: var(--sunken); color: var(--text); outline: none;
           box-shadow: inset 0 1px 2px rgba(0, 0, 0, .20); transition: border-color .14s, box-shadow .14s; }
-  #code::placeholder { color: var(--faint); }
+  #code::placeholder { color: var(--muted); }
   #code:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .msg { color: var(--err); font-size: 13.5px; min-height: 20px; margin: 10px 0 0; }
 
@@ -131,9 +131,9 @@
   #screenView { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column;
                 padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #screenView[hidden] { display: none; }
-  .sv-bar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: #111; color: #eee; }
-  .sv-bar .sv-status { flex: 1; font-size: 12.5px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sv-btn { appearance: none; border: 1px solid #333; background: #1d1d1d; color: #eee; border-radius: 9px;
+  .sv-bar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: #18181b; color: #eee; }
+  .sv-bar .sv-status { flex: 1; font-size: 12.5px; color: #a1a1aa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sv-btn { appearance: none; border: 1px solid #3f3f46; background: #1d1d1d; color: #eee; border-radius: 9px;
             min-width: 44px; min-height: 40px; padding: 0 10px; font: 500 13px/1 var(--sans); }
   .sv-btn.on { background: #f4f4f5; border-color: transparent; color: #18181b; }
   .sv-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
@@ -141,7 +141,7 @@
   .sv-area img { max-width: 100%; max-height: 100%; display: block; pointer-events: none; }
   .sv-msg { position: absolute; left: 16px; right: 16px; top: 40%; text-align: center; color: #ddd; font-size: 14.5px; line-height: 1.45; }
   .sv-msg a { color: #f4f4f5; }
-  .sv-keys { display: flex; gap: 6px; padding: 6px 8px; background: #111; overflow-x: auto; }
+  .sv-keys { display: flex; gap: 6px; padding: 6px 8px; background: #18181b; overflow-x: auto; }
   .sv-keys .sv-btn { flex: 0 0 auto; }
   #svType { position: absolute; left: -1000px; top: 0; width: 10px; height: 10px; opacity: 0; font-size: 16px; }
   /* PC remote */
