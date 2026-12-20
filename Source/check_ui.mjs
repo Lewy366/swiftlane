@@ -433,7 +433,7 @@ export const rules = [
     name: 'home',
     run() {
       const html = readText(DESKTOP_HTML);
-      const m = /<section class="page" id="page-home"[\s\S]*?<\/section>/.exec(html);
+      const m = /<section class="page" id="page-home"[\s\S]*?(?=<section class="page")/.exec(html);
       if (!m) return ['page-home missing'];
       const errs = [];
       for (const id of ['homeSearch', 'homeWhatsNew', 'homeGroups']) if (!m[0].includes(`id="${id}"`)) errs.push(`page-home needs #${id}`);
@@ -462,6 +462,27 @@ export const rules = [
         if (/SWIFT<\/b>/.test(text)) errs.push(`${f} still has the split SWIFT/LANE wordmark`);
         if (!/aria-label['"]?[:=]\s*['"]Swiftlane['"]/.test(text)) errs.push(`${f} has no labelled Swiftlane logo`);
       }
+      return errs;
+    },
+  },
+  {
+    name: 'home-cards',
+    run() {
+      const errs = [];
+      const js = readText(path.join(JS_DIR, 'home.js'));
+      const m = /function formatFree\(bytes\)\s*\{[\s\S]*?\n  \}/.exec(js);
+      if (!m) return ['home.js must define formatFree(bytes)'];
+      const formatFree = new Function(`${m[0]}; return formatFree;`)();
+      const cases = [
+        [198213433344, { whole: '184', dec: '.6', unit: 'GB' }],
+        [0, { whole: '0', dec: '', unit: 'GB' }],
+        [5e11, { whole: '465', dec: '.7', unit: 'GB' }],
+      ];
+      for (const [bytes, want] of cases) {
+        const got = JSON.stringify(formatFree(bytes));
+        if (got !== JSON.stringify(want)) errs.push(`formatFree(${bytes}) gave ${got}, want ${JSON.stringify(want)}`);
+      }
+      if (/makeTab\('Pinned'/.test(readText(path.join(JS_DIR, 'sidebar.js')))) errs.push('sidebar.js still builds the Pinned tab');
       return errs;
     },
   },

@@ -235,7 +235,7 @@ const DEFAULT_LAYOUT = {
   App.toolMenu = toolMenu;
   App.syncPinButton = syncPinButton;
   App.isToolEnabled = enabled;
-  // ---------- top bar tabs: Home, Pinned, then one tab per folder. Each one opens its tools on Home.
+  // ---------- top bar tabs: Home, then one tab per folder. Each one opens its tools on Home (pinned tools are on Home's pinned row).
   let tabList = [];  // {el, badge, ids}: the tab, its summed badge, and the badge ids of the tools inside
   function makeTab(group, name, builtIn, items) {
     const b = el('button', 'tab');
@@ -251,12 +251,10 @@ const DEFAULT_LAYOUT = {
   function renderTabs() {
     const nav = $('topTabs');
     if (!nav || !App.state) return;
-    const { pinned, folders } = App.getToolGroups();
+    const { folders } = App.getToolGroups();
     nav.querySelectorAll('.tab').forEach(t => t.remove());
     tabList = [];
     const tabs = [makeTab('', 'Home', true, [])];
-    const pin = pinned.filter(enabled);
-    if (pin.length) tabs.push(makeTab('Pinned', 'Pinned', true, pin));
     for (const f of folders) {
       const items = f.items.filter(enabled);
       if (items.length) tabs.push(makeTab(f.name, f.name, f.builtIn, items));
@@ -320,8 +318,8 @@ const DEFAULT_LAYOUT = {
     let key = null;
     if (page === 'home') key = (App.homeGroup && App.homeGroup()) || '';
     else if (tool(page)) {
-      const l = ensureLayout(), f = l.folders.find(x => x.items.includes(page));
-      key = l.pinned.includes(page) ? 'Pinned' : f ? f.name : null;
+      const f = ensureLayout().folders.find(x => x.items.includes(page));
+      key = f ? f.name : null;
     }
     for (const { el: b } of tabList) {
       const on = key !== null && b.dataset.group === key;

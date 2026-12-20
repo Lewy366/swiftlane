@@ -15,6 +15,7 @@
 
   let receivedLive = [];
   let filesSeq = 0;
+  let heroSeq = 0, heroReady = false, pinnedHas = false;
 
   const tr = s => (typeof t === 'function' ? t(s) : s);
 
@@ -74,6 +75,158 @@
     if (!wrap || !tWrap || !fWrap) return;
     const filtering = !!($('homeSearch') && $('homeSearch').value.trim());
     wrap.hidden = filtering || !!openGroup || (tWrap.hidden && fWrap.hidden);
+    syncHomeRows();
+  }
+
+  // The hero cards and the pinned row show only on the plain Home page (not filtering, not inside a group).
+  function syncHomeRows() {
+    const filtering = !!($('homeSearch') && $('homeSearch').value.trim());
+    const off = filtering || !!openGroup;
+    const hero = $('homeHero'), pin = $('homePinned');
+    if (hero) hero.hidden = off || !heroReady;
+    if (pin) pin.hidden = off || !pinnedHas;
+  }
+
+  // ---------- hero cards: drive and phone
+  // Bytes as "184.6 GB" parts (GB = 2^30 bytes); the tenth is rounded, so 0 gives '0' with no decimal.
+  function formatFree(bytes) {
+    const tenths = Math.round(Math.max(0, Number(bytes) || 0) / 1073741824 * 10);
+    const dec = tenths % 10;
+    return { whole: String(Math.floor(tenths / 10)), dec: dec ? '.' + dec : '', unit: 'GB' };
+  }
+
+  function homeBtn(kind, label, fn) {
+    const b = el('button', 'home-btn ' + kind, label);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+
+  function driveCard(drives) {
+    const card = $('homeDrive');
+    const d = drives.find(x => x && /^C:/i.test(String(x.path || ''))) || drives[0];
+    const total = Number(d && d.total) || 0;
+    if (!card) return;
+    if (!total) { card.hidden = true; return; }
+    const free = Math.max(0, Number(d.free) || 0);
+    const used = d.used != null ? Number(d.used) : total - free;
+    const usedPct = Math.min(100, Math.max(0, Math.round(used / total * 100)));
+    const freeFrac = free / total;
+    const state = freeFrac < 0.08 ? 'full' : freeFrac < 0.12 ? 'warn' : '';
+
+    const kicker = el('div', 'home-card-kicker');
+    const letter = el('span', null, ' ' + String(d.path).replace(/[\\/]+$/, ''));
+    letter.setAttribute('translate', 'no');
+    kicker.append(el('span', null, 'Drive'), letter);
+    const f = formatFree(free);
+    const big = el('span', 'home-num');
+    big.setAttribute('translate', 'no');
+    big.append(f.whole, el('span', 'dec', f.dec), ' ' + f.unit);
+    const stat = el('p', 'home-card-stat');
+    const tot = el('span', 'home-num', formatFree(total).whole + ' GB');
+    tot.setAttribute('translate', 'no');
+    stat.append(big, ' ', el('span', null, 'free of'), ' ', tot);
+    const bar = el('div', 'home-bar');
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', 'Used space');
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', '100');
+    bar.setAttribute('aria-valuenow', String(usedPct));
+    const fill = el('i');
+    fill.style.width = usedPct + '%';
+    bar.append(fill);
+    const kids = [kicker, stat, bar];
+    if (state) kids.push(el('p', 'home-card-note ' + state, state === 'full' ? 'Almost full' : 'Getting full'));
+    const actions = el('div', 'home-card-actions');
+    actions.append(
+      homeBtn('primary', 'Free up space', () => showPage('diskmap')),
+      homeBtn('secondary', 'Open drive map', () => showPage('diskmap')),
+    );
+    kids.push(actions);
+    card.replaceChildren(...kids);
+    card.hidden = false;
+  }
+
+  function isTailscale(host) {
+    const m = /^100\.(\d+)\./.exec(String(host || ''));
+    return !!m && +m[1] >= 64 && +m[1] <= 127;
+  }
+
+  function phoneCard(receivedToday) {
+    const card = $('homePhone');
+    if (!card) return;
+    const st = App.state || {};
+    const kicker = el('div', 'home-card-kicker', 'Phone');
+    const kids = [kicker];
+    const title = el('p', 'home-card-title');
+    const actions = el('div', 'home-card-actions');
+    if (!(st.features && st.features.transfer)) {
+      title.textContent = 'Phone transfer is off';
+      actions.append(homeBtn('secondary', 'Open Settings', () => showPage('settings')));
+      kids.push(title, actions);
+    } else if (st.server_error) {
+      title.textContent = 'Phone transfer unavailable';
+      kids.push(title);
+    } else {
+      const host = st.addresses && st.addresses[0] ? st.addresses[0].host : '';
+      const net = el('p', 'home-card-note');
+      const hostEl = el('span', null, host);
+      hostEl.setAttribute('translate', 'no');
+      net.append(hostEl, ' · ', el('span', null, isTailscale(host) ? 'Tailscale' : 'Home Wi-Fi'));
+      title.textContent = 'Ready for your phone';
+      const n = el('span', 'home-num', String(receivedToday));
+      n.setAttribute('translate', 'no');
+      const count = el('p', 'home-card-stat');
+      count.append(n, ' ', el('span', null, receivedToday === 1 ? 'file received today' : 'files received today'));
+      actions.append(
+        homeBtn('primary', 'Send to phone', () => showPage('transfer')),
+        homeBtn('secondary', 'Show QR code', () => showPage('connect')),
+      );
+      kids.push(title, net, count, actions);
+    }
+    card.replaceChildren(...kids);
+  }
+
+  async function renderHero() {
+    const hero = $('homeHero');
+    if (!hero) return;
+    const seq = ++heroSeq;
+    let drives = [];
+    if (App.api && typeof App.api.disk_drives === 'function') {
+      try {
+        const raw = await App.api.disk_drives();
+        if (Array.isArray(raw)) drives = raw;
+      } catch (e) {}
+    }
+    const today = (await receivedRaw()).filter(e => {
+      if (!e || !e.path) return false;
+      const ms = normTs(e.time != null ? e.time : e.ts);
+      return ms > 0 && new Date(ms).toDateString() === new Date().toDateString();
+    }).length;
+    if (seq !== heroSeq) return;
+    driveCard(drives);
+    phoneCard(today);
+    heroReady = true;
+    syncHomeRows();
+  }
+
+  // ---------- pinned row: the pinned tools as chips (no API, rebuilt with the groups)
+  function renderPinned() {
+    const box = $('homePinned');
+    if (!box || !App.getToolGroups) return;
+    const items = App.getToolGroups().pinned.filter(tl => tl && toolEnabled(tl));
+    box.replaceChildren();
+    for (const tl of items) {
+      const chip = el('button', 'home-tool-chip');
+      chip.type = 'button';
+      const ico = el('span', 'home-tool-ico');
+      ico.append(icon(tl.icon));
+      chip.append(ico, el('span', 'home-tool-name', tl.name));
+      chip.onclick = () => showPage(tl.id);
+      box.append(chip);
+    }
+    if (items.length) box.prepend(el('span', 'label', 'Pinned'));
+    pinnedHas = items.length > 0;
   }
 
   // ---------- recent tools (hidden when empty on Day 1)
@@ -150,7 +303,7 @@
     if (App.page === 'home') renderRecentFiles();
   }
 
-  async function fetchReceived() {
+  async function receivedRaw() {
     let raw = null;
     if (App.api && typeof App.api.get_received === 'function') {
       try {
@@ -158,8 +311,11 @@
         if (Array.isArray(res)) raw = res;
       } catch (e) {}
     }
-    if (!raw) raw = receivedLive;
-    return raw
+    return raw || receivedLive;
+  }
+
+  async function fetchReceived() {
+    return (await receivedRaw())
       .filter(e => e && e.path)
       .slice(0, 5)
       .map(e => ({
@@ -264,6 +420,7 @@
     if (!host || !App.getToolGroups) return;
     const search = $('homeSearch');
     const q = search ? search.value.trim().toLowerCase() : '';
+    renderPinned();
     const { pinned, folders } = App.getToolGroups();
     const sections = [];
     if (pinned.length) sections.push({ name: 'Pinned', builtIn: true, items: pinned });
@@ -343,7 +500,7 @@
     if (data && data.entry && data.entry.path) {
       const key = String(data.entry.path).toLowerCase();
       receivedLive = [data.entry, ...receivedLive.filter(e => e && String(e.path).toLowerCase() !== key)].slice(0, 20);
-      if (App.page === 'home') renderRecentFiles();
+      if (App.page === 'home') { renderRecentFiles(); renderHero(); }
     }
   });
 
@@ -381,10 +538,12 @@
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
+      renderHero();
 
       setInterval(() => {
         if (App.page === 'home') {
           renderRecentTools();
+          renderHero();
         }
       }, 60000);
     },
@@ -396,12 +555,14 @@
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
+      renderHero();
     },
 
     relang() {
       renderRecentTools();
       renderRecentFiles();
       renderGroups();
+      renderHero();
     },
   };
 })();

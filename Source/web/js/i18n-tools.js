@@ -1358,3 +1358,29 @@ I18N_PATTERNS.it.push(
   [/^Decoded (\d+) QR codes$/, '$1 codici QR decodificati'],
   [/^Saved (.+)$/, 'Salvato: $1'],
 );
+
+// Home cards (drive and phone) and the pinned row
+Object.assign(I18N.de, {
+  'Everything for your PC and phone, in one place': 'Alles für deinen PC und dein Handy, an einem Ort',
+  'Welcome back': 'Willkommen zurück', 'Free up space': 'Platz freigeben', 'Open drive map': 'Laufwerkskarte öffnen',
+  'Almost full': 'Fast voll', 'Getting full': 'Wird voll', 'Used space': 'Belegter Speicher', 'Open Settings': 'Einstellungen öffnen',
+  'Phone transfer is off': 'Telefonübertragung ist aus', 'Phone transfer unavailable': 'Telefonübertragung nicht verfügbar',
+  'Ready for your phone': 'Bereit für dein Handy', 'Show QR code': 'QR-Code anzeigen',
+  'file received today': 'Datei heute empfangen', 'files received today': 'Dateien heute empfangen',
+});
+Object.assign(I18N.pl, {
+  'Everything for your PC and phone, in one place': 'Wszystko dla twojego komputera i telefonu, w jednym miejscu',
+  'Welcome back': 'Witaj ponownie', 'Free up space': 'Zwolnij miejsce', 'Open drive map': 'Otwórz mapę dysku',
+  'Almost full': 'Prawie pełny', 'Getting full': 'Zapełnia się', 'Used space': 'Zajęte miejsce', 'Open Settings': 'Otwórz ustawienia',
+  'Phone transfer is off': 'Przesyłanie na telefon jest wyłączone', 'Phone transfer unavailable': 'Przesyłanie na telefon niedostępne',
+  'Ready for your phone': 'Gotowe dla telefonu', 'Show QR code': 'Pokaż kod QR',
+  'file received today': 'plik odebrany dziś', 'files received today': 'plików odebranych dziś',
+});
+Object.assign(I18N.it, {
+  'Everything for your PC and phone, in one place': 'Tutto per il tuo PC e il telefono, in un solo posto',
+  'Welcome back': 'Bentornato', 'Free up space': 'Libera spazio', 'Open drive map': 'Apri la mappa del disco',
+  'Almost full': 'Quasi pieno', 'Getting full': 'Si sta riempiendo', 'Used space': 'Spazio occupato', 'Open Settings': 'Apri Impostazioni',
+  'Phone transfer is off': 'Il trasferimento al telefono è disattivato', 'Phone transfer unavailable': 'Trasferimento al telefono non disponibile',
+  'Ready for your phone': 'Pronto per il telefono', 'Show QR code': 'Mostra codice QR',
+  'file received today': 'file ricevuto oggi', 'files received today': 'file ricevuti oggi',
+});
