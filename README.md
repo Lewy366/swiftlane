@@ -14,7 +14,7 @@ Ever wanted to download a YouTube video, cut a clip or edit a photo, but didn't 
 >
 > **All rights reserved.** There's no licence, so you're free to read the code but not to copy, modify or redistribute it without my written permission. Because of that I can't accept code contributions or pull requests, but suggestions and comments are always welcome.
 
-Swiftlane is a toolkit for Windows, organised into five clear groups in the sidebar and on the Home screen (**Phone & sharing**, **Files & media**, **PC & security**, **Network**, and **Everyday**). The main idea is AirDrop-style file transfer between your phone and your PC, and around that sits a bunch of everyday tools. Everything runs on your own PC. The only things that touch an outside service are the currency rates, the speed test and video downloads, and those need the internet anyway.
+Swiftlane is a toolkit for Windows. Its tools are sorted into folders, and each folder is a tab along the top of the window. Out of the box there are five (**Phone & sharing**, **Files & media**, **PC & security**, **Network**, and **Everyday**), and you can rename or delete them and make your own. The main idea is AirDrop-style file transfer between your phone and your PC, and around that sits a bunch of everyday tools. Everything runs on your own PC. The only things that touch an outside service are the currency rates, the speed test and video downloads, and those need the internet anyway.
 
 - **Phone & sharing:** **Phone transfer**, **Phone camera & document scan**, **Share links** (via [Tailscale](https://tailscale.com)), **Request files**, and **Send to contacts** (direct PC-to-PC transfer without a link or account).
 - **Files & media:** **Storage & Cleanup** (drive map, quick cache cleaner, Downloads tidy and Steam games), **Find files**, **Duplicate finder**, **PDF tools**, **File converter**, **Image editor**, **Video trimmer**, **Shrink to size**, and **Video downloader**.
@@ -22,15 +22,21 @@ Swiftlane is a toolkit for Windows, organised into five clear groups in the side
 - **Network:** **Speed test**, **Ad blocker test**, **Network devices** (see who's on your home network), and **Is my PC exposed?**.
 - **Everyday:** **QR Studio**, **World clock** (live sun-lit map and time-zone planner), **Screen mirroring** (AirPlay, Miracast and browser casting), **PC remote** (media keys, volume and arrow keys from your phone), **Currency converter**, and **Calculator** (Casio ClassWiz style).
 - Right-click any file in File Explorer and pick *Send to phone*, *Share with a link*, *Convert* or *Shrink to size*.
-- A calm, simple look: warm greys in dark or light, one accent colour you can pick, and the same layout on every tool, so once you know one page you know them all. You can still use your own background picture; the panels stay solid on top of it so text is always easy to read.
+- A clean, near-black and white look in light or dark mode. The default accent colour is called **Ink**, and you can pick another colour or your own in **Settings → Appearance**. The same layout is used on every tool, so once you know one page you know them all. You can still use your own background picture; the panels stay solid on top of it so text is always easy to read.
 - Available in English, Deutsch, Polski and Italiano.
-- Works in a small window too. Make it as narrow as you like (down to 400 px) and the pages stack into one column; below about 860 px the sidebar tucks away behind a ☰ menu button.
+- Works in a small window too. Make it as narrow as you like (down to 400 px) and the pages stack into one column. Tabs that don't fit go into **More**.
 
 ![Swiftlane Home](docs/screenshots/home.webp)
 
-*Home shows a tile for each group. Click one to see its tools as tiles, then pick a tool; the **← Home** button or **Esc** takes you back to the groups. Typing in the filter box shows matching tools straight away, and your recent tools and files appear once you've used some. Pin a tool to the top of the sidebar with the pin button on its page or by right-clicking it. Press **Ctrl+K** anywhere to jump to any tool by name.*
+*Home opens with a dark block holding two cards: how full drive C: is (with **Free up space** and **Open drive map**), and whether **Phone transfer** is ready (its address, whether you're on home Wi-Fi or Tailscale, how many files arrived today, and **Send to phone** or **Show QR code**). Below them are your pinned tools, your recent tools and files, and the tool groups. Pin a tool with the pin button on its page or by right-clicking it. Typing in the filter box shows matching tools straight away. Press **Ctrl+K** anywhere to jump to any tool by name.*
 
 ![Ctrl+K: jump to any tool](docs/screenshots/command-palette.webp)
+
+## Tabs and folders
+
+Along the top of the window is a tab for **Home** and one tab for each folder, including any folders you make. Click a tab to see that folder's tools. Tabs that don't fit go into **More**.
+
+Press **Edit** to rearrange folders and pinned tools by dragging, rename or delete folders, and make new ones. **Ctrl+1** to **Ctrl+9** jump straight to a tab.
 
 ## Install
 
@@ -253,7 +259,7 @@ A read-only check. It looks at whether the firewall is on, whether this network 
 ### Settings
 ![Settings](docs/screenshots/settings.webp)
 
-Appearance (accent colour, background picture with blur and darkening, language), turning features on and off (switching off phone transfer stops Swiftlane listening on the network), where received files go and how they're sorted, notifications, a new pairing code, the default download folder, the calculator angle unit and start with Windows.
+Appearance (accent colour, with **Ink** near-black as the default, or your own; background picture with blur and darkening; language), turning features on and off (switching off phone transfer stops Swiftlane listening on the network), where received files go and how they're sorted, notifications, a new pairing code, the default download folder, the calculator angle unit and start with Windows.
 
 **Light or dark:** pick *Light*, *Dark* or *Auto* (follows Windows).
 
@@ -289,4 +295,5 @@ The first time you run it, iOS asks whether to let Shortcuts find devices on you
 - The vault never stores or sends your password. See *Vault* above for how files are encrypted.
 - Network devices only pings your own home /24 network. Is my PC exposed? only reads, and talks to nothing except your router (and only at its own address).
 - Apps installs only from the official winget source with exact package IDs, plus WhatsApp and Apple Music from the Microsoft Store. winget checks each installer's fingerprint (hash), and Swiftlane never downloads an installer itself. Swiftlane never runs as admin: Windows asks you for each app that needs it. Tweaks change only your own user settings, keep a backup so turning one off restores exactly what you had, and never touch Defender, Windows Update, UAC, the firewall or SmartScreen.
+- The Home cards only show what Swiftlane already knows on this PC; nothing new is saved or sent anywhere.
 - Share links run on a separate small server that listens on this PC only (127.0.0.1:8766). It's reachable from outside only through Tailscale Funnel, and only while something is shared. It's download only, links are random 128-bit IDs and never contain file paths, pages have no scripts and every file is sent as a download. Passwords are stored as scrypt hashes, and 5 wrong tries from one address (40 on one link) means a 15-minute wait. There's a limit of 48 connections at once. Keep in mind that anyone who downloads a file can pass it on: the limits control the link, not the file.
