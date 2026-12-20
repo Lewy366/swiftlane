@@ -1366,7 +1366,7 @@ Object.assign(I18N.de, {
   'Almost full': 'Fast voll', 'Getting full': 'Wird voll', 'Used space': 'Belegter Speicher', 'Open Settings': 'Einstellungen öffnen',
   'Phone transfer is off': 'Telefonübertragung ist aus', 'Phone transfer unavailable': 'Telefonübertragung nicht verfügbar',
   'Ready for your phone': 'Bereit für dein Handy', 'Show QR code': 'QR-Code anzeigen',
-  'file received today': 'Datei heute empfangen', 'files received today': 'Dateien heute empfangen',
+  'Received today': 'Heute empfangen',
 });
 Object.assign(I18N.pl, {
   'Everything for your PC and phone, in one place': 'Wszystko dla twojego komputera i telefonu, w jednym miejscu',
@@ -1374,7 +1374,7 @@ Object.assign(I18N.pl, {
   'Almost full': 'Prawie pełny', 'Getting full': 'Zapełnia się', 'Used space': 'Zajęte miejsce', 'Open Settings': 'Otwórz ustawienia',
   'Phone transfer is off': 'Przesyłanie na telefon jest wyłączone', 'Phone transfer unavailable': 'Przesyłanie na telefon niedostępne',
   'Ready for your phone': 'Gotowe dla telefonu', 'Show QR code': 'Pokaż kod QR',
-  'file received today': 'plik odebrany dziś', 'files received today': 'plików odebranych dziś',
+  'Received today': 'Odebrane dziś',
 });
 Object.assign(I18N.it, {
   'Everything for your PC and phone, in one place': 'Tutto per il tuo PC e il telefono, in un solo posto',
@@ -1382,5 +1382,5 @@ Object.assign(I18N.it, {
   'Almost full': 'Quasi pieno', 'Getting full': 'Si sta riempiendo', 'Used space': 'Spazio occupato', 'Open Settings': 'Apri Impostazioni',
   'Phone transfer is off': 'Il trasferimento al telefono è disattivato', 'Phone transfer unavailable': 'Trasferimento al telefono non disponibile',
   'Ready for your phone': 'Pronto per il telefono', 'Show QR code': 'Mostra codice QR',
-  'file received today': 'file ricevuto oggi', 'files received today': 'file ricevuti oggi',
+  'Received today': 'Ricevuti oggi',
 });

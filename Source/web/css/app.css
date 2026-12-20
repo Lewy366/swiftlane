@@ -791,7 +791,7 @@ body.dragging .drop .orb svg.i { color: var(--accent); }
 
 /* ---------- Home / Grouped directory & tool tiles */
 .home-head {
-  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left;
   padding: 32px 0 28px;
 }
 .home-sub { margin: 0; font-size: 14px; color: var(--muted); }
@@ -871,7 +871,7 @@ body.dragging .drop .orb svg.i { color: var(--accent); }
 .home-card-kicker { font: 600 13px/18px var(--sans); color: #a1a1aa; }
 .home-card-title { margin: 0; font: 600 20px/26px var(--display); }
 .home-card-stat { margin: 0; font-size: 14px; line-height: 20px; color: #a1a1aa; overflow-wrap: anywhere; }
-.home-num { font: 600 20px/26px var(--mono); color: #f4f4f5; font-variant-numeric: slashed-zero; }
+.home-num { font: 600 20px/26px var(--sans); color: #f4f4f5; font-variant-numeric: tabular-nums; }
 .home-hero .dec { color: #71717a; }
 .home-card-note { margin: 0; font-size: 13px; line-height: 18px; color: #a1a1aa; overflow-wrap: anywhere; }
 .home-card-note.warn { color: #f5b041; font-weight: 600; }

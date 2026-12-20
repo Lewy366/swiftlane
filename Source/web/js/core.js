@@ -202,6 +202,7 @@ function applyFeatures() {
   if (!f.transfer) { dot.className = 'dot off'; text.textContent = 'Phone transfer off'; }
   else if (App.state.server_error) { dot.className = 'dot err'; text.textContent = 'Phone transfer unavailable'; }
   else { dot.className = 'dot'; text.textContent = 'Ready · ' + (App.state.addresses[0] ? App.state.addresses[0].host : ''); }
+  if (App.renderHomeHero) App.renderHomeHero();  // the Home phone card follows the transfer state
 }
 
 // ---------- appearance

@@ -15,7 +15,7 @@
 
   let receivedLive = [];
   let filesSeq = 0;
-  let heroSeq = 0, heroReady = false, pinnedHas = false;
+  let phoneSeq = 0, driveSeq = 0, heroReady = false, pinnedHas = false;
 
   const tr = s => (typeof t === 'function' ? t(s) : s);
 
@@ -177,7 +177,7 @@
       const n = el('span', 'home-num', String(receivedToday));
       n.setAttribute('translate', 'no');
       const count = el('p', 'home-card-stat');
-      count.append(n, ' ', el('span', null, receivedToday === 1 ? 'file received today' : 'files received today'));
+      count.append(el('span', null, 'Received today'), ': ', n);
       actions.append(
         homeBtn('primary', 'Send to phone', () => showPage('transfer')),
         homeBtn('secondary', 'Show QR code', () => showPage('connect')),
@@ -187,10 +187,24 @@
     card.replaceChildren(...kids);
   }
 
-  async function renderHero() {
-    const hero = $('homeHero');
-    if (!hero) return;
-    const seq = ++heroSeq;
+  // Phone and drive load on their own, so a slow drive query never holds up the phone card.
+  async function renderPhone() {
+    if (!$('homePhone')) return;
+    const seq = ++phoneSeq;
+    const today = (await receivedRaw()).filter(e => {
+      if (!e || !e.path) return false;
+      const ms = normTs(e.time != null ? e.time : e.ts);
+      return ms > 0 && new Date(ms).toDateString() === new Date().toDateString();
+    }).length;
+    if (seq !== phoneSeq) return;
+    phoneCard(today);
+    heroReady = true;
+    syncHomeRows();
+  }
+
+  async function renderDrive() {
+    if (!$('homeDrive')) return;
+    const seq = ++driveSeq;
     let drives = [];
     if (App.api && typeof App.api.disk_drives === 'function') {
       try {
@@ -198,17 +212,13 @@
         if (Array.isArray(raw)) drives = raw;
       } catch (e) {}
     }
-    const today = (await receivedRaw()).filter(e => {
-      if (!e || !e.path) return false;
-      const ms = normTs(e.time != null ? e.time : e.ts);
-      return ms > 0 && new Date(ms).toDateString() === new Date().toDateString();
-    }).length;
-    if (seq !== heroSeq) return;
+    if (seq !== driveSeq) return;
     driveCard(drives);
-    phoneCard(today);
-    heroReady = true;
-    syncHomeRows();
   }
+
+  function renderHero() { renderPhone(); renderDrive(); }
+  // Called when the phone transfer state changes (core.js applyFeatures).
+  App.renderHomeHero = () => { if (App.page === 'home') renderPhone(); };
 
   // ---------- pinned row: the pinned tools as chips (no API, rebuilt with the groups)
   function renderPinned() {
@@ -423,7 +433,6 @@
     renderPinned();
     const { pinned, folders } = App.getToolGroups();
     const sections = [];
-    if (pinned.length) sections.push({ name: 'Pinned', builtIn: true, items: pinned });
     for (const f of folders) if (f.items.length) sections.push(f);
     if (openGroup && !sections.some(s => s.name === openGroup)) openGroup = null;
 
@@ -434,7 +443,7 @@
       // Filtering skips the groups: every matching tool, once.
       const grid = el('div', 'home-tool-grid');
       const seen = new Set();
-      for (const sec of sections) {
+      for (const sec of [{ name: 'Pinned', builtIn: true, items: pinned }, ...sections]) {
         const secText = `${sec.builtIn ? tr(sec.name) : ''} ${sec.name}`.toLowerCase();
         for (const tl of sec.items) {
           if (!tl || seen.has(tl.id)) continue;
