@@ -67,7 +67,7 @@
       k.append(icon(tr.dir === 'out' ? 'up' : 'download'));
       const n = tr.files.length, who = el('div', 'name', `${tr.dir === 'out' ? t('To') : t('From')} ${tr.contact}`);
       who.setAttribute('translate', 'no');
-      const sub = el('div', 'sub', `${n} ${t(n === 1 ? 'file' : 'files')} · ${fmtSize(tr.total)} · ${t(tr.status === 'stopped' && tr.dir === 'out' ? 'Stopped by the other person' : STATUS[tr.status] || tr.status)}` + (tr.error ? ' · ' + tr.error : ''));
+      const sub = el('div', 'sub', `${n} ${t(n === 1 ? 'file' : 'files')} · ${fmtSize(tr.total)} · ${t(tr.status === 'stopped' && tr.dir === 'out' ? 'Stopped by the other person' : STATUS[tr.status] || tr.status)}` + (tr.error ? ' · ' + t(tr.error) : ''));
       meta.append(who, sub);
       if (['sending', 'receiving'].includes(tr.status) && tr.total) {
         const bar = el('div', 'bar'), fill = el('i'); fill.style.width = (100 * tr.done / tr.total).toFixed(1) + '%'; bar.append(fill); meta.append(bar);
