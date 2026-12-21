@@ -143,7 +143,7 @@ Checks about 45 well-known ad, tracker and analytics domains in six groups and s
 ### Send to contacts
 ![Send to contacts](docs/screenshots/send-to-contacts.webp)
 
-For sending to people who also have Swiftlane. Each of you copies your **contact code** from *Send to contacts* and adds the other's (any chat is fine, the code contains nothing secret). To be sure you added the right person, compare the short **Check** code you see next to their name with the one under their own code. After that, drop files, pick the contact and press **Send**. Their Swiftlane shows who's sending what and how big, and nothing arrives until they click **Accept**. Files go to their Received folder, sorted like phone transfers. Both PCs need to be on with Swiftlane open. For people without Swiftlane, *Make a link instead* hands the files to **Share links**.
+For sending to people who also have Swiftlane. Each of you copies your **contact code** from *Send to contacts* and adds the other's (any chat is fine, the code contains nothing secret). To be sure you added the right person, compare the short **Check** code you see next to their name with the one under their own code. After that, drop files, pick the contact and press **Send**. Their Swiftlane shows who's sending what and how big, and nothing arrives until they click **Accept**. Files go to their Received folder, sorted like phone transfers, and the folder button next to a finished transfer shows the last file that arrived. Changed your mind? Press **Stop** next to the transfer in *Send to contacts*: the unfinished file is deleted, files that already arrived in full stay, and the sender sees that you stopped it. Both PCs need to be on with Swiftlane open. For people without Swiftlane, *Make a link instead* hands the files to **Share links**.
 
 **How it connects:** each PC has its own identity key (locked to your Windows account), and the contact code is its public half. Swiftlane uses [iroh](https://iroh.computer) to find the other PC by that key and connect straight through both routers, so nobody has to open ports. If a direct path isn't possible, the data goes through an iroh relay server, still end-to-end encrypted so the relay can't read it. iroh's servers do see which IP addresses connect, and when. The connection only runs while you have at least one contact, and anyone who isn't one of your contacts is turned away without an answer.
 
@@ -269,6 +269,8 @@ Appearance (accent colour, with **Ink** near-black as the default, or your own; 
 
 ![Update available window](docs/screenshots/update-popup.webp)
 
+**Crash reports:** if Swiftlane crashes, it sends a short report to the developer the next time it starts, then shows you that it was sent and exactly what was in it. To stop this, turn off *Send crash reports* in Settings. Without internet, the report waits for a later start. Some crashes, such as a forced close, can't be recorded.
+
 ## iPhone "Send to PC" Shortcut
 
 1. Open **Shortcuts**, tap **+** and name it **Send to PC**. In its details, turn on **Show in Share Sheet**.
@@ -284,6 +286,7 @@ The first time you run it, iOS asks whether to let Shortcuts find devices on you
 - Every phone request needs the pairing code. An address is locked out for 15 minutes after 10 wrong tries, and only private-network and Tailscale addresses are accepted.
 - Download links for PC to phone files are signed and expire after 10 minutes.
 - Received file names are cleaned up, nothing gets overwritten and partial uploads are deleted.
+- Crash reports are on by default and can be turned off in Settings. They go to the developer through [Sentry](https://sentry.io) over an encrypted connection and contain the Swiftlane and Windows version, the time, the error, which action was running and where in the program it happened. Folder paths and quoted text are removed first, and the log is never included. As with any website, Sentry sees the IP address a report comes from.
 - Phone transfer can be encrypted (HTTPS). Swiftlane makes its own certificate authority, limited by name constraints to private and Tailscale addresses (so it can't vouch for any website), and its key is protected by Windows (DPAPI). Install it on your phone once from *Connect phone*, and then *Only allow encrypted connections* refuses plain HTTP.
 - Send to contacts: end-to-end encrypted (QUIC with each PC's own key). Only keys in your contacts get in, the receiver always accepts first, every file is checked with SHA-256 and broken or cancelled files are deleted. Received files get the "from the internet" mark and never overwrite anything. iroh's discovery and relay servers see connection metadata (IP addresses, timing), never file contents.
 - Request links only accept uploads, within the limits you set. Uploads are written to a temporary file and only kept once complete, and received files get Windows' "from the internet" mark.

@@ -78,7 +78,7 @@ impl Jobs {
                 }
                 push(&ctx.app, "job", v);
             };
-            match work(&ctx) {
+            match crate::crash::doing(&format!("{} job", ctx.kind), || work(&ctx)) {
                 Ok(outputs) => {
                     for p in &outputs {
                         crate::transfer::record_created(p);

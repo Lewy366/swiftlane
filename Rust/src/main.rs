@@ -4,6 +4,7 @@
 
 mod api;
 mod config;
+mod crash;
 mod notify;
 mod funnel;
 mod jobs;
@@ -26,6 +27,7 @@ fn main() {
     {
         return;
     }
+    crash::install();
     let cli = tools::explorer::parse_args(std::env::args());
     if let Some((ref cmd, ref paths)) = cli.explorer {
         if tools::explorer::try_handoff(cmd, paths) {
@@ -36,10 +38,15 @@ fn main() {
     let minimized = cli.minimized;
     let uninstall_mode = cli.uninstall;
     let initial_explorer = cli.explorer;
+    let state = api::AppState::load();
+    if !uninstall_mode {
+        let on = state.cfg.lock().unwrap()["crash_reports"].as_bool().unwrap_or(true);
+        crash::send_saved(on);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
-        .manage(api::AppState::load())
+        .manage(state)
         .invoke_handler(tauri::generate_handler![api::call])
         .setup(move |app| {
             let handle = app.handle().clone();

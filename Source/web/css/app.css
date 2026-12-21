@@ -972,7 +972,7 @@ details.fold.fold-inline > .fold-body { padding: 12px 0 0; border-top: 0; }
 
 
 .palette {
-  position: fixed; inset: 0; z-index: 70;
+  position: fixed; inset: 0; z-index: 72;
   display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh;
   background: rgba(0, 0, 0, .56); backdrop-filter: blur(8px);
 }
@@ -1025,6 +1025,7 @@ body.light .whatsnew { background: rgba(0, 0, 0, .32); }
 .um-card .bar { margin-top: 12px; }
 .offer-card { width: min(560px, calc(100% - 40px)); border-radius: var(--r-lg); box-shadow: var(--shadow-modal); }
 .offer-files { max-height: 40vh; overflow: auto; margin: 6px 0 10px; }
+.crash-text { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--mono); padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); user-select: text; }
 
 .toast {
   position: fixed; top: auto; bottom: 24px;

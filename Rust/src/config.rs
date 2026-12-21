@@ -39,7 +39,8 @@ fn defaults() -> Value {
         },
         "max_file_gb": 20,
         "share": { "hours": 24, "mode": "open", "count": null, "people": 1, "keep_awake": true },
-        "update_check": true
+        "update_check": true,
+        "crash_reports": true
     })
 }
 
@@ -64,10 +65,11 @@ fn merge(base: &mut Value, saved: &Value) {
 pub fn load() -> Value {
     let mut cfg = defaults();
     let existed = config_dir().join("config.json").exists();
-    if let Ok(text) = std::fs::read_to_string(config_dir().join("config.json")) {
-        if let Ok(saved) = serde_json::from_str::<Value>(&text) {
-            merge(&mut cfg, &saved);
-        }
+    match std::fs::read_to_string(config_dir().join("config.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+        Some(saved) => merge(&mut cfg, &saved),
+        // Unreadable settings may have had crash reports switched off, so don't switch them back on.
+        None if existed => cfg["crash_reports"] = json!(false),
+        None => {}
     }
     let mut changed = false;
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from)) {
@@ -163,15 +165,18 @@ pub fn log(msg: &str) {
     if std::fs::metadata(&path).map(|m| m.len() > 1024 * 1024).unwrap_or(false) {
         let _ = std::fs::rename(&path, dir.join("swiftlane.old.log"));
     }
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
-        let _ = writeln!(f, "[{}] {}", format_utc(secs), msg);
+        let _ = writeln!(f, "[{}] {}", now_utc(), msg);
     }
 }
 
 /// "2026-11-23 14.05.09" in local time, for names of files that arrive without one.
 pub fn stamp_now() -> String {
     chrono::Local::now().format("%Y-%m-%d %H.%M.%S").to_string()
+}
+
+pub fn now_utc() -> String {
+    format_utc(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))
 }
 
 /// "2026-11-23 14:05:09 UTC" without pulling in a date library.

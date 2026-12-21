@@ -3,7 +3,7 @@
 (() => {
   let state = null, files = [];
   const picked = new Set();
-  const STATUS = { connecting: 'Connecting…', waiting: 'Waiting for them to accept…', asking: 'Waiting for your answer', sending: 'Sending', receiving: 'Receiving', done: 'Done', declined: 'Declined', failed: 'Failed' };
+  const STATUS = { connecting: 'Connecting…', waiting: 'Waiting for them to accept…', asking: 'Waiting for your answer', sending: 'Sending', receiving: 'Receiving', done: 'Done', declined: 'Declined', failed: 'Failed', stopped: 'Stopped' };
 
   function renderFiles() {
     $('pcFiles').replaceChildren(...files.map((f, i) => {
@@ -63,16 +63,24 @@
   function renderTransfers(list) {
     $('pcTransfers').replaceChildren(...(list || []).map(tr => {
       const row = el('div', 'row'), meta = el('div', 'meta'), k = el('div', 'kind pc-kind');
+      row.dataset.id = tr.id;
       k.append(icon(tr.dir === 'out' ? 'up' : 'download'));
       const n = tr.files.length, who = el('div', 'name', `${tr.dir === 'out' ? t('To') : t('From')} ${tr.contact}`);
       who.setAttribute('translate', 'no');
-      const sub = el('div', 'sub', `${n} ${t(n === 1 ? 'file' : 'files')} · ${fmtSize(tr.total)} · ${t(STATUS[tr.status] || tr.status)}` + (tr.error ? ' · ' + tr.error : ''));
+      const sub = el('div', 'sub', `${n} ${t(n === 1 ? 'file' : 'files')} · ${fmtSize(tr.total)} · ${t(tr.status === 'stopped' && tr.dir === 'out' ? 'Stopped by the other person' : STATUS[tr.status] || tr.status)}` + (tr.error ? ' · ' + tr.error : ''));
       meta.append(who, sub);
       if (['sending', 'receiving'].includes(tr.status) && tr.total) {
         const bar = el('div', 'bar'), fill = el('i'); fill.style.width = (100 * tr.done / tr.total).toFixed(1) + '%'; bar.append(fill); meta.append(bar);
       }
       row.classList.toggle('pc-bad', tr.status === 'failed');
-      row.append(k, meta); return row;
+      row.append(k, meta);
+      const acts = el('div', 'acts');
+      if (tr.dir === 'in' && tr.status === 'receiving') acts.append(miniBtn('x', 'Stop', () => App.api.peer_stop(tr.id)));
+      else if (tr.path) {
+        acts.append(miniBtn('folder', 'Show in folder', async () => { if (!await App.api.reveal_path(tr.path)) toast(t('That file is no longer there.')); }));
+      }
+      row.append(acts);
+      return row;
     }));
     $('pcTransfersEmpty').hidden = !!(list && list.length);
   }
@@ -128,9 +136,13 @@
     }
     if (!state) return;
     const i = state.transfers.findIndex(x => x.id === tr.id);
+    const before = state.transfers[i];
     i >= 0 ? state.transfers.splice(i, 1, tr) : state.transfers.unshift(tr);
+    // Only progress changed: move the bar and keep the row, so its Stop button stays clickable.
+    const fill = before && before.status === tr.status && $('pcTransfers').querySelector(`[data-id="${tr.id}"] .bar i`);
+    if (fill) { fill.style.width = (100 * tr.done / tr.total).toFixed(1) + '%'; return; }
     renderTransfers(state.transfers);
-    if (['done', 'failed', 'declined'].includes(tr.status)) App.api.contacts_state().then(render).catch(() => {});  // 'last connected' etc.
+    if (['done', 'failed', 'declined', 'stopped'].includes(tr.status)) App.api.contacts_state().then(render).catch(() => {});  // 'last connected' etc.
   });
 
   App.pages.contacts = {

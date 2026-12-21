@@ -12,7 +12,7 @@
 //! - Received files get Windows' Mark of the Web (:Zone.Identifier ZoneId=3) and never overwrite.
 
 use base64::Engine;
-use iroh::endpoint::presets;
+use iroh::endpoint::{presets, Connection, ConnectionError};
 use iroh::{Endpoint, EndpointId, SecretKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -39,6 +39,10 @@ const ASK_SECONDS: u64 = 120;
 const CHUNK: usize = 1 << 20;
 const HEADROOM: u64 = 512 * 1024 * 1024;
 const MAX_LOG: usize = 50;
+/// Close code that tells the sender the receiver pressed Stop (older versions just see a lost connection).
+const STOP_CODE: u32 = 2;
+const STOPPED: &str = "Stopped.";
+const THEY_STOPPED: &str = "stopped the download.";
 
 // ------------------------------------------------------------------ contact codes & safety words
 
@@ -367,6 +371,7 @@ struct PeerManager {
     error: Mutex<Option<String>>,
     transfers: Mutex<VecDeque<Value>>,
     offers: Mutex<HashMap<String, oneshot::Sender<bool>>>,
+    stops: Mutex<HashMap<String, oneshot::Sender<()>>>,
     sync_lock: Mutex<()>,
     place_lock: Mutex<()>,
     rt: tokio::runtime::Runtime,
@@ -388,6 +393,7 @@ fn manager() -> &'static PeerManager {
             error: Mutex::new(None),
             transfers: Mutex::new(VecDeque::with_capacity(MAX_LOG)),
             offers: Mutex::new(HashMap::new()),
+            stops: Mutex::new(HashMap::new()),
             sync_lock: Mutex::new(()),
             place_lock: Mutex::new(()),
             rt,
@@ -441,7 +447,7 @@ fn record_progress(app: &AppHandle, info: &Value) {
     }
     if matches!(
         info["status"].as_str(),
-        Some("done" | "declined" | "failed")
+        Some("done" | "declined" | "failed" | "stopped")
     ) {
         if let Some(id) = info["id"].as_str() {
             m.offers.lock().unwrap().remove(id);
@@ -466,6 +472,29 @@ fn place_received(app: &AppHandle, tmp: &Path, name: &str) -> Result<PathBuf, St
     };
     let _guard = manager().place_lock.lock().unwrap();
     place_file(tmp, &folder, name).map_err(|e| format!("Couldn't save {name}: {e}"))
+}
+
+/// Waits for `work`, unless Stop is pressed first. Closes the connection right here: once the streams
+/// are dropped the sender could notice that first and call it a lost connection.
+async fn or_stop<T>(conn: &Connection, stop: &mut oneshot::Receiver<()>, work: impl std::future::Future<Output = T>) -> Result<T, String> {
+    tokio::select! {
+        biased;
+        _ = stop => {
+            conn.close(STOP_CODE.into(), b"");
+            Err(STOPPED.into())
+        }
+        v = work => Ok(v),
+    }
+}
+
+/// Why sending broke off: the receiver pressed Stop, or the connection was lost.
+fn lost_reason(conn: &Connection, contact_name: &str) -> String {
+    match conn.close_reason() {
+        Some(ConnectionError::ApplicationClosed(c)) if c.error_code == STOP_CODE.into() => {
+            format!("{contact_name} {THEY_STOPPED}")
+        }
+        _ => format!("The connection to {contact_name} was lost."),
+    }
 }
 
 async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
@@ -600,6 +629,8 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
             }
         }
 
+        let (stop_tx, mut stop) = oneshot::channel::<()>();
+        m.stops.lock().unwrap().insert(tid.clone(), stop_tx);
         send_frame(&mut w, &json!({ "t": "answer", "accept": true })).await?;
         info["status"] = json!("receiving");
         record_progress(&app, &info);
@@ -620,9 +651,8 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
 
             while got < *size {
                 let want = (*size - got).min(buf.len() as u64) as usize;
-                let n = r
-                    .read(&mut buf[..want])
-                    .await
+                let n = or_stop(&conn, &mut stop, r.read(&mut buf[..want]))
+                    .await?
                     .map_err(|_| "The connection was lost.".to_string())?
                     .ok_or_else(|| "The sender stopped.".to_string())?;
                 if n == 0 {
@@ -645,7 +675,7 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
                 .map_err(|e| format!("Couldn't flush file: {e}"))?;
             drop(out);
 
-            let end = read_frame(&mut r).await?;
+            let end = or_stop(&conn, &mut stop, read_frame(&mut r)).await??;
             let expected_hash = hex::encode(hasher.finalize());
             if end.get("t").and_then(Value::as_str) != Some("file")
                 || end.get("sha256").and_then(Value::as_str) != Some(expected_hash.as_str())
@@ -662,6 +692,7 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
                 .map(|n| n.to_string_lossy().to_string())
                 .unwrap_or_else(|| name.clone());
             saved.push(final_name.clone());
+            info["path"] = json!(final_path.to_string_lossy()); // for "Show in folder"
             push(
                 &app,
                 "received",
@@ -687,7 +718,11 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
     }
     .await;
 
-    if let Err(err) = res {
+    m.stops.lock().unwrap().remove(&tid);
+    let stopped = matches!(&res, Err(e) if e == STOPPED);
+    if stopped {
+        info["status"] = json!("stopped");
+    } else if let Err(err) = res {
         info["status"] = json!("failed");
         info["error"] = json!(err);
     }
@@ -698,7 +733,7 @@ async fn handle_incoming(app: AppHandle, incoming: iroh::endpoint::Incoming) {
     if registered {
         record_progress(&app, &info);
     }
-    conn.close(0u32.into(), b"");
+    conn.close(0u32.into(), b""); // after Stop it is already closed, and the first reason counts
 }
 
 fn is_running() -> bool {
@@ -767,8 +802,9 @@ pub fn sync(app: &AppHandle) {
             }
         }
     } else if !wanted && running {
-        if let Some(ep) = m.endpoint.lock().unwrap().take() {
-            let _ = m.rt.block_on(tokio::time::timeout(Duration::from_secs(3), ep.close()));
+        let ep = m.endpoint.lock().unwrap().take(); // own line: closing can take seconds, so not under the lock
+        if let Some(ep) = ep {
+            close_endpoint(&m.rt, ep);
             config::log("Send to contacts: stopped (no contacts, or switched off)");
         }
     }
@@ -776,10 +812,16 @@ pub fn sync(app: &AppHandle) {
     push(app, "contacts", contacts_state(app));
 }
 
+fn close_endpoint(rt: &tokio::runtime::Runtime, ep: Endpoint) {
+    // The timer must be made inside the runtime: outside it, tokio panics and takes Swiftlane down.
+    let _ = rt.block_on(async { tokio::time::timeout(Duration::from_secs(3), ep.close()).await });
+}
+
 pub fn shutdown() {
     let Some(m) = PEER.get() else { return };
-    if let Some(ep) = m.endpoint.lock().unwrap().take() {
-        let _ = m.rt.block_on(tokio::time::timeout(Duration::from_secs(3), ep.close()));
+    let ep = m.endpoint.lock().unwrap().take();
+    if let Some(ep) = ep {
+        close_endpoint(&m.rt, ep);
     }
 }
 
@@ -971,7 +1013,7 @@ fn send_to_contact(
                 }
                 w.write_all(&buf[..n])
                     .await
-                    .map_err(|_| format!("The connection to {contact_name} was lost."))?;
+                    .map_err(|_| lost_reason(&conn, &contact_name))?;
                 hasher.update(&buf[..n]);
                 sent += n as u64;
                 done_total += n as u64;
@@ -988,13 +1030,15 @@ fn send_to_contact(
                 &mut w,
                 &json!({ "t": "file", "sha256": hex::encode(hasher.finalize()) }),
             )
-            .await?;
+            .await
+            .map_err(|_| lost_reason(&conn, &contact_name))?;
         }
 
         let _ = w.finish();
         let reply = tokio::time::timeout(Duration::from_secs(60), read_frame(&mut r))
             .await
-            .map_err(|_| format!("The connection to {contact_name} was lost."))??;
+            .map_err(|_| lost_reason(&conn, &contact_name))?
+            .map_err(|_| lost_reason(&conn, &contact_name))?;
         let saved: Vec<String> = reply
             .get("saved")
             .and_then(Value::as_array)
@@ -1015,10 +1059,14 @@ fn send_to_contact(
             Ok(saved)
         }
         Err(err) => {
-            if info["status"].as_str() != Some("declined") {
-                info["status"] = json!("failed");
+            if err.ends_with(THEY_STOPPED) {
+                info["status"] = json!("stopped"); // the page says who stopped it, in the user's language
+            } else {
+                if info["status"].as_str() != Some("declined") {
+                    info["status"] = json!("failed");
+                }
+                info["error"] = json!(err);
             }
-            info["error"] = json!(err);
             record_progress(app, &info);
             if err == "Cancelled." {
                 Err(JobError::Cancelled)
@@ -1084,6 +1132,10 @@ pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> 
                 }
                 None => json!({ "error": "That request has already ended." }),
             }
+        }
+        "peer_stop" => {
+            let stop = manager().stops.lock().unwrap().remove(arg(args, 0).as_str().unwrap_or(""));
+            json!(stop.is_some_and(|s| s.send(()).is_ok()))
         }
         "peer_send" => {
             let contact_ids: Vec<String> = arg(args, 0)
@@ -1181,6 +1233,45 @@ mod tests {
         assert!(parse_code("not-a-code").is_err());
         assert!(parse_code("SL2.abc.def").is_err());
         assert!(parse_code("SL1.short.abc").is_err());
+    }
+
+    #[test]
+    fn closing_the_endpoint_from_a_plain_thread_does_not_panic() {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+        let ep = rt.block_on(Endpoint::builder(presets::Minimal).bind()).unwrap();
+        let seen = ep.clone();
+        close_endpoint(&rt, ep);
+        assert!(seen.is_closed());
+    }
+
+    #[test]
+    fn stopping_interrupts_a_waiting_download_and_tells_the_sender() {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+        rt.block_on(async {
+            let bind = || Endpoint::builder(presets::Minimal).alpns(vec![ALPN.to_vec()]).bind();
+            let (receiver, sender) = (bind().await.unwrap(), bind().await.unwrap());
+            let to = receiver.addr();
+            let sending = tokio::spawn(async move {
+                let conn = sender.connect(to, ALPN).await.unwrap();
+                let (mut w, _r) = conn.open_bi().await.unwrap();
+                w.write_all(b"x").await.unwrap();
+                conn.closed().await;
+                assert!(w.write_all(b"y").await.is_err());
+                lost_reason(&conn, "Bob")
+            });
+            let conn = receiver.accept().await.unwrap().accept().unwrap().await.unwrap();
+            let (_w, mut r) = conn.accept_bi().await.unwrap();
+            let (tx, mut stop) = oneshot::channel();
+            let mut buf = [0u8; 8];
+            assert_eq!(or_stop(&conn, &mut stop, r.read(&mut buf)).await.unwrap().unwrap(), Some(1));
+            tx.send(()).unwrap();
+            let waiting = tokio::time::timeout(Duration::from_secs(5), or_stop(&conn, &mut stop, r.read(&mut buf)));
+            assert_eq!(waiting.await.unwrap().unwrap_err(), STOPPED);
+            drop(r);
+            conn.close(0u32.into(), b"");
+            let told = tokio::time::timeout(Duration::from_secs(5), sending).await.unwrap().unwrap();
+            assert_eq!(told, "Bob stopped the download.");
+        });
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::{config, jobs, share, sharing, tools, transfer, updater, winapi};
+use crate::{config, crash, jobs, share, sharing, tools, transfer, updater, winapi};
 
 pub struct AppState {
     pub cfg: Mutex<Value>,
@@ -40,7 +40,7 @@ pub async fn call(app: AppHandle, window: tauri::WebviewWindow, method: String, 
     // Only the main window reaches Swiftlane's methods. Other windows (a laptop's screen or the
     // pop-out calculator) get just their own few methods, like the Python version's separate js_api.
     let label = window.label().to_string();
-    tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || crash::doing(&method, || {
         if label == "main" {
             dispatch(&app, &method, &args)
         } else if label == "calculator" {
@@ -50,7 +50,7 @@ pub async fn call(app: AppHandle, window: tauri::WebviewWindow, method: String, 
         } else {
             tools::casting::viewer_call(&app, &label, &method, &args).unwrap_or_else(|| json!({ "error": "Not allowed." }))
         }
-    })
+    }))
         .await
         .unwrap_or_else(|_| json!({ "error": "Something went wrong inside Swiftlane." }))
 }
@@ -60,7 +60,7 @@ fn arg(args: &[Value], i: usize) -> &Value {
 }
 
 fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Value {
-    if let Some(r) = sharing::dispatch(app, method, args).or_else(|| tools::dispatch(app, method, args)) {
+    if let Some(r) = sharing::dispatch(app, method, args).or_else(|| tools::dispatch(app, method, args)).or_else(|| crash::dispatch(method)) {
         return r;
     }
     let st = app.state::<AppState>();
@@ -192,6 +192,7 @@ pub fn get_state(st: &AppState) -> Value {
         "node": crate::tools::program("node").is_some(),
         "start_page": start_page,
         "update_check": cfg["update_check"],
+        "crash_reports": cfg["crash_reports"],
         "sidebar": cfg.get("sidebar").cloned().unwrap_or(Value::Null),
         "remote_power": cfg["remote_power"],
         "context_menu": tools::explorer::is_enabled(),
@@ -212,7 +213,7 @@ fn set_option(st: &AppState, name: &str, v: &Value) -> bool {
     let mut cfg = st.cfg.lock().unwrap();
     let as_bool = v.as_bool().unwrap_or(false);
     match name {
-        "sort_files" | "update_check" | "https_only" | "net_watch" | "remote_power" | "remote_screen" => cfg[name] = json!(as_bool),
+        "sort_files" | "update_check" | "crash_reports" | "https_only" | "net_watch" | "remote_power" | "remote_screen" => cfg[name] = json!(as_bool),
         "calc_angle" if matches!(v.as_str(), Some("deg" | "rad" | "gra")) => cfg[name] = v.clone(),
         "language" if matches!(v.as_str(), Some("en" | "de" | "pl" | "it")) => cfg[name] = v.clone(),
         "vault_lock_minutes" if matches!(v.as_i64(), Some(1 | 5 | 15 | 30 | 60)) => cfg[name] = v.clone(),

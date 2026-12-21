@@ -100,6 +100,11 @@
         try { await App.api.set_option('update_check', e.target.checked); }
         catch (err) { e.target.checked = !e.target.checked; toast(t('Something went wrong. Please try again.')); }
       };
+      $('crashAuto').checked = App.state.crash_reports !== false;
+      $('crashAuto').onchange = async e => {
+        try { await App.api.set_option('crash_reports', e.target.checked); }
+        catch (err) { e.target.checked = !e.target.checked; toast(t('Something went wrong. Please try again.')); }
+      };
       $('updCheck').onclick = () => check(true);
       $('updGo').onclick = install;
       $('umGo').onclick = install;

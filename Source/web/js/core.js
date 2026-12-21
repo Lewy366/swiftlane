@@ -121,6 +121,8 @@ function dialogFocusables(root) {
 App.openDialog = (dlg, opts = {}) => {
   if (!dlg) return;
   const idx = dialogStack.findIndex(d => d.el === dlg);
+  // The newest window gets the keyboard, so it must also be the one on top (same z-index: last in the page wins).
+  if (dlg.hidden || idx !== dialogStack.length - 1) dlg.parentNode.append(dlg);
   if (idx < 0 || dlg.hidden) {
     if (idx >= 0) dialogStack.splice(idx, 1);
     const cur = document.activeElement;
@@ -400,5 +402,16 @@ async function init() {
   try { start = start || localStorage.getItem('swiftlane-page'); } catch (e) {}
   showPage(start || 'home');
   fromExplorer(App.state.explorer);
+  showCrashNotice();
+}
+// Swiftlane crashed last time and the report has been sent: say so, and show exactly what was sent.
+async function showCrashNotice() {
+  const report = await App.api.crash_notice();
+  if (typeof report !== 'string') return;
+  const close = () => App.closeDialog($('crashModal'));
+  $('crashText').textContent = report;
+  $('crashOk').onclick = close;
+  $('crashSettings').onclick = () => { close(); showPage('settings'); $('crashAuto').scrollIntoView({ block: 'center' }); $('crashAuto').focus(); };
+  App.openDialog($('crashModal'), { initialFocus: $('crashOk') });
 }
 window.addEventListener('pywebviewready', init);
