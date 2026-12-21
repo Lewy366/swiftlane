@@ -61,6 +61,7 @@ fn main() {
             }
             tools::shrink::wipe(); // leftovers of an earlier run (Shrink to size's private folder)
             tools::biosusb::wipe_temp(); // leftovers of an earlier run (BIOS update USB staging folder)
+            transfer::wipe_unfinished(&tools::save_dir(&handle), true); // a contact's file cut off by a crash or power cut
             tools::explorer::start(&handle, initial_explorer);
             if app.state::<api::AppState>().cfg.lock().unwrap()["features"]["transfer"].as_bool().unwrap_or(true) {
                 let _ = transfer::start(&handle);

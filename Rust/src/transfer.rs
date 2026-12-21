@@ -1055,6 +1055,17 @@ pub fn bind_exclusive_on(ip: [u8; 4], port: u16) -> std::io::Result<std::net::Tc
     Ok(sock.into())
 }
 
+/// Deletes unfinished files left by a transfer that was cut off: a contact's, or else a phone's. Kept apart
+/// because phone transfer can be switched on while a contact's file is still arriving.
+pub fn wipe_unfinished(save_dir: &Path, from_contacts: bool) {
+    for e in std::fs::read_dir(save_dir).into_iter().flatten().flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n.starts_with('.') && n.ends_with(".part") && n.starts_with(".peer-") == from_contacts {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
 /// Starts listening (if it isn't already). Errors are plain sentences.
 pub fn start(app: &AppHandle) -> Result<(), String> {
     let st = app.state::<AppState>();
@@ -1066,15 +1077,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         (cfg["port"].as_u64().unwrap_or(8765) as u16, PathBuf::from(cfg["save_dir"].as_str().unwrap_or("")))
     };
     let _ = std::fs::create_dir_all(&save_dir);
-    // leftovers from uploads that were cut off last time
-    if let Ok(entries) = std::fs::read_dir(&save_dir) {
-        for e in entries.flatten() {
-            let n = e.file_name().to_string_lossy().to_string();
-            if n.starts_with('.') && n.ends_with(".part") {
-                let _ = std::fs::remove_file(e.path());
-            }
-        }
-    }
+    wipe_unfinished(&save_dir, false); // leftovers from uploads that were cut off last time
     let std_listener = bind_exclusive(port).map_err(|e| {
         let msg = if e.kind() == std::io::ErrorKind::AddrInUse || e.raw_os_error() == Some(10048) || e.raw_os_error() == Some(10013) {
             format!("Port {port} is already in use by another program.")
@@ -1261,6 +1264,15 @@ mod tests {
     async fn chunked_upload_and_max_bytes() {
         let dir = std::env::temp_dir().join(format!("swiftlane-xfer-test-{}", hex_token(6)));
         std::fs::create_dir_all(&dir).unwrap();
+
+        let names = |list: &[&str]| list.iter().map(|n| dir.join(n)).collect::<Vec<_>>();
+        let files = names(&[".peer-a1-0.part", ".b2.part", "mine.part", ".peer-notes.txt"]);
+        let left = || files.iter().map(|f| f.exists()).collect::<Vec<_>>();
+        files.iter().for_each(|f| std::fs::write(f, "x").unwrap());
+        wipe_unfinished(&dir, false);
+        assert_eq!(left(), [true, false, true, true], "a contact's file may still be arriving");
+        wipe_unfinished(&dir, true);
+        assert_eq!(left(), [false, false, true, true]);
 
         let tmp1 = dir.join("ok.part");
         let stream = futures_util::stream::iter(vec![
