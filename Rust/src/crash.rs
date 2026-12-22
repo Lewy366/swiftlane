@@ -1,5 +1,6 @@
 //! Crash reports: when Swiftlane's own code panics, a short report is saved next to the settings.
-//! The next start sends it to the developer's Sentry project (unless switched off) and shows what was sent.
+//! The next start sends it (unless switched off) and shows what was sent. It goes to a small relay
+//! (`Source/crash-relay/worker.js`), which files it in the developer's private GitHub repo.
 //! Nobody reads the text first, so everything that could be personal is taken out before it is saved.
 //! shortcut: panics only; crashes inside WebView2 or Windows need Windows Error Reporting dumps.
 
@@ -9,9 +10,8 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-/// Where reports go: `https://<key>@<host>/<project>`. The key is public by design (it can only submit
-/// reports, never read them). Empty: nothing is sent.
-const DSN: &str = "";
+/// The relay's https address. The GitHub key stays on the relay, never in here. Empty: nothing is sent.
+const RELAY: &str = "";
 const MESSAGE_MAX: usize = 1500;
 
 fn path() -> PathBuf {
@@ -109,36 +109,7 @@ fn windows_version() -> String {
     std::env::consts::OS.into()
 }
 
-/// (address, key) from a DSN; only https.
-fn endpoint(dsn: &str) -> Option<(String, String)> {
-    let (key, rest) = dsn.strip_prefix("https://")?.split_once('@')?;
-    let (host, project) = rest.split_once('/')?;
-    Some((format!("https://{host}/api/{project}/envelope/"), key.to_string()))
-}
-
-/// Sentry's envelope format: a header line, an item line and the event.
-fn envelope(report: &str, id: &str) -> String {
-    let line = |name: &str| report.lines().find_map(|l| l.strip_prefix(name)).unwrap_or("").to_string();
-    let (place, during) = (line("Where: "), line("During: "));
-    let event = json!({
-        "event_id": id,
-        "platform": "other",
-        "level": "fatal",
-        "release": format!("swiftlane@{}", line("Swiftlane: ")),
-        "transaction": place,
-        "fingerprint": [place, during],
-        "tags": { "windows": line("Windows: "), "during": during },
-        "exception": { "values": [{ "type": "Crash", "value": report.split_once("Error: ").map_or("", |(_, e)| e.trim_end()) }] },
-        "extra": { "report": report },
-    });
-    format!("{}\n{}\n{event}\n", json!({ "event_id": id }), json!({ "type": "event" }))
-}
-
-fn post(url: &str, key: &str, report: &str) -> bool {
-    let mut id = [0u8; 16];
-    if getrandom::getrandom(&mut id).is_err() {
-        return false;
-    }
+fn post(url: &str, report: &str) -> bool {
     let client = reqwest::blocking::Client::builder()
         .user_agent("Swiftlane")
         .redirect(reqwest::redirect::Policy::none())
@@ -146,9 +117,8 @@ fn post(url: &str, key: &str, report: &str) -> bool {
         .build();
     client.is_ok_and(|c| {
         c.post(url)
-            .header("Content-Type", "application/x-sentry-envelope")
-            .header("X-Sentry-Auth", format!("Sentry sentry_version=7, sentry_client=swiftlane/{}, sentry_key={key}", api::VERSION))
-            .body(envelope(report, &hex::encode(id)))
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .body(report.to_string())
             .send()
             .is_ok_and(|r| r.status().is_success())
     })
@@ -166,7 +136,7 @@ pub fn send_saved(on: bool) {
     let (done, wait) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _busy = SENDING.lock().unwrap();
-        send_file(&path(), &sent_path(), on, |report| endpoint(DSN).is_some_and(|(url, key)| post(&url, &key, report)));
+        send_file(&path(), &sent_path(), on, |report| RELAY.starts_with("https://") && post(RELAY, report));
         let _ = done.send(());
     });
     let _ = wait.recv_timeout(std::time::Duration::from_secs(3));
@@ -208,21 +178,18 @@ mod tests {
     }
 
     #[test]
-    fn only_https_addresses_are_used() {
-        assert_eq!(endpoint("https://abc@o1.ingest.de.sentry.io/42"), Some(("https://o1.ingest.de.sentry.io/api/42/envelope/".into(), "abc".into())));
-        assert_eq!(endpoint("http://abc@o1.ingest.de.sentry.io/42"), None);
-        assert_eq!(endpoint(""), None);
-        assert!(DSN.is_empty() || endpoint(DSN).is_some());
+    fn the_relay_address_is_https() {
+        assert!(RELAY.is_empty() || RELAY.starts_with("https://"));
     }
 
-    /// A small local server stands in for Sentry: answers once and gives back what it received.
+    /// A small local server stands in for the relay: answers once and gives back what it received.
     fn server(status: &'static str) -> (String, std::thread::JoinHandle<String>) {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/", l.local_addr().unwrap());
         let got = std::thread::spawn(move || {
             let (mut s, _) = l.accept().unwrap();
             let (mut all, mut buf) = (Vec::new(), [0u8; 4096]);
-            while !all.ends_with(b"}\n") {
+            while !all.ends_with(b"line 2\n") {
                 let n = s.read(&mut buf).unwrap();
                 assert!(n > 0);
                 all.extend_from_slice(&buf[..n]);
@@ -245,26 +212,19 @@ mod tests {
 
         std::fs::write(&file, &text).unwrap();
         let (url, got) = server("429 Too Many Requests");
-        send_file(&file, &sent, true, |r| post(&url, "k", r));
+        send_file(&file, &sent, true, |r| post(&url, r));
         got.join().unwrap();
         assert!(file.exists() && !sent.exists());
-        send_file(&file, &sent, true, |r| post("http://127.0.0.1:1/", "k", r));
+        send_file(&file, &sent, true, |r| post("http://127.0.0.1:1/", r));
         assert!(file.exists() && !sent.exists());
 
-        let (url, got) = server("200 OK");
-        send_file(&file, &sent, true, |r| post(&url, "k", r));
+        let (url, got) = server("204 No Content");
+        send_file(&file, &sent, true, |r| post(&url, r));
         assert!(!file.exists());
         assert_eq!(std::fs::read_to_string(&sent).unwrap(), text);
         std::fs::remove_file(&sent).unwrap();
         let got = got.join().unwrap();
-        assert!(got.to_lowercase().contains("x-sentry-auth: sentry sentry_version=7") && got.contains("sentry_key=k"), "{got}");
-        let lines: Vec<Value> = got.split_once("\r\n\r\n").unwrap().1.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-        assert_eq!(lines.len(), 3);
-        assert_eq!(lines[1]["type"], "event");
-        assert_eq!(lines[2]["event_id"], lines[0]["event_id"]);
-        assert_eq!(lines[2]["exception"]["values"][0]["value"], "bad \"…\"\nline 2");
-        assert_eq!(lines[2]["tags"]["during"], "peer_send");
-        assert_eq!(lines[2]["release"], format!("swiftlane@{}", api::VERSION));
+        assert_eq!(got.split_once("\r\n\r\n").unwrap().1, text);
 
         std::fs::write(&file, &text).unwrap();
         send_file(&file, &sent, false, |_| panic!("switched off"));
