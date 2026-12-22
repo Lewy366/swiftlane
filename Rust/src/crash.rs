@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 /// The relay's https address. The GitHub key stays on the relay, never in here. Empty: nothing is sent.
-const RELAY: &str = "";
+const RELAY: &str = "https://swiftlane-crashes.swiftlane-app.workers.dev/";
 const MESSAGE_MAX: usize = 1500;
 
 fn path() -> PathBuf {
