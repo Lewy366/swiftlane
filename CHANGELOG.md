@@ -2,6 +2,17 @@
 
 What's new in each version of Swiftlane.
 
+## 2.7.0 (2026-12-22)
+
+- A new look: clean near-black and white in light and dark mode, with a new logo and a new default colour called Ink. If you picked your own colour, it stays. You can change it in Settings → Appearance.
+- Your tool folders are now tabs along the top instead of a side menu. Press Edit to rearrange, rename or add folders. Ctrl+1 to Ctrl+9 jump straight to a tab.
+- Home now shows how full drive C: is and whether your phone can connect, with buttons to free up space, send to your phone or show the QR code.
+- Send to contacts: a Stop button lets you cancel a download while it's running. The unfinished file is removed, and the sender sees that you stopped it.
+- Send to contacts: Show in folder opens the place where a received file was saved.
+- Fixed a crash when removing a contact or closing Swiftlane, and a download from a contact that failed if phone transfer was switched on while it was running.
+- Send to contacts now shows its error messages in German, Polish and Italian too.
+- New: crash reports, only if you agree. If Swiftlane crashes, the next start shows you a short report and asks whether crash reports may be sent to the developer. Nothing is sent before you say yes; after a yes, later ones are sent automatically. A report contains the Swiftlane and Windows version, the time, the error, what was running and where in the program it happened. Folder paths and quoted text are removed first. You can change your answer in Settings.
+
 ## 2.6.3 (2026-12-19)
 
 - PC remote can now show and control the PC screen from your phone, like a touchpad: tap to click, two-finger tap to right-click, two-finger drag to scroll, plus a keyboard and a row of handy keys. Switch it on in PC remote's settings; it's off by default.
