@@ -404,14 +404,27 @@ async function init() {
   fromExplorer(App.state.explorer);
   showCrashNotice();
 }
-// Swiftlane crashed last time and the report has been sent: say so, and show exactly what was sent.
+// Swiftlane crashed last time. The first time: show the report and ask whether reports may be sent.
+// After a yes they are sent on their own: say so, and show exactly what was sent.
 async function showCrashNotice() {
-  const report = await App.api.crash_notice();
-  if (typeof report !== 'string') return;
+  const notice = await App.api.crash_notice();
+  if (!notice) return;
   const close = () => App.closeDialog($('crashModal'));
-  $('crashText').textContent = report;
+  const answer = async yes => {
+    close();
+    try {
+      await App.api.set_option('crash_reports', yes);
+      App.state.crash_reports = $('crashAuto').checked = yes;
+      const sent = await App.api.crash_answered();
+      if (yes) toast(t(sent ? 'Crash report sent' : "Couldn't send it now. Swiftlane tries again at the next start."));
+    } catch (e) { toast(t('Something went wrong. Please try again.')); }
+  };
+  document.querySelectorAll('#crashModal [data-crash]').forEach(x => { x.hidden = (x.dataset.crash === 'ask') !== notice.ask; });
+  $('crashText').textContent = notice.text;
+  $('crashNo').onclick = () => answer(false);
+  $('crashYes').onclick = () => answer(true);
   $('crashOk').onclick = close;
   $('crashSettings').onclick = () => { close(); showPage('settings'); $('crashAuto').scrollIntoView({ block: 'center' }); $('crashAuto').focus(); };
-  App.openDialog($('crashModal'), { initialFocus: $('crashOk') });
+  App.openDialog($('crashModal'), { initialFocus: notice.ask ? $('crashText') : $('crashOk') });
 }
 window.addEventListener('pywebviewready', init);

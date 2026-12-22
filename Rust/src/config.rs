@@ -40,7 +40,7 @@ fn defaults() -> Value {
         "max_file_gb": 20,
         "share": { "hours": 24, "mode": "open", "count": null, "people": 1, "keep_awake": true },
         "update_check": true,
-        "crash_reports": true
+        "crash_reports": null // not asked yet; nothing is sent until the user says yes
     })
 }
 
@@ -65,11 +65,8 @@ fn merge(base: &mut Value, saved: &Value) {
 pub fn load() -> Value {
     let mut cfg = defaults();
     let existed = config_dir().join("config.json").exists();
-    match std::fs::read_to_string(config_dir().join("config.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
-        Some(saved) => merge(&mut cfg, &saved),
-        // Unreadable settings may have had crash reports switched off, so don't switch them back on.
-        None if existed => cfg["crash_reports"] = json!(false),
-        None => {}
+    if let Some(saved) = std::fs::read_to_string(config_dir().join("config.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+        merge(&mut cfg, &saved);
     }
     let mut changed = false;
     if let Some(exe_dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from)) {

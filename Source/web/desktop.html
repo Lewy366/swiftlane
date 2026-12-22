@@ -1390,7 +1390,7 @@
               <button class="btn primary" id="updGo">Update now</button>
             </div>
             <div class="setting"><div><b>Check for updates automatically</b><small>Every time Swiftlane starts, then every 30 minutes while it’s open. Nothing is installed until you click Update.</small></div><label class="switch"><input type="checkbox" id="updAuto"><span></span></label></div>
-            <div class="setting"><div><b>Send crash reports</b><small>If Swiftlane crashes, the next start sends a short report through Cloudflare to the developer's private GitHub project: version, time, error, the action that was running and the place in the program. Folder paths and quoted text are removed first, and the log is never sent.</small></div><label class="switch"><input type="checkbox" id="crashAuto"><span></span></label></div>
+            <div class="setting"><div><b>Send crash reports</b><small>If Swiftlane crashes, the next start sends a short report through Cloudflare to the developer's private GitHub project: version, time, error, the action that was running and the place in the program. Folder paths and quoted text are removed first, and the log is never sent. Swiftlane asks you before it sends the first one.</small></div><label class="switch"><input type="checkbox" id="crashAuto"><span></span></label></div>
             <p class="small muted" style="margin:8px 0 0">Updates come from github.com/Lewy366/swiftlane and are only installed if they carry the owner's signature.</p>
           </section>
           <section class="card">
@@ -1436,10 +1436,13 @@
 </div></div>
 <div class="whatsnew" id="crashModal" hidden role="dialog" aria-modal="true" aria-labelledby="crashTitle"><div class="card offer-card">
   <h2 id="crashTitle">Swiftlane closed unexpectedly last time</h2>
-  <p class="muted small">This crash report has been sent to Swiftlane's developer so the problem can be fixed:</p>
+  <p class="muted small" data-crash="ask">Do you want to send crash reports to Swiftlane's developer, so problems like this can be fixed? This is the report:</p>
+  <p class="muted small" data-crash="sent">This crash report has been sent to Swiftlane's developer so the problem can be fixed:</p>
   <pre class="offer-files crash-text" id="crashText" tabindex="0" translate="no"></pre>
-  <p class="muted small">If you don't want this, you can turn off crash reports in Settings.</p>
-  <div class="pdf-bar"><span class="spacer"></span><button class="btn ghost" id="crashSettings">Open Settings</button><button class="btn primary" id="crashOk">Got it</button></div>
+  <p class="muted small" data-crash="ask">If you say yes, later crash reports are sent automatically. They go through Cloudflare, which sees your IP address, to the developer's private GitHub project. Your IP address isn't stored or passed on. You can change your answer in Settings at any time.</p>
+  <p class="muted small" data-crash="sent">If you don't want this, you can turn off crash reports in Settings.</p>
+  <div class="pdf-bar" data-crash="ask"><span class="spacer"></span><button class="btn ghost" id="crashNo">Don't send</button><button class="btn ghost" id="crashYes">Send crash reports</button></div>
+  <div class="pdf-bar" data-crash="sent"><span class="spacer"></span><button class="btn ghost" id="crashSettings">Open Settings</button><button class="btn primary" id="crashOk">Got it</button></div>
 </div></div>
 <div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search tools and actions"><div class="card pal-card"><div class="pal-search"><svg class="i"><use href="#i-search"/></svg><input id="palInput" placeholder="Search tools and actions" spellcheck="false" autocomplete="off"></div><div class="pal-list" id="palList"></div><div class="empty" id="palEmpty" hidden>No matches</div><div class="pal-hint">↑ ↓ to choose · Enter to open · Esc to close</div></div></div>
 <div class="whatsnew" id="layoutEditor" hidden role="dialog" aria-modal="true" aria-labelledby="layoutTitle"><div class="card wn-card le-card"><div class="le-head"><h2 id="layoutTitle">Tool groups</h2><span class="spacer"></span><button class="btn ghost" id="layoutClose">Done</button></div><div class="nav-tools" id="navTools"></div></div></div>

@@ -40,8 +40,10 @@ fn main() {
     let initial_explorer = cli.explorer;
     let state = api::AppState::load();
     if !uninstall_mode {
-        let on = state.cfg.lock().unwrap()["crash_reports"].as_bool().unwrap_or(true);
-        crash::send_saved(on);
+        let answer = state.cfg.lock().unwrap()["crash_reports"].as_bool();
+        if let Some(on) = answer {
+            crash::send_saved(on);
+        }
     }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

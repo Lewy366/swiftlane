@@ -60,13 +60,17 @@ fn arg(args: &[Value], i: usize) -> &Value {
 }
 
 fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Value {
-    if let Some(r) = sharing::dispatch(app, method, args).or_else(|| tools::dispatch(app, method, args)).or_else(|| crash::dispatch(method)) {
+    if let Some(r) = sharing::dispatch(app, method, args).or_else(|| tools::dispatch(app, method, args)) {
         return r;
     }
     let st = app.state::<AppState>();
     match method {
         "get_state" => get_state(&st),
         "get_background" => get_background(&st),
+        "crash_notice" | "crash_answered" => {
+            let answer = st.cfg.lock().unwrap()["crash_reports"].as_bool();
+            crash::dispatch(method, answer).unwrap_or(Value::Null)
+        }
         // ---- settings
         "set_option" => json!(set_option(&st, arg(args, 0).as_str().unwrap_or(""), arg(args, 1))),
         "set_theme" => set_theme(&st, arg(args, 0)),

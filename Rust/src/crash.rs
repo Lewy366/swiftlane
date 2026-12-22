@@ -1,6 +1,7 @@
 //! Crash reports: when Swiftlane's own code panics, a short report is saved next to the settings.
-//! The next start sends it (unless switched off) and shows what was sent. It goes to a small relay
-//! (`Source/crash-relay/worker.js`), which files it in the developer's private GitHub repo.
+//! The next start shows it and asks once whether reports may be sent. After a yes, later ones are sent at the
+//! next start and shown afterwards; nothing leaves the PC before that. They go to a small relay
+//! (`Source/crash-relay/worker.js`), which files them in the developer's private GitHub repo.
 //! Nobody reads the text first, so everything that could be personal is taken out before it is saved.
 //! shortcut: panics only; crashes inside WebView2 or Windows need Windows Error Reporting dumps.
 
@@ -136,10 +137,14 @@ pub fn send_saved(on: bool) {
     let (done, wait) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _busy = SENDING.lock().unwrap();
-        send_file(&path(), &sent_path(), on, |report| RELAY.starts_with("https://") && post(RELAY, report));
+        send_now(on);
         let _ = done.send(());
     });
     let _ = wait.recv_timeout(std::time::Duration::from_secs(3));
+}
+
+fn send_now(on: bool) {
+    send_file(&path(), &sent_path(), on, |report| RELAY.starts_with("https://") && post(RELAY, report));
 }
 
 /// Without internet the report stays for the next start. A sent one is kept until the user has been told.
@@ -152,13 +157,25 @@ fn send_file(file: &Path, sent: &Path, on: bool, send: impl FnOnce(&str) -> bool
     }
 }
 
-pub fn dispatch(method: &str) -> Option<Value> {
-    (method == "crash_notice").then(|| {
-        let _busy = SENDING.lock().unwrap();
-        let text = std::fs::read_to_string(sent_path()).ok();
-        let _ = std::fs::remove_file(sent_path());
-        json!(text)
-    })
+/// `answer`: whether reports may be sent, None while the user hasn't been asked.
+pub fn dispatch(method: &str, answer: Option<bool>) -> Option<Value> {
+    match method {
+        "crash_notice" => {
+            let _busy = SENDING.lock().unwrap();
+            let text = std::fs::read_to_string(if answer.is_none() { path() } else { sent_path() }).ok();
+            if answer.is_some() {
+                let _ = std::fs::remove_file(sent_path());
+            }
+            Some(json!(text.map(|text| json!({ "ask": answer.is_none(), "text": text }))))
+        }
+        // Right after the answer: sends or deletes the report the user has just read.
+        "crash_answered" => {
+            let _busy = SENDING.lock().unwrap();
+            send_now(answer?);
+            Some(json!(std::fs::remove_file(sent_path()).is_ok()))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
