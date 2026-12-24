@@ -1163,6 +1163,14 @@ mod ntfs_mft {
         Tree { nodes, top }
     }
 
+    /// Windows' "disk full" (os error 112) in words people understand.
+    pub fn disk_full_msg(kind: Option<std::io::ErrorKind>) -> Option<String> {
+        (kind == Some(std::io::ErrorKind::StorageFull)).then(|| {
+            let drive = std::env::temp_dir().to_string_lossy().chars().take(2).collect::<String>();
+            format!("Drive {drive} is full. Free up some space and try again.")
+        })
+    }
+
     pub fn write_tree_file(tree: &Tree, out_path: &Path) -> Result<(), String> {
         let stage_path = temp_stage_path(out_path);
         let write_res = (|| -> Result<(), String> {
@@ -1172,9 +1180,12 @@ mod ntfs_mft {
                 .open(&stage_path)
                 .map_err(|e| format!("Couldn't create temp scan file: {e}"))?;
             let mut w = BufWriter::with_capacity(256 * 1024, file);
-            serde_json::to_writer(&mut w, tree)
-                .map_err(|e| format!("Couldn't serialize scan result: {e}"))?;
-            w.flush().map_err(|e| format!("Couldn't flush scan result: {e}"))?;
+            serde_json::to_writer(&mut w, tree).map_err(|e| {
+                disk_full_msg(e.io_error_kind()).unwrap_or_else(|| format!("Couldn't serialize scan result: {e}"))
+            })?;
+            w.flush().map_err(|e| {
+                disk_full_msg(Some(e.kind())).unwrap_or_else(|| format!("Couldn't flush scan result: {e}"))
+            })?;
             Ok(())
         })();
 
@@ -2668,6 +2679,14 @@ mod tests {
         assert_eq!(tree.nodes[0].size, (50 << 20) + 420);
         assert_eq!(tree.top.len(), 1);
         assert_eq!(tree.top[0].1, r"C:\Downloads\ubuntu-desktop.iso");
+    }
+
+    #[test]
+    fn disk_full_gets_plain_message() {
+        let msg = disk_full_msg(Some(std::io::ErrorKind::StorageFull)).unwrap();
+        assert!(msg.contains("is full"), "{msg}");
+        assert_eq!(disk_full_msg(Some(std::io::ErrorKind::PermissionDenied)), None);
+        assert_eq!(disk_full_msg(None), None);
     }
 
     #[test]
