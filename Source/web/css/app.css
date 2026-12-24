@@ -1668,6 +1668,8 @@ body.light .wc-hr.work { background: #eef4ff; color: #162447; }
 .ff-list .ff-dir { color: var(--muted); font-size: 12px; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ff-list .ff-size { color: var(--faint); font: 12px var(--mono); white-space: nowrap; margin-left: 8px; }
 
+#page-privacy .row .sub { white-space: normal; }  /* explanations wrap instead of being cut off */
+
 /* ---------- startup & background check */
 .st-list .st-row { gap: 12px; padding: 10px; border-top: 1px solid var(--line); border-radius: 0; }
 .st-list .st-row:first-child { border-top: 0; }

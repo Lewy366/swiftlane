@@ -1192,7 +1192,7 @@ fn clean_run(ids: &[String]) -> Value {
 }
 
 #[cfg(windows)]
-fn open_allowlisted_uri(uri: &str) -> bool {
+pub(super) fn open_allowlisted_uri(uri: &str) -> bool {
     use std::os::windows::ffi::OsStrExt;
     let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
     let target: Vec<u16> = std::ffi::OsStr::new(uri).encode_wide().chain(std::iter::once(0)).collect();
@@ -1210,7 +1210,7 @@ fn open_allowlisted_uri(uri: &str) -> bool {
 }
 
 #[cfg(not(windows))]
-fn open_allowlisted_uri(_uri: &str) -> bool {
+pub(super) fn open_allowlisted_uri(_uri: &str) -> bool {
     false
 }
 

@@ -580,6 +580,33 @@
       </section>
     </section>
 
+    <!-- ============ Privacy check ============ -->
+    <section class="page" id="page-privacy" hidden>
+      <div class="page-head">
+        <div><h1>Privacy check</h1><p>See which apps may use your camera, microphone or location, and switch off Windows' tracking.</p></div>
+        <div class="page-actions"><button type="button" class="btn" id="pvOpen"><svg class="i"><use href="#i-gear"/></svg> Change in Windows Settings</button></div>
+      </div>
+      <section class="card">
+        <h2>Who may use it</h2>
+        <div class="ff-bar">
+          <div class="seg" id="pvKinds">
+            <button type="button" data-v="camera" class="on">Camera</button>
+            <button type="button" data-v="microphone">Microphone</button>
+            <button type="button" data-v="location">Location</button>
+          </div>
+        </div>
+        <p class="muted small" id="pvState" style="margin:12px 0"></p>
+        <div class="list st-list" id="pvList"></div>
+        <p class="muted small" style="margin:12px 0 0">Windows' own page also shows which apps used it recently. A program with administrator rights can get around these permissions.</p>
+      </section>
+      <section class="card">
+        <h2>Windows tracking</h2>
+        <p class="muted small" style="margin:-8px 0 12px">Only changes your own Windows account. Switching one back restores what you had before. If it was already on before you used Swiftlane, it goes back to Windows' default.</p>
+        <div class="list st-list" id="pvSwitches"></div>
+        <div class="empty" id="pvSwitchEmpty" hidden>Could not read Windows settings.</div>
+      </section>
+    </section>
+
     <!-- ============ Apps (Install, Updates, Windows tweaks) ============ -->
     <section class="page" id="page-apps" hidden>
       <div class="page-head">
@@ -1479,6 +1506,7 @@
 <script src="js/findfiles.js"></script>
 <script src="js/startup.js"></script>
 <script src="js/apps.js"></script>
+<script src="js/privacy.js"></script>
 <script src="js/biosusb.js"></script>
 <script src="js/qrstudio.js"></script>
 <script src="js/netscan.js"></script>

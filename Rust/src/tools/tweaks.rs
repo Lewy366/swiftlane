@@ -27,6 +27,10 @@ const TASKBAR_DEV: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings";
 const PERSONALIZE: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 const MOUSE_KEY: &str = r"Control Panel\Mouse";
+const AD_ID: &str = r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
+const PRIVACY: &str = r"Software\Microsoft\Windows\CurrentVersion\Privacy";
+const CONTENT: &str = r"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
+const USER_PROFILE: &str = r"Control Panel\International\User Profile";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value")]
@@ -199,8 +203,116 @@ fn specs() -> Vec<TweakSpec> {
     ]
 }
 
+/// The switches on the Privacy check page. "On" always means more private.
+fn privacy_specs() -> Vec<TweakSpec> {
+    vec![
+        TweakSpec {
+            id: "ad_id",
+            name: "Turn off the advertising ID",
+            desc: "Apps can no longer use one shared ID to show you personalised ads.",
+            effect: "now",
+            create_keys: &[AD_ID],
+            changes: vec![
+                RegChange {
+                    key: AD_ID,
+                    name: "Enabled",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+            ],
+        },
+        TweakSpec {
+            id: "tailored",
+            name: "No tips and ads based on your diagnostic data",
+            desc: "Windows stops using the data it collects about this PC to suggest things to you.",
+            effect: "now",
+            create_keys: &[PRIVACY],
+            changes: vec![
+                RegChange {
+                    key: PRIVACY,
+                    name: "TailoredExperiencesWithDiagnosticDataEnabled",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+            ],
+        },
+        TweakSpec {
+            id: "app_launches",
+            name: "Don't track which apps you open",
+            desc: "Windows stops counting app launches to sort Start and search results.",
+            effect: "now",
+            create_keys: &[EXPLORER_ADV],
+            changes: vec![
+                RegChange {
+                    key: EXPLORER_ADV,
+                    name: "Start_TrackProgs",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+            ],
+        },
+        TweakSpec {
+            id: "settings_tips",
+            name: "No suggestions in the Settings app",
+            desc: "Hides suggested content on the pages of Windows Settings.",
+            effect: "now",
+            create_keys: &[CONTENT],
+            changes: vec![
+                RegChange {
+                    key: CONTENT,
+                    name: "SubscribedContent-338393Enabled",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+                RegChange {
+                    key: CONTENT,
+                    name: "SubscribedContent-353694Enabled",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+                RegChange {
+                    key: CONTENT,
+                    name: "SubscribedContent-353696Enabled",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+            ],
+        },
+        TweakSpec {
+            id: "start_tips",
+            name: "No recommendations for tips and apps in Start",
+            desc: "Hides suggested tips, shortcuts and new apps in the Start menu.",
+            effect: "now",
+            create_keys: &[EXPLORER_ADV],
+            changes: vec![
+                RegChange {
+                    key: EXPLORER_ADV,
+                    name: "Start_IrisRecommendations",
+                    on: d(0),
+                    default: Some(d(1)),
+                },
+            ],
+        },
+        TweakSpec {
+            id: "language_list",
+            name: "Don't show websites your language list",
+            desc: "Websites can no longer read the languages set up in Windows.",
+            effect: "now",
+            create_keys: &[USER_PROFILE],
+            changes: vec![
+                RegChange {
+                    key: USER_PROFILE,
+                    name: "HttpAcceptLanguageOptOut",
+                    on: d(1),
+                    default: None,
+                },
+            ],
+        },
+    ]
+}
+
 fn find_spec(id: &str) -> Option<TweakSpec> {
-    specs().into_iter().find(|s| s.id == id)
+    specs().into_iter().chain(privacy_specs()).find(|s| s.id == id)
 }
 
 fn is_on(reg: &dyn Reg, spec: &TweakSpec) -> bool {
@@ -263,8 +375,8 @@ fn write_backup(path: &Path, data: &BackupFile) -> Result<(), String> {
     Ok(())
 }
 
-fn list_tweaks(reg: &dyn Reg) -> Value {
-    let items: Vec<Value> = specs()
+fn list_tweaks(reg: &dyn Reg, specs: Vec<TweakSpec>) -> Value {
+    let items: Vec<Value> = specs
         .into_iter()
         .map(|t| {
             let on = is_on(reg, &t);
@@ -561,13 +673,16 @@ pub fn dispatch(_app: &AppHandle, method: &str, args: &[Value]) -> Option<Value>
     match method {
         "tweaks_list" => {
             let reg = win::WinReg;
-            Some(list_tweaks(&reg))
+            Some(list_tweaks(&reg, specs()))
         }
+        "privacy_switches" => Some(list_tweaks(&win::WinReg, privacy_specs())),
         "tweaks_set" => {
             let id = arg(args, 0).as_str().unwrap_or("");
             let Some(on) = arg(args, 1).as_bool() else {
                 return Some(json!({ "error": "Missing toggle state." }));
             };
+            static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(()); // the backup file is read, changed and written
+            let _guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
             let mut reg = win::WinReg;
             match apply(&mut reg, &backup_path(), id, on) {
                 Ok(res) => {
@@ -751,7 +866,7 @@ mod tests {
         reg.set(PERSONALIZE, "AppsUseLightTheme", &d(0)).unwrap();
         reg.set(PERSONALIZE, "SystemUsesLightTheme", &d(0)).unwrap();
 
-        let list = list_tweaks(&reg);
+        let list = list_tweaks(&reg, specs());
         let dark = list["items"]
             .as_array()
             .unwrap()
@@ -761,7 +876,7 @@ mod tests {
         assert_eq!(dark["on"], true);
 
         reg.set(PERSONALIZE, "SystemUsesLightTheme", &d(1)).unwrap();
-        let list2 = list_tweaks(&reg);
+        let list2 = list_tweaks(&reg, specs());
         let dark2 = list2["items"]
             .as_array()
             .unwrap()
@@ -791,5 +906,27 @@ mod tests {
         let mut reg = FakeReg::default();
         let err = apply(&mut reg, &tmp.backup(), "no_such_tweak", true).unwrap_err();
         assert!(err.contains("Unknown tweak"));
+    }
+
+    /// Every privacy switch, from three starting points, goes on and back to exactly what was there.
+    #[test]
+    fn privacy_switches_undo_exactly() {
+        for start in [None, Some(d(1)), Some(d(0))] {
+            for spec in privacy_specs() {
+                let dir = TempDir::new("privacy");
+                let backup = dir.backup();
+                let mut reg = FakeReg::default();
+                for c in &spec.changes {
+                    if let Some(v) = &start {
+                        reg.set(c.key, c.name, v).unwrap();
+                    }
+                }
+                let before = reg.keys.clone();
+                apply(&mut reg, &backup, spec.id, true).unwrap();
+                assert!(is_on(&reg, &spec), "{}", spec.id);
+                apply(&mut reg, &backup, spec.id, false).unwrap();
+                assert_eq!(reg.keys, before, "{}", spec.id);
+            }
+        }
     }
 }

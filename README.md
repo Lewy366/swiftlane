@@ -18,7 +18,7 @@ Swiftlane is a toolkit for Windows. Its tools are sorted into folders, and each 
 
 - **Phone & sharing:** **Phone transfer**, **Phone camera & document scan**, **Share links** (via [Tailscale](https://tailscale.com)), **Request files**, and **Send to contacts** (direct PC-to-PC transfer without a link or account).
 - **Files & media:** **Storage & Cleanup** (drive map, quick cache cleaner, Downloads tidy and Steam games), **Find files**, **Duplicate finder**, **PDF tools**, **File converter**, **Image editor**, **Video trimmer**, **Shrink to size**, and **Video downloader**.
-- **PC & security:** encrypted **Vault**, **Startup check** (see and toggle apps that start with Windows), **Apps** (install apps from a curated list, see and apply updates, and a few Windows tweaks you can undo), and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
+- **PC & security:** encrypted **Vault**, **Privacy check** (which apps may use your camera, microphone and location, and switches for Windows' tracking), **Startup check** (see and toggle apps that start with Windows), **Apps** (install apps from a curated list, see and apply updates, and a few Windows tweaks you can undo), and **BIOS update USB** (prepare and verify a FAT32 USB stick for a motherboard BIOS update).
 - **Network:** **Speed test**, **Ad blocker test**, **Network devices** (see who's on your home network), and **Is my PC exposed?**.
 - **Everyday:** **QR Studio**, **World clock** (live sun-lit map and time-zone planner), **Screen mirroring** (AirPlay, Miracast and browser casting), **PC remote** (media keys, volume and arrow keys from your phone), **Currency converter**, and **Calculator** (Casio ClassWiz style).
 - Right-click any file in File Explorer and pick *Send to phone*, *Share with a link*, *Convert* or *Shrink to size*.
@@ -214,6 +214,13 @@ Search for files across your drives in real time by name, extension or size, wit
 
 Scan folders for exact byte-for-byte duplicate files, review every group side by side, and safely move unwanted copies to the Recycle Bin.
 
+### Privacy check
+
+See who may use your camera, microphone and location, and stop Windows from tracking you, all on one page.
+
+- **Who may use it:** pick **Camera**, **Microphone** or **Location** to see whether it's switched on in Windows and which apps are allowed or blocked. Ordinary desktop programs are shown as one entry, because Windows only allows or blocks them all together. **Change in Windows Settings** opens the matching Windows page, which also shows which apps used it recently.
+- **Windows tracking:** six on/off switches: the advertising ID, tips and ads based on your diagnostic data, tracking which apps you open, suggestions in the Settings app, recommendations for tips and apps in Start, and websites reading your language list. Turning a switch off puts back what you had before. If it was already on before you used Swiftlane, it goes back to Windows' default.
+
 ### Startup check
 ![Startup check](docs/screenshots/startup-check.webp)
 
@@ -297,6 +304,7 @@ The first time you run it, iOS asks whether to let Shortcuts find devices on you
 - Casting from a browser runs only while you have it switched on, and it switches off when Swiftlane closes. The link carries a random code that's new every time you switch it on (it's separate from the phone pairing code), and wrong codes count towards the same 15-minute lockout. Every cast waits for you to click *Allow*. At most 3 requests can wait at once, and they expire after 2 minutes. The picture goes straight from the laptop's browser to Swiftlane's window over WebRTC, which is always encrypted, with no outside servers. Swiftlane replaces the addresses in the connection details with the one the request actually came from, so the picture can't be steered anywhere else. The cast page only works over the encrypted (HTTPS) connection.
 - The vault never stores or sends your password. See *Vault* above for how files are encrypted.
 - Network devices only pings your own home /24 network. Is my PC exposed? only reads, and talks to nothing except your router (and only at its own address).
+- Privacy check only reads the camera, microphone and location permissions and sends nothing anywhere. Its switches change your own Windows account only. A program with administrator rights can get around Windows' permissions, so the list is no proof that nobody is listening.
 - Apps installs only from the official winget source with exact package IDs, plus WhatsApp and Apple Music from the Microsoft Store. winget checks each installer's fingerprint (hash), and Swiftlane never downloads an installer itself. Swiftlane never runs as admin: Windows asks you for each app that needs it. Tweaks change only your own user settings, keep a backup so turning one off restores exactly what you had, and never touch Defender, Windows Update, UAC, the firewall or SmartScreen.
 - The Home cards only show what Swiftlane already knows on this PC; nothing new is saved or sent anywhere.
 - Share links run on a separate small server that listens on this PC only (127.0.0.1:8766). It's reachable from outside only through Tailscale Funnel, and only while something is shared. It's download only, links are random 128-bit IDs and never contain file paths, pages have no scripts and every file is sent as a download. Passwords are stored as scrypt hashes, and 5 wrong tries from one address (40 on one link) means a 15-minute wait. There's a limit of 48 connections at once. Keep in mind that anyone who downloads a file can pass it on: the limits control the link, not the file.

@@ -15,6 +15,7 @@ const TOOLS = [
   { id: 'netscan', name: 'Network devices', icon: 'wifi', feature: 'netscan', cat: 'network', desc: 'Who is on your home network', keys: 'network devices wifi scan lan who router intruder', home: 'Network' },
   { id: 'exposure', name: 'Is my PC exposed?', icon: 'radar', feature: 'exposure', cat: 'network', desc: 'Firewall, open ports, remote access, router', keys: 'security exposed firewall ports upnp remote desktop safe check hacker', home: 'Network' },
   { id: 'apps', name: 'Apps', icon: 'apps', feature: 'apps', cat: 'security', desc: 'Install apps, update them and tune Windows', keys: 'apps install update upgrade winget software programs tweaks winutil', home: 'PC & security' },
+  { id: 'privacy', name: 'Privacy check', icon: 'eye', feature: 'privacy', cat: 'security', desc: 'Which apps may use your camera and microphone, and Windows tracking', keys: 'privacy camera microphone location webcam mic tracking ads advertising telemetry spy permission', home: 'PC & security' },
   { id: 'startup', name: 'Startup check', icon: 'bolt', feature: 'startup', cat: 'security', desc: 'See and toggle apps that start with Windows', keys: 'startup boot autostart launch task manager registry scheduled tasks background', home: 'PC & security' },
   { id: 'biosusb', name: 'BIOS update USB', icon: 'bios', feature: 'biosusb', cat: 'security', desc: 'Prepare and verify a FAT32 USB stick for a motherboard BIOS update', keys: 'bios uefi flash usb motherboard flashback qflash mflash ezflash fat32 update', home: 'PC & security' },
   { id: 'qrstudio', name: 'QR Studio', icon: 'qr', feature: 'qrstudio', cat: 'everyday', desc: 'Make Wi-Fi or link QR codes and decode screenshots offline', keys: 'qr code barcode wifi scan decode screenshot generate png svg', home: 'Everyday' },
@@ -34,7 +35,7 @@ const DEFAULT_LAYOUT = {
   folders: [
     { name: 'Phone & sharing', items: ['transfer', 'phonecam', 'share', 'contacts'], open: true },
     { name: 'Files & media', items: ['diskmap', 'findfiles', 'duplicates', 'pdf', 'converter', 'images', 'trimmer', 'shrink', 'downloader'], open: false },
-    { name: 'PC & security', items: ['vault', 'apps', 'startup', 'biosusb'], open: false },
+    { name: 'PC & security', items: ['vault', 'privacy', 'apps', 'startup', 'biosusb'], open: false },
     { name: 'Network', items: ['speedtest', 'adblock', 'netscan', 'exposure'], open: false },
     { name: 'Everyday', items: ['qrstudio', 'worldclock', 'airplay', 'remote', 'currency', 'calculator'], open: false },
   ],
