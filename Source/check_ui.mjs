@@ -506,6 +506,22 @@ export const rules = [
       return errs;
     },
   },
+  {
+    // "Are you sure?" must really ask: the dialog plugin must not be able to replace confirm().
+    name: 'real-confirm',
+    run() {
+      const out = [];
+      const window = { confirm: () => 'asked', alert: () => 'asked' };
+      new Function('window', readText(path.join(ROOT, 'Rust/src/keep_confirm.js')))(window);
+      window.confirm = window.alert = () => 'skipped';
+      if (window.confirm() !== 'asked' || window.alert() !== 'asked') out.push('keep_confirm.js lets confirm()/alert() be replaced');
+      for (const file of ['Rust/src/main.rs', 'Rust/setup/src/main.rs']) {
+        const src = readText(path.join(ROOT, file)), keep = src.indexOf('keep_confirm.js'), dialog = src.indexOf('tauri_plugin_dialog::init()');
+        if (keep < 0 || keep > dialog) out.push(`${file}: keep-confirm must be registered before the dialog plugin`);
+      }
+      return out;
+    },
+  },
 ];
 
 export function runChecks() {

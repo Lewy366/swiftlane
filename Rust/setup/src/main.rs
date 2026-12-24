@@ -461,6 +461,8 @@ fn main() {
     let state = SetupState::new(update_flag);
 
     tauri::Builder::default()
+        // Must come before the dialog plugin, see the file.
+        .plugin(tauri::plugin::Builder::<_, ()>::new("keep-confirm").js_init_script(include_str!("../../src/keep_confirm.js").to_string()).build())
         .plugin(tauri_plugin_dialog::init())
         .manage(state)
         .invoke_handler(tauri::generate_handler![setup_call])

@@ -46,6 +46,8 @@ fn main() {
         }
     }
     tauri::Builder::default()
+        // Must come before the dialog plugin, see the file.
+        .plugin(tauri::plugin::Builder::<_, ()>::new("keep-confirm").js_init_script(include_str!("keep_confirm.js").to_string()).build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state)
