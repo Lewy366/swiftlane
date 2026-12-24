@@ -2,6 +2,14 @@
 
 What's new in each version of Swiftlane.
 
+## 2.7.1 (2026-12-24)
+
+- Important fix: "Are you sure?" questions appear again. In earlier versions Swiftlane could skip them and go ahead, for example when moving files to the Recycle Bin, shredding originals in the Vault or ending share links. Please update.
+- New: Privacy check, under PC & security. See which apps may use your camera, microphone and location, and open the matching Windows page to change it.
+- Privacy check also has six switches against Windows tracking, such as the advertising ID and tracking which apps you open. Switching one back restores what you had before.
+- New: PC health, under PC & security. One page tells you in plain words whether your drives, free space, memory, devices and battery are fine, and whether apps or Windows crashed lately. It only reads what Windows already knows and changes nothing.
+- Storage: if the drive is full during a scan, Swiftlane now says so plainly instead of showing a technical error.
+
 ## 2.7.0 (2026-12-22)
 
 - A new look: clean near-black and white in light and dark mode, with a new logo and a new default colour called Ink. If you picked your own colour, it stays. You can change it in Settings → Appearance.
