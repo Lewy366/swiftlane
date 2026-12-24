@@ -607,6 +607,17 @@
       </section>
     </section>
 
+    <!-- ============ PC health ============ -->
+    <section class="page" id="page-health" hidden>
+      <div class="page-head"><div><h1>PC health</h1><p>Drives, crashes, devices, battery and free space at a glance. It only reads what Windows already knows and changes nothing.</p></div><div class="page-actions"><button type="button" class="btn primary" id="phRun">Check now</button></div></div>
+      <div id="phResult" hidden>
+        <section class="card xp-verdict" id="phVerdict" role="status"><div class="xp-badge"><svg class="i"><use href="#i-pc"/></svg></div><div><h2 id="phTitle" style="margin:0 0 4px"></h2><p class="muted small" id="phText" style="margin:0"></p></div></section>
+        <section class="card"><h2>What was checked</h2><div class="xp-list" id="phList"></div>
+          <p class="muted small" id="phDays" style="margin:12px 0 0"></p>
+          <p class="muted small" style="margin:4px 0 0">A drive can still fail without warning, so keep a backup of anything important.</p></section>
+      </div>
+    </section>
+
     <!-- ============ Apps (Install, Updates, Windows tweaks) ============ -->
     <section class="page" id="page-apps" hidden>
       <div class="page-head">
@@ -1507,6 +1518,7 @@
 <script src="js/startup.js"></script>
 <script src="js/apps.js"></script>
 <script src="js/privacy.js"></script>
+<script src="js/health.js"></script>
 <script src="js/biosusb.js"></script>
 <script src="js/qrstudio.js"></script>
 <script src="js/netscan.js"></script>

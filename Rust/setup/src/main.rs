@@ -35,6 +35,7 @@ const FEATURES: &[&str] = &[
     "exposure",
     "startup",
     "privacy",
+    "health",
     "biosusb",
     "qrstudio",
     "worldclock",

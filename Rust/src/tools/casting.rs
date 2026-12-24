@@ -785,7 +785,7 @@ pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> 
 // ------------------------------------------------------------------ Windows helpers
 
 #[cfg(windows)]
-mod win {
+pub(super) mod win {
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::io::AsRawHandle;

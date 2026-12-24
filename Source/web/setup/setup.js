@@ -42,6 +42,7 @@ const FEATURES = [
   ['vault', 'Vault', 'Files only your password opens'],
   ['netscan', 'Network devices', 'Who is on your home network'],
   ['exposure', 'Is my PC exposed?', 'Firewall, open ports, remote access, router'],
+  ['health', 'PC health', 'Drives, crashes, devices, battery and free space at a glance'],
   ['privacy', 'Privacy check', 'Which apps may use your camera and microphone, and Windows tracking'],
   ['startup', 'Startup check', 'See and toggle apps that start with Windows'],
   ['biosusb', 'BIOS update USB', 'Prepare and verify a FAT32 USB stick for a motherboard BIOS update'],

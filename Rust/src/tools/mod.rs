@@ -41,6 +41,7 @@ pub mod biosusb;
 pub mod apps;
 pub mod tweaks;
 mod privacy;
+mod health;
 
 pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> {
     let tools: &[fn(&AppHandle, &str, &[Value]) -> Option<Value>] = &[
@@ -73,6 +74,7 @@ pub fn dispatch(app: &AppHandle, method: &str, args: &[Value]) -> Option<Value> 
         apps::dispatch,
         tweaks::dispatch,
         privacy::dispatch,
+        health::dispatch,
     ];
     tools.iter().find_map(|f| f(app, method, args))
 }
